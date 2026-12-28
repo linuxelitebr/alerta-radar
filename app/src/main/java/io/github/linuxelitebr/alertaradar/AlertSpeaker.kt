@@ -11,6 +11,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Locale
 import kotlin.math.PI
@@ -22,8 +23,10 @@ enum class VoiceStatus { LOADING, READY, MISSING }
 /**
  * Toca o bipe e depois a fala, um aviso por vez, abaixando o som de outros apps.
  * O bipe não depende da síntese de voz. Use somente na thread principal.
+ *
+ * Tela e serviço dividem a mesma instância: cada um chama [acquire] uma vez e [release] ao terminar.
  */
-class AlertSpeaker(context: Context) {
+class AlertSpeaker private constructor(private val context: Context) {
     private class Item(val text: String?, val urgent: Boolean) {
         val createdAt = SystemClock.elapsedRealtime()
     }
@@ -45,11 +48,27 @@ class AlertSpeaker(context: Context) {
     private var current: Item? = null
     private var utterance = 0
     private var pending: Runnable? = null
+    private var waitingVoice: Item? = null
     private var closed = false
     val voice = MutableStateFlow(VoiceStatus.LOADING)
 
-    private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
-        handler.post { if (!closed) configureVoice(status) }
+    private var tts: TextToSpeech = connect()
+    private var lastConnection = SystemClock.elapsedRealtime()
+
+    private fun connect(): TextToSpeech = TextToSpeech(context) { status ->
+        // Encerrar antes deste ponto deixaria a conexão presa na memória; por isso close() espera por aqui.
+        handler.post { if (closed) tts.shutdown() else configureVoice(status) }
+    }
+
+    /** O sintetizador é outro app e pode cair ou ser atualizado no meio da viagem. */
+    private fun reconnect(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastConnection < RECONNECT_INTERVAL_MS) return false
+        lastConnection = now
+        voice.value = VoiceStatus.LOADING
+        tts.shutdown()
+        tts = connect()
+        return true
     }
 
     private fun configureVoice(status: Int) {
@@ -66,6 +85,9 @@ class AlertSpeaker(context: Context) {
             })
         }
         voice.value = if (available) VoiceStatus.READY else VoiceStatus.MISSING
+        // Aviso que ficou esperando a voz voltar.
+        waitingVoice?.takeIf { it === current }?.let(::speak)
+        waitingVoice = null
     }
 
     /** Com [text] null, toca só um bipe curto. */
@@ -116,6 +138,11 @@ class AlertSpeaker(context: Context) {
         val id = utterance.toString()
         val started = item.text != null && voice.value == VoiceStatus.READY &&
             tts.speak(item.text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS
+        if (item.text != null && voice.value == VoiceStatus.READY && !started && reconnect()) {
+            waitingVoice = item
+            schedule(RECONNECT_WAIT_MS, ::next)
+            return
+        }
         // A espera também protege a fila de um sintetizador que não responde.
         schedule(if (started) SPEECH_TIMEOUT_MS else 0, ::next)
     }
@@ -124,11 +151,17 @@ class AlertSpeaker(context: Context) {
         handler.post { if (!closed && id == utterance.toString()) next() }
     }
 
-    fun close() {
+    fun release() {
+        if (--users > 0) return
+        shared = null
+        close()
+    }
+
+    private fun close() {
         closed = true
         handler.removeCallbacksAndMessages(null)
         audioManager.abandonAudioFocusRequest(focus)
-        tts.shutdown()
+        if (voice.value != VoiceStatus.LOADING) tts.shutdown()
         normalBeep.release()
         arrivalBeep.release()
         urgentBeep.release()
@@ -137,7 +170,7 @@ class AlertSpeaker(context: Context) {
     /** Sequência de tons de 110 ms gerada em memória; frequência 0 é silêncio. */
     private inner class Beep(frequencies: List<Int>) {
         val durationMs = frequencies.size * TONE_MS + 60L
-        private val track: AudioTrack
+        private val track: AudioTrack?
 
         init {
             val toneSamples = SAMPLE_RATE * TONE_MS / 1000
@@ -148,7 +181,17 @@ class AlertSpeaker(context: Context) {
                 (sin(2 * PI * frequencies[i / toneSamples] * n / SAMPLE_RATE) * envelope * 0.8 * Short.MAX_VALUE)
                     .toInt().toShort()
             }
-            track = AudioTrack.Builder()
+            track = try {
+                build(pcm)
+            } catch (e: RuntimeException) {
+                // Sem saída de áudio livre no aparelho: a fala ainda funciona.
+                Log.w("AlertaRadar", "Bipe indisponível", e)
+                null
+            }
+        }
+
+        private fun build(pcm: ShortArray): AudioTrack {
+            val track = AudioTrack.Builder()
                 .setAudioAttributes(attributes)
                 .setAudioFormat(
                     AudioFormat.Builder()
@@ -161,22 +204,35 @@ class AlertSpeaker(context: Context) {
                 .setBufferSizeInBytes(pcm.size * 2)
                 .build()
             track.write(pcm, 0, pcm.size)
+            return track
         }
 
         fun play() {
-            if (track.state != AudioTrack.STATE_INITIALIZED) return
+            if (track == null || track.state != AudioTrack.STATE_INITIALIZED) return
             track.stop()
             track.reloadStaticData()
             track.play()
         }
 
-        fun release() = track.release()
+        fun release() {
+            track?.release()
+        }
     }
 
-    private companion object {
-        const val SAMPLE_RATE = 44_100
-        const val TONE_MS = 110
-        const val MAX_WAIT_MS = 6_000L
-        const val SPEECH_TIMEOUT_MS = 8_000L
+    companion object {
+        private var shared: AlertSpeaker? = null
+        private var users = 0
+
+        fun acquire(context: Context): AlertSpeaker {
+            users++
+            return shared ?: AlertSpeaker(context.applicationContext).also { shared = it }
+        }
+
+        private const val SAMPLE_RATE = 44_100
+        private const val TONE_MS = 110
+        private const val MAX_WAIT_MS = 6_000L
+        private const val RECONNECT_INTERVAL_MS = 30_000L
+        private const val RECONNECT_WAIT_MS = 4_000L
+        private const val SPEECH_TIMEOUT_MS = 8_000L
     }
 }

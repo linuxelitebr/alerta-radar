@@ -69,6 +69,8 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     private val tracked = HashMap<AlertPoint, Tracked>()
     private var heading: Double? = null
 
+    internal val trackedCount get() = tracked.size
+
     fun update(fix: Fix): EngineResult {
         if (fix.accuracyMeters > MAX_ACCURACY_METERS) return EngineResult()
         val moving = fix.speedMps >= MIN_SPEED_MPS

@@ -2,6 +2,21 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.3.1] - 2026-12-28
+
+### Corrigido
+
+- Um erro ao avaliar uma posição não encerra mais o app; ele recomeça na posição seguinte.
+- Iniciar e parar rapidamente não deixa mais conexões de voz presas na memória.
+- A voz se reconecta se o sintetizador do aparelho cair durante o uso.
+- Uma base importada ilegível não esconde mais a que veio no app.
+- Importação recusa arquivos acima de 20 MB, que poderiam esgotar a memória.
+- Falhas ao abrir o áudio, mudar o volume ou iniciar o serviço são tratadas.
+
+### Segurança
+
+- Actions do CI fixadas por commit e download do Gradle conferido por SHA-256.
+
 ## [0.3.0] - 2026-12-28
 
 ### Adicionado
