@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
-        speaker = AlertSpeaker(this)
+        speaker = AlertSpeaker.acquire(this)
         lifecycleScope.launch { repository.load() }
         val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
 
@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        speaker.close()
+        speaker.release()
         super.onDestroy()
     }
 
@@ -189,6 +189,7 @@ class MainActivity : ComponentActivity() {
                 is ImportResult.Success ->
                     getString(R.string.import_ok, format.format(result.points), format.format(result.skipped))
                 ImportResult.NoValidPoints -> getString(R.string.import_invalid)
+                ImportResult.TooLarge -> getString(R.string.import_too_large)
                 ImportResult.Unreadable -> getString(R.string.import_error)
             }
             importing = false
@@ -200,6 +201,12 @@ class MainActivity : ComponentActivity() {
         openingOtherScreen = true
         action()
     } catch (_: ActivityNotFoundException) {
+        failedToOpen()
+    } catch (_: SecurityException) {
+        failedToOpen()
+    }
+
+    private fun failedToOpen() {
         openingOtherScreen = false
         Toast.makeText(this, R.string.no_app, Toast.LENGTH_LONG).show()
     }

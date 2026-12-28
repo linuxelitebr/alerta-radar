@@ -19,11 +19,13 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.linuxelitebr.alertaradar.core.AlertEngine
 import io.github.linuxelitebr.alertaradar.core.AlertEvent
+import io.github.linuxelitebr.alertaradar.core.EngineResult
 import io.github.linuxelitebr.alertaradar.core.Fix
 import io.github.linuxelitebr.alertaradar.core.Phrases
 import kotlinx.coroutines.CoroutineScope
@@ -123,9 +125,9 @@ class MonitorService : Service(), LocationListener {
             return
         }
         scope = MainScope()
-        speaker = AlertSpeaker(this)
-        locationManager = getSystemService(LocationManager::class.java)
-        wakeLock = getSystemService(PowerManager::class.java)
+        speaker = AlertSpeaker.acquire(this)
+        locationManager = applicationContext.getSystemService(LocationManager::class.java)
+        wakeLock = applicationContext.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "alertaradar:monitor")
         @Suppress("WakelockTimeout") // Vale enquanto o usuário mantiver os alertas ligados; onDestroy libera.
         wakeLock.acquire()
@@ -172,7 +174,7 @@ class MonitorService : Service(), LocationListener {
             bearing = if (location.hasBearing()) location.bearing.toDouble() else null,
             accuracyMeters = if (location.hasAccuracy()) location.accuracy.toDouble() else 0.0,
         )
-        val result = engine?.update(fix)
+        val result = evaluate(fix)
         result?.events?.forEach { speaker.announce(Phrases.of(it), urgent = it is AlertEvent.SlowDown) }
         Monitor.state.update {
             it.copy(
@@ -182,6 +184,17 @@ class MonitorService : Service(), LocationListener {
             )
         }
         setGps(GpsStatus.OK)
+    }
+
+    /** Um erro nas regras não pode encerrar o app em movimento: recomeça do zero na próxima posição. */
+    private fun evaluate(fix: Fix): EngineResult? = try {
+        engine?.update(fix)
+    } catch (e: RuntimeException) {
+        Log.e("AlertaRadar", "Falha ao avaliar a posição", e)
+        AlertRepository.get(this).data.value?.let {
+            engine = AlertEngine(it.index, Settings.get(this).current.value.alerts)
+        }
+        null
     }
 
     override fun onProviderEnabled(provider: String) = setGps(GpsStatus.SEARCHING)
@@ -229,7 +242,7 @@ class MonitorService : Service(), LocationListener {
         if (!::scope.isInitialized || !scope.isActive) return
         scope.cancel()
         locationManager.removeUpdates(this)
-        speaker.close()
+        speaker.release()
         if (wakeLock.isHeld) wakeLock.release()
     }
 
@@ -328,14 +341,23 @@ class MonitorService : Service(), LocationListener {
         fun raiseVolume(context: Context) {
             val audio = context.getSystemService(AudioManager::class.java)
             val target = (audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * 0.7).roundToInt()
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
+            try {
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
+            } catch (e: SecurityException) {
+                Log.w("AlertaRadar", "O modo Não perturbe impede mudar o volume", e)
+            }
         }
 
         fun intent(context: Context, action: String): Intent =
             Intent(context, MonitorService::class.java).setAction(action)
 
-        fun start(context: Context) =
+        fun start(context: Context) = try {
             ContextCompat.startForegroundService(context, intent(context, ACTION_START))
+        } catch (e: IllegalStateException) {
+            // Pedido feito com o app já fora da tela.
+            Log.w("AlertaRadar", "O Android recusou o serviço", e)
+            Monitor.state.value = MonitorState(startFailed = true)
+        }
 
         fun hasPreciseLocation(context: Context) = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION,

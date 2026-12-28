@@ -2,10 +2,11 @@ package io.github.linuxelitebr.alertaradar
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import io.github.linuxelitebr.alertaradar.core.AlertIndex
+import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.CsvParser
-import io.github.linuxelitebr.alertaradar.core.ParseResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +17,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.InputStream
 
 /** [importedAt] é null quando a base veio no APK. */
 class AlertData(val index: AlertIndex, val importedAt: Long?) {
@@ -25,6 +27,7 @@ class AlertData(val index: AlertIndex, val importedAt: Long?) {
 sealed interface ImportResult {
     data class Success(val points: Int, val skipped: Int) : ImportResult
     data object NoValidPoints : ImportResult
+    data object TooLarge : ImportResult
     data object Unreadable : ImportResult
 }
 
@@ -38,7 +41,7 @@ class AlertRepository private constructor(private val context: Context) {
     val data: StateFlow<AlertData?> = state.asStateFlow()
 
     suspend fun load() = mutex.withLock {
-        if (state.value == null) state.value = withContext(Dispatchers.IO) { AlertData(AlertIndex(readStored().points), importDate()) }
+        if (state.value == null) state.value = withContext(Dispatchers.IO) { readStored() }
     }
 
     suspend fun import(uri: Uri): ImportResult = mutex.withLock {
@@ -46,7 +49,7 @@ class AlertRepository private constructor(private val context: Context) {
             val temporary = File(context.cacheDir, "importando.csv")
             try {
                 val input = context.contentResolver.openInputStream(uri) ?: return@withContext ImportResult.Unreadable
-                input.use { source -> temporary.outputStream().use { source.copyTo(it) } }
+                if (!input.use { copyLimited(it, temporary) }) return@withContext ImportResult.TooLarge
                 val result = temporary.reader().use(CsvParser::parse)
                 if (result.points.isEmpty()) return@withContext ImportResult.NoValidPoints
                 if (!temporary.renameTo(file)) return@withContext ImportResult.Unreadable
@@ -54,7 +57,9 @@ class AlertRepository private constructor(private val context: Context) {
                 ImportResult.Success(result.points.size, result.skippedLines)
             } catch (_: IOException) {
                 ImportResult.Unreadable
-            } catch (_: SecurityException) {
+            } catch (e: RuntimeException) {
+                // O arquivo vem de outro app, que pode falhar de qualquer jeito (SecurityException e outras).
+                Log.w(TAG, "Importação falhou", e)
                 ImportResult.Unreadable
             } finally {
                 temporary.delete()
@@ -64,14 +69,43 @@ class AlertRepository private constructor(private val context: Context) {
 
     private fun importDate(): Long? = if (file.isFile) file.lastModified() else null
 
-    private fun readStored(): ParseResult = try {
-        val stream = if (file.isFile) file.inputStream() else context.assets.open("alertas.csv")
-        stream.reader().use(CsvParser::parse)
+    /** Devolve false se o arquivo passa do limite, sem ler o resto. */
+    private fun copyLimited(source: InputStream, target: File): Boolean = target.outputStream().use { output ->
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0L
+        while (true) {
+            val count = source.read(buffer)
+            if (count < 0) return@use true
+            total += count
+            if (total > MAX_IMPORT_BYTES) return@use false
+            output.write(buffer, 0, count)
+        }
+        @Suppress("UNREACHABLE_CODE")
+        true
+    }
+
+    /** Uma base importada ilegível ou sem pontos não pode esconder a que veio no APK. */
+    private fun readStored(): AlertData {
+        if (file.isFile) {
+            val points = parse { file.inputStream() }
+            if (points.isNotEmpty()) return AlertData(AlertIndex(points), importDate())
+        }
+        return AlertData(AlertIndex(parse { context.assets.open("alertas.csv") }), null)
+    }
+
+    private fun parse(open: () -> InputStream): List<AlertPoint> = try {
+        open().reader().use(CsvParser::parse).points
     } catch (_: FileNotFoundException) {
-        ParseResult(emptyList(), 0)
+        emptyList() // O APK público não traz base.
+    } catch (e: IOException) {
+        Log.w(TAG, "Base ilegível", e)
+        emptyList()
     }
 
     companion object {
+        private const val TAG = "AlertaRadar"
+        private const val MAX_IMPORT_BYTES = 20L * 1024 * 1024
+
         @Volatile private var instance: AlertRepository? = null
         fun get(context: Context) = instance ?: synchronized(this) {
             instance ?: AlertRepository(context.applicationContext).also { instance = it }

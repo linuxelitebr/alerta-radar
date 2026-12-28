@@ -77,6 +77,7 @@
     <string name="import_other">Importar outro arquivo</string>
     <string name="import_ok">Base atualizada: %1$s pontos (%2$s linhas ignoradas).</string>
     <string name="import_invalid">O arquivo não tem nenhum ponto válido. A base anterior foi mantida.</string>
+    <string name="import_too_large">O arquivo passa de 20 MB. A base anterior foi mantida.</string>
     <string name="import_error">Não foi possível ler o arquivo. A base anterior foi mantida.</string>
 
     <string name="need_location">Para alertar, o app precisa da localização precisa. Libere em Permissões > Localização.</string>
