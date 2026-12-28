@@ -131,7 +131,13 @@ class MonitorService : Service(), LocationListener {
         )
         val result = engine?.update(fix)
         result?.events?.forEach { speaker.announce(Phrases.of(it), urgent = it is AlertEvent.SlowDown) }
-        Monitor.state.update { it.copy(speedKmh = fix.speedKmh.roundToInt(), next = result?.next) }
+        Monitor.state.update {
+            it.copy(
+                speedKmh = fix.speedKmh.roundToInt(),
+                ahead = result?.ahead.orEmpty(),
+                overLimit = result?.overLimit,
+            )
+        }
         setGps(GpsStatus.OK)
     }
 
@@ -151,7 +157,8 @@ class MonitorService : Service(), LocationListener {
 
     private fun setGps(status: GpsStatus) {
         Monitor.state.update {
-            if (status == GpsStatus.OK) it.copy(gps = status) else it.copy(gps = status, speedKmh = 0, next = null)
+            if (status == GpsStatus.OK) it.copy(gps = status)
+            else it.copy(gps = status, speedKmh = 0, ahead = emptyList(), overLimit = null)
         }
         if (shownGps != status) {
             shownGps = status

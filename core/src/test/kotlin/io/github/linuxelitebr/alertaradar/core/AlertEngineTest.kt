@@ -2,7 +2,6 @@ package io.github.linuxelitebr.alertaradar.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -98,8 +97,34 @@ class AlertEngineTest {
         val engine = engine(point())
         val before = move(lat, lon, 0.0, -100.0)
         val after = move(lat, lon, 0.0, 30.0)
-        assertNotNull(engine.update(Fix(before.first, before.second, 16.0, 0.0)).next)
-        assertNull(engine.update(Fix(after.first, after.second, 16.0, 0.0)).next)
+        assertEquals(1, engine.update(Fix(before.first, before.second, 16.0, 0.0)).ahead.size)
+        assertTrue(engine.update(Fix(after.first, after.second, 16.0, 0.0)).ahead.isEmpty())
+    }
+
+    @Test
+    fun `mostra pontos distantes sem tocar o aviso`() {
+        val engine = engine(
+            point(), point(forward = 30.0), point(forward = 400.0, type = AlertType.SPEED_BUMP, limit = null),
+            point(right = 500.0, type = AlertType.TOLL, limit = null),
+        )
+        val (y, x) = move(lat, lon, 0.0, -1500.0)
+        val result = engine.update(Fix(y, x, 25.0, 0.0))
+        assertTrue(result.events.isEmpty())
+        assertNull(result.overLimit)
+        assertEquals(listOf(1500.0, 1900.0), result.ahead.map { Math.round(it.distance).toDouble() })
+        assertFalse(result.ahead.any { it.announced })
+    }
+
+    @Test
+    fun `indica excesso so depois do aviso e enquanto durar`() {
+        val engine = engine(point())
+        fun at(meters: Double, kmh: Double) = move(lat, lon, 0.0, meters)
+            .let { (y, x) -> engine.update(Fix(y, x, kmh / 3.6, 0.0)).overLimit }
+        assertNull(at(-900.0, 90.0))
+        assertEquals(60, at(-300.0, 90.0)?.speedLimit)
+        assertNull(at(-200.0, 58.0))
+        assertEquals(60, at(-100.0, 70.0)?.speedLimit)
+        assertNull(at(30.0, 90.0))
     }
 
     @Test

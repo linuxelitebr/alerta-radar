@@ -6,8 +6,12 @@
     <string name="stop">Parar alertas</string>
     <string name="kmh">km/h</string>
     <string name="searching_gps">Procurando sinal de GPS…</string>
-    <string name="nothing_ahead">Nenhum alerta à frente</string>
-    <string name="next_distance">a %1$d m</string>
+    <string name="nothing_ahead">Nada nos próximos 2 km</string>
+    <string name="meters">%1$d m</string>
+    <string name="kilometers">%1$.1f km</string>
+    <string name="limit_there">no ponto</string>
+    <string name="within_limit">Dentro do limite</string>
+    <string name="over_by">Reduza: %1$d km/h acima</string>
     <string name="limit">Limite %1$d km/h</string>
     <string name="idle">Os alertas funcionam com a tela apagada ou com outro app aberto.</string>
 
@@ -38,6 +42,9 @@
     <string name="import_error">Não foi possível ler o arquivo. A base anterior foi mantida.</string>
 
     <string name="need_location">Para alertar, o app precisa da localização precisa. Libere em Permissões > Localização.</string>
+    <string name="battery_title">Evite que o Android encerre os alertas</string>
+    <string name="battery_detail">Nas configurações do app, abra Bateria e escolha “Sem restrições”.</string>
+    <string name="dismiss">Dispensar</string>
     <string name="open_settings">Abrir configurações</string>
     <string name="gps_disabled">O GPS do aparelho está desligado.</string>
     <string name="enable_gps">Ligar GPS</string>

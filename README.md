@@ -2,8 +2,9 @@
 
 App Android que avisa por bipe e voz quando você se aproxima de radares, lombadas, pedágios, semáforos com câmera e postos da polícia rodoviária.
 
-<img src="docs/tela-alerta.png" alt="Tela do app a 80 km/h, com radar fixo de limite 60 a 160 metros" width="240">
+<img src="docs/tela-alerta.png" alt="Painel vermelho a 90 km/h, com radar fixo de limite 60 a 130 metros" width="240">
 
+- Mostra o próximo ponto, a distância e o limite, a partir de 2 km.
 - Funciona sem internet, com a tela apagada ou com outro app aberto.
 - A distância do aviso acompanha a sua velocidade.
 - Dá um segundo aviso se você continuar acima do limite perto do radar.
@@ -24,7 +25,7 @@ O repositório não inclui uma base de radares, só um [exemplo fictício](sampl
 
 - A base não informa o sentido da via. O app filtra pelo seu rumo, mas pode avisar sobre um radar da pista contrária ou de uma rua paralela próxima.
 - Os avisos são tão bons quanto a base: pontos novos ou removidos só mudam quando você importa um arquivo atualizado.
-- Alguns fabricantes encerram apps em segundo plano. Se isso acontecer, retire o app da otimização de bateria.
+- Alguns fabricantes encerram apps em segundo plano. Em **Configurações > Apps > Alerta Radar > Bateria**, escolha **Sem restrições**.
 
 O app é um apoio. A sinalização da via sempre prevalece.
 

@@ -21,7 +21,8 @@ data class AlertConfig(
     val overspeedWarning: Boolean = true,
 )
 
-data class Upcoming(val point: AlertPoint, val distance: Double)
+/** [announced] indica que o aviso sonoro deste ponto já foi dado. */
+data class Upcoming(val point: AlertPoint, val distance: Double, val announced: Boolean = false)
 
 sealed interface AlertEvent {
     val point: AlertPoint
@@ -37,7 +38,13 @@ sealed interface AlertEvent {
     data class SlowDown(override val point: AlertPoint, override val distance: Double) : AlertEvent
 }
 
-data class EngineResult(val events: List<AlertEvent>, val next: Upcoming?)
+data class EngineResult(
+    val events: List<AlertEvent> = emptyList(),
+    /** Próximos pontos para mostrar na tela, do mais perto ao mais longe. */
+    val ahead: List<Upcoming> = emptyList(),
+    /** Ponto já anunciado cujo limite está sendo excedido agora. */
+    val overLimit: AlertPoint? = null,
+)
 
 /**
  * Decide quando alertar. Mantém estado do trajeto e não é thread-safe:
@@ -57,12 +64,12 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     private var heading: Double? = null
 
     fun update(fix: Fix): EngineResult {
-        if (fix.accuracyMeters > MAX_ACCURACY_METERS) return EngineResult(emptyList(), null)
+        if (fix.accuracyMeters > MAX_ACCURACY_METERS) return EngineResult()
         val moving = fix.speedMps >= MIN_SPEED_MPS
         if (moving && fix.bearing != null) heading = fix.bearing
-        val heading = heading ?: return EngineResult(emptyList(), null)
+        val heading = heading ?: return EngineResult()
 
-        val nearby = index.near(fix.latitude, fix.longitude, SEARCH_RADIUS)
+        val nearby = index.near(fix.latitude, fix.longitude, VISIBLE_METERS)
             .filter { it.type in config.enabledTypes }
             .map { Upcoming(it, Geo.distance(fix.latitude, fix.longitude, it.latitude, it.longitude)) }
             .sortedBy { it.distance }
@@ -76,9 +83,29 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
                 else approaching(fix, heading, item)?.let(events::add)
             }
         }
-        val next = nearby.firstOrNull { tracked[it.point]?.let { t -> !t.passed && !t.silent } == true }
-        return EngineResult(events, next)
+        val ahead = ahead(fix, heading, nearby)
+        val overLimit = ahead.firstOrNull { it.announced && isOverLimit(fix, it.point) }?.point
+        return EngineResult(events, ahead, overLimit)
     }
+
+    /** A tela olha mais longe que o aviso sonoro, com um corredor de largura limitada. */
+    private fun ahead(fix: Fix, heading: Double, nearby: List<Upcoming>): List<Upcoming> {
+        val shown = ArrayList<Upcoming>()
+        for (item in nearby) {
+            val state = tracked[item.point]
+            val visible = if (state != null) !state.passed && !state.silent else isAhead(fix, heading, item)
+            val repeated = shown.any {
+                it.point.type.group == item.point.type.group && areNeighbors(it.point, item.point) &&
+                    !isStricter(item.point.speedLimit, it.point.speedLimit)
+            }
+            if (visible && !repeated) shown += item.copy(announced = state != null)
+            if (shown.size == MAX_SHOWN) break
+        }
+        return shown
+    }
+
+    private fun areNeighbors(a: AlertPoint, b: AlertPoint) =
+        Geo.distance(a.latitude, a.longitude, b.latitude, b.longitude) <= MERGE_METERS
 
     private fun approaching(fix: Fix, heading: Double, item: Upcoming): AlertEvent? {
         val (point, distance) = item
@@ -88,7 +115,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         // Só um ponto que foi anunciado representa os vizinhos; senão uma fila deles ficaria muda.
         val duplicate = tracked.any { (it, state) ->
             !state.silent && it.type.group == point.type.group &&
-                Geo.distance(it.latitude, it.longitude, point.latitude, point.longitude) <= MERGE_METERS &&
+                areNeighbors(it, point) &&
                 !isStricter(point.speedLimit, it.speedLimit)
         }
         tracked[point] = Tracked(duplicate, maxOf(warnDistance * 1.5, 400.0))
@@ -119,7 +146,8 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     private fun isAhead(fix: Fix, heading: Double, item: Upcoming): Boolean {
         val angle = angleTo(fix, heading, item.point)
         val lateral = item.distance * sin(angle * PI / 180)
-        return angle <= MAX_ANGLE && lateral <= LATERAL_BASE_METERS + LATERAL_SLOPE * item.distance
+        return angle <= MAX_ANGLE &&
+            lateral <= (LATERAL_BASE_METERS + LATERAL_SLOPE * item.distance).coerceAtMost(LATERAL_MAX_METERS)
     }
 
     private fun angleTo(fix: Fix, heading: Double, point: AlertPoint) = Geo.angleDifference(
@@ -137,16 +165,19 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
 
     private fun isStricter(limit: Int?, than: Int?) = limit != null && (than == null || limit < than)
 
-    private companion object {
-        const val MAX_ACCURACY_METERS = 100.0
-        const val MIN_SPEED_MPS = 2.8
-        const val SEARCH_RADIUS = 1000.0
-        const val MERGE_METERS = 80.0
-        const val PASSED_REARM_METERS = 200.0
-        const val SLOW_DOWN_SECONDS = 6.0
-        const val MAX_ANGLE = 45.0
-        const val LATERAL_BASE_METERS = 30.0
-        const val LATERAL_SLOPE = 0.15
-        const val GPS_MARGIN_KMH = 2.0
+    companion object {
+        /** Alcance do que aparece na tela. */
+        const val VISIBLE_METERS = 2000.0
+        private const val MAX_ACCURACY_METERS = 100.0
+        private const val MIN_SPEED_MPS = 2.8
+        private const val MERGE_METERS = 80.0
+        private const val PASSED_REARM_METERS = 200.0
+        private const val SLOW_DOWN_SECONDS = 6.0
+        private const val MAX_ANGLE = 45.0
+        private const val LATERAL_BASE_METERS = 30.0
+        private const val LATERAL_SLOPE = 0.15
+        private const val LATERAL_MAX_METERS = 180.0
+        private const val MAX_SHOWN = 3
+        private const val GPS_MARGIN_KMH = 2.0
     }
 }

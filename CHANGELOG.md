@@ -2,7 +2,16 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.2.0] - 2026-12-28
+
+### Adicionado
+
+- Painel de direção com o próximo ponto e a distância até ele, a partir de 2 km.
+- Lista dos dois pontos seguintes.
+- Orientação para tirar o app da economia de bateria.
+- Cor de fundo e texto que indicam ponto próximo e excesso de velocidade.
+
+## [0.1.0] - 2026-12-28
 
 ### Adicionado
 

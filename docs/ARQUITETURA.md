@@ -14,7 +14,9 @@ GPS → MonitorService ─────────┘        └→ Monitor.stat
 |---|---|
 | Distância do aviso | velocidade × antecedência (10, 15 ou 25 s), entre 150 m e 1 km |
 | Lombada | 60% dessa distância, entre 80 m e 500 m |
-| Ponto à frente | até 45° do rumo e até 30 m + 15% da distância de afastamento lateral |
+| Ponto à frente | até 45° do rumo e até 30 m + 15% da distância de afastamento lateral (máximo de 180 m) |
+| Exibição na tela | até 3 pontos à frente, a até 2 km em linha reta |
+| Excesso na tela | só depois do aviso do ponto, se mais de 2 km/h acima do limite |
 | Pontos vizinhos | mesmo grupo a até 80 m gera um só aviso, salvo se o limite for menor |
 | Segundo aviso | a 6 s do ponto (mínimo de 80 m), se mais de 2 km/h acima do limite |
 | Repetição | liberada 200 m depois de passar, ou ao se afastar do ponto |

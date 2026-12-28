@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
 import android.speech.tts.TextToSpeech
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
     private val repository by lazy { AlertRepository.get(this) }
     private lateinit var speaker: AlertSpeaker
     private var locationDenied by mutableStateOf(false)
+    private var batteryRestricted by mutableStateOf(false)
     private var importing by mutableStateOf(false)
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -65,6 +67,7 @@ class MainActivity : ComponentActivity() {
                         loading = data == null || importing,
                         countByType = data?.countByType.orEmpty(),
                         locationDenied = locationDenied,
+                        batteryRestricted = batteryRestricted,
                         voiceMissing = voice == VoiceStatus.MISSING,
                     ),
                     actions = ScreenActions(
@@ -80,6 +83,10 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         },
+                        dismissBatteryTip = {
+                            settings.batteryTipDismissed = true
+                            batteryRestricted = false
+                        },
                         openLocationSettings = { open { startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS)) } },
                         installVoice = {
                             open { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }
@@ -93,6 +100,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (MonitorService.hasPreciseLocation(this)) locationDenied = false
+        batteryRestricted = !settings.batteryTipDismissed &&
+            !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
     }
 
     override fun onDestroy() {

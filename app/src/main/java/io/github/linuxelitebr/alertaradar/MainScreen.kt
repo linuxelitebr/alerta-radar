@@ -1,5 +1,6 @@
 package io.github.linuxelitebr.alertaradar
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -21,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -34,12 +36,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -47,7 +51,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertConfig
+import io.github.linuxelitebr.alertaradar.core.AlertEngine
 import io.github.linuxelitebr.alertaradar.core.AlertType
+import io.github.linuxelitebr.alertaradar.core.Upcoming
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -57,6 +63,7 @@ data class ScreenState(
     val loading: Boolean = false,
     val countByType: Map<AlertType, Int> = emptyMap(),
     val locationDenied: Boolean = false,
+    val batteryRestricted: Boolean = false,
     val voiceMissing: Boolean = false,
 )
 
@@ -67,11 +74,14 @@ class ScreenActions(
     val test: () -> Unit = {},
     val testInBackground: () -> Unit = {},
     val openAppSettings: () -> Unit = {},
+    val dismissBatteryTip: () -> Unit = {},
     val openLocationSettings: () -> Unit = {},
     val installVoice: () -> Unit = {},
 )
 
 private val LimitRed = Color(0xFFD32F2F)
+private val OverRed = Color(0xFFB3141B)
+private val NearAmber = Color(0xFFFFB020)
 
 @Composable
 fun AlertaRadarTheme(content: @Composable () -> Unit) {
@@ -125,6 +135,7 @@ fun MainScreen(state: ScreenState, actions: ScreenActions) {
                 }
 
                 Problems(state, actions)
+                if (state.batteryRestricted && !state.monitor.running) BatteryTip(actions)
 
                 SectionTitle(stringResource(R.string.section_types))
                 AlertType.entries.filter { it != AlertType.OTHER || it in state.countByType }.forEach { type ->
@@ -182,47 +193,108 @@ fun MainScreen(state: ScreenState, actions: ScreenActions) {
 
 @Composable
 private fun Dashboard(monitor: MonitorState) {
+    if (monitor.running) return DrivingPanel(monitor)
     Column(Modifier.fillMaxWidth().heightIn(min = 220.dp), verticalArrangement = Arrangement.Center) {
-        if (!monitor.running) {
-            Text(
-                stringResource(R.string.app_name),
-                Modifier.semantics { heading() },
-                fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.idle), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            return@Column
-        }
-        val next = monitor.next
-        val limit = next?.point?.speedLimit
-        val over = next != null && limit != null && next.point.type.enforcesSpeed && monitor.speedKmh > limit
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f)) {
-                Text(
-                    if (monitor.gps == GpsStatus.OK) monitor.speedKmh.toString() else "–",
-                    Modifier.alignByBaseline(),
-                    fontSize = 96.sp, lineHeight = 100.sp, fontWeight = FontWeight.Bold,
-                    color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    stringResource(R.string.kmh),
-                    Modifier.alignByBaseline().padding(start = 8.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (limit != null) LimitSign(limit)
-        }
         Text(
-            when {
-                monitor.gps != GpsStatus.OK -> stringResource(R.string.searching_gps)
-                next == null -> stringResource(R.string.nothing_ahead)
-                else -> next.point.type.label + " " +
-                    stringResource(R.string.next_distance, (next.distance / 10).roundToInt() * 10)
-            },
-            fontSize = 24.sp, lineHeight = 30.sp,
-            fontWeight = if (next != null) FontWeight.Bold else FontWeight.Normal,
+            stringResource(R.string.app_name),
+            Modifier.semantics { heading() },
+            fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold,
         )
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.idle), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** Painel de direção. A cor reforça a situação, que também está sempre escrita. */
+@Composable
+private fun DrivingPanel(monitor: MonitorState) {
+    val next = monitor.ahead.firstOrNull()
+    val over = monitor.overLimit
+    val warned = monitor.ahead.firstOrNull { it.announced && it.point.type.enforcesSpeed && it.point.speedLimit != null }
+    val limit = (over ?: warned?.point ?: next?.point)?.speedLimit
+    val container by animateColorAsState(
+        when {
+            over != null -> OverRed
+            next?.announced == true -> NearAmber
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        },
+        label = "painel",
+    )
+    val content = when {
+        over != null -> Color.White
+        next?.announced == true -> Color(0xFF241600)
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Surface(Modifier.fillMaxWidth(), color = container, contentColor = content, shape = MaterialTheme.shapes.extraLarge) {
+        Column(Modifier.heightIn(min = 400.dp).padding(24.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (monitor.gps == GpsStatus.OK) monitor.speedKmh.toString() else "–",
+                        fontSize = 104.sp, lineHeight = 104.sp, fontWeight = FontWeight.Bold,
+                    )
+                    Text(stringResource(R.string.kmh), fontSize = 18.sp)
+                }
+                if (limit != null) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        LimitSign(limit)
+                        Text(
+                            stringResource(R.string.limit_there),
+                            Modifier.padding(top = 6.dp).clearAndSetSemantics { },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+            if (over?.speedLimit != null) {
+                Text(
+                    stringResource(R.string.over_by, (monitor.speedKmh - over.speedLimit!!).coerceAtLeast(1)),
+                    Modifier.padding(vertical = 12.dp),
+                    fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold,
+                )
+            } else if (warned != null) {
+                Text(stringResource(R.string.within_limit), Modifier.padding(vertical = 12.dp), fontSize = 20.sp)
+            }
+            if (next == null) {
+                Text(
+                    stringResource(if (monitor.gps == GpsStatus.OK) R.string.nothing_ahead else R.string.searching_gps),
+                    Modifier.padding(top = 16.dp),
+                    fontSize = 22.sp, lineHeight = 28.sp,
+                )
+            } else {
+                NextPoint(next, monitor.ahead.drop(1), content)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NextPoint(next: Upcoming, others: List<Upcoming>, content: Color) {
+    Column(Modifier.padding(top = 16.dp)) {
+        Text(next.point.type.label, fontSize = 22.sp, lineHeight = 28.sp)
+        Text(formatDistance(next.distance), fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold)
+        // Enche conforme o ponto se aproxima.
+        LinearProgressIndicator(
+            progress = { (1 - next.distance / AlertEngine.VISIBLE_METERS).toFloat().coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(10.dp).clearAndSetSemantics { },
+            color = content,
+            trackColor = content.copy(alpha = 0.2f),
+            drawStopIndicator = {},
+        )
+        others.forEach {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
+                Text(it.point.type.label)
+                Text(formatDistance(it.distance))
+            }
+        }
+    }
+}
+
+@Composable
+private fun formatDistance(meters: Double): String {
+    val rounded = (meters / 10).roundToInt() * 10
+    return if (rounded < 1000) stringResource(R.string.meters, rounded)
+    else stringResource(R.string.kilometers, meters / 1000)
 }
 
 @Composable
@@ -253,6 +325,24 @@ private fun Problems(state: ScreenState, actions: ScreenActions) {
         Problem(R.string.gps_disabled, R.string.enable_gps, actions.openLocationSettings)
     }
     if (state.voiceMissing) Problem(R.string.voice_missing, R.string.install_voice, actions.installVoice)
+}
+
+@Composable
+private fun BatteryTip(actions: ScreenActions) {
+    Surface(
+        Modifier.fillMaxWidth().padding(top = 12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+            Text(stringResource(R.string.battery_title), fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.battery_detail), Modifier.padding(top = 4.dp))
+            Row(Modifier.align(Alignment.End)) {
+                TextButton(onClick = actions.dismissBatteryTip) { Text(stringResource(R.string.dismiss)) }
+                TextButton(onClick = actions.openAppSettings) { Text(stringResource(R.string.open_settings)) }
+            }
+        }
+    }
 }
 
 @Composable

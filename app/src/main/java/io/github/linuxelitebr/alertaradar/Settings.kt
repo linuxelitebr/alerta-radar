@@ -13,6 +13,11 @@ class Settings private constructor(context: Context) {
     private val state = MutableStateFlow(read())
     val config: StateFlow<AlertConfig> = state.asStateFlow()
 
+    /** O usuário dispensou a orientação sobre economia de bateria. */
+    var batteryTipDismissed: Boolean
+        get() = prefs.getBoolean(BATTERY_TIP, false)
+        set(value) = prefs.edit { putBoolean(BATTERY_TIP, value) }
+
     fun update(change: (AlertConfig) -> AlertConfig) {
         val config = change(state.value)
         state.value = config
@@ -37,6 +42,7 @@ class Settings private constructor(context: Context) {
     companion object {
         private const val DISABLED = "disabled_types"
         private const val LEAD_TIME = "lead_time"
+        private const val BATTERY_TIP = "battery_tip_dismissed"
         private const val OVERSPEED = "overspeed"
 
         @Volatile private var instance: Settings? = null
