@@ -15,7 +15,9 @@ Requer Android 8.0 ou mais recente, com GPS.
 
 ## Uso
 
-1. Baixe o APK em [Releases](https://github.com/linuxelitebr/alerta-radar/releases), instale e toque em **Importar arquivo** para escolher a sua base de pontos em CSV. O formato está em [docs/DADOS.md](docs/DADOS.md).
+1. Baixe e instale um dos APKs em [Releases](https://github.com/linuxelitebr/alerta-radar/releases):
+   - `alerta-radar-X.Y.Z.apk`: já vem com uma base de pontos.
+   - `alerta-radar-X.Y.Z-publico.apk`: vem sem base. Toque em **Importar arquivo** e escolha o seu CSV ([formato](docs/DADOS.md)).
 2. Toque em **Iniciar alertas** e permita a localização **precisa**, "durante o uso do app".
 3. Use **Testar em 5 s com a tela apagada** para conferir o som antes de dirigir.
 

@@ -17,6 +17,8 @@ Descrições reconhecidas: `Radar Fixo`, `Radar Movel`, `Semaforo com Radar`, `S
 
 ## Bases de terceiros
 
-Não envie para o repositório, para issues ou para releases uma base cuja licença não permita redistribuição. Um APK compilado com `dados-locais/alertas.csv` contém a base inteira e também não deve ser publicado.
+Não envie para o repositório, para issues ou para releases uma base cuja licença não permita redistribuição. Um APK compilado com `dados-locais/alertas.csv` contém a base inteira, então a mesma regra vale para ele.
+
+Cada versão tem dois APKs, um com base e outro sem. A base não fica no repositório, e a licença do código não se aplica a ela.
 
 Em testes, use pontos fictícios como os de [`samples/exemplo.csv`](../samples/exemplo.csv).
