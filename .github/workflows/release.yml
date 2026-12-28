@@ -18,6 +18,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Conferir a versão da tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "versionName = \"$version\"" app/build.gradle.kts || { echo "A tag não corresponde ao versionName do app"; exit 1; }
       - name: Testar
         run: ./gradlew test
       - name: Compilar e assinar
@@ -30,13 +34,15 @@ jobs:
         run: |
           test -n "$KEYSTORE_BASE64" || { echo "Configure os segredos: docs/PUBLICACAO.md"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
           ./gradlew :app:assembleRelease
-          rm -f "$KEYSTORE_FILE"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify app/build/outputs/apk/release/app-release.apk
       - name: Criar rascunho da release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk "alerta-radar-$TAG.apk"
-          sha256sum "alerta-radar-$TAG.apk" > SHA256SUMS
-          gh release create "$TAG" "alerta-radar-$TAG.apk" SHA256SUMS --draft --generate-notes
+          apk="alerta-radar-${TAG#v}-publico.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          sha256sum "$apk" > SHA256SUMS
+          gh release create "$TAG" "$apk" SHA256SUMS --draft --title "${TAG#v}" --generate-notes

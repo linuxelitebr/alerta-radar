@@ -4,7 +4,7 @@
 2. Crie e envie a tag: `git tag v0.1.0 && git push origin v0.1.0`.
 3. O fluxo `release.yml` testa, assina e anexa o APK a um rascunho de release. Revise e publique.
 
-O fluxo compila a partir de uma cópia limpa do repositório, então gera só o APK sem base. Renomeie-o para `alerta-radar-X.Y.Z-publico.apk`.
+O fluxo compila a partir de uma cópia limpa do repositório, então gera só o APK sem base, `alerta-radar-X.Y.Z-publico.apk`.
 
 Para o APK com base, salve-a em `dados-locais/alertas.csv`, compile e assine localmente com a mesma chave e anexe o arquivo ao rascunho como `alerta-radar-X.Y.Z.apk`.
 
@@ -16,6 +16,8 @@ Para o APK com base, salve-a em `dados-locais/alertas.csv`, compile e assine loc
 | `KEYSTORE_PASSWORD` | senha do arquivo |
 | `KEY_ALIAS` | nome da chave |
 | `KEY_PASSWORD` | senha da chave |
+
+Os três últimos estão em `keystore.properties`, nos campos `storePassword`, `keyAlias` e `keyPassword`.
 
 Guarde uma cópia da chave fora do computador. Sem ela, não é possível atualizar o app já instalado nos aparelhos.
 

@@ -6,7 +6,6 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 
 - **Aviso de base antiga.** Sinal na tela quando a base tiver mais de 35 dias, com orientação para baixar e importar a mais nova. Funciona sem internet, pela data da base.
 - **Bipes progressivos (opcional).** Bipes mais frequentes e mais agudos conforme o radar se aproxima. Desligado de início.
-- **Encerrar sozinho após 30 minutos parado**, com aviso falado, para não gastar bateria quando o usuário esquece os alertas ligados.
 - **Publicação automática.** Criar o release com os APKs a partir da tag. Depende dos segredos descritos em [PUBLICACAO.md](PUBLICACAO.md).
 
 ## Depois
@@ -23,6 +22,7 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 
 ## Descartado por enquanto
 
+- **Encerrar sozinho quando parado.** Num engarrafamento longo, o motorista ficaria sem alertas. Encerrar é sempre manual.
 - **Frase "reduza ou poderá ser multado".** O aviso "Reduza! Limite 60." já diz o que fazer em menos tempo, o que importa perto do radar.
 - **Radares enviados por usuários.** Exigem servidor, moderação e internet.
 - **Android Auto.** Restrito para apps instalados fora da loja.
