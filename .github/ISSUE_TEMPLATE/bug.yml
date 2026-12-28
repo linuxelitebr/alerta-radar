@@ -1,0 +1,19 @@
+name: Problema
+description: Algo não funcionou como deveria
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu e o que você esperava
+      description: Se for sobre um alerta, diga o tipo, a sua velocidade aproximada e o sentido. Não informe endereços da sua rotina.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como reproduzir
+  - type: input
+    id: device
+    attributes:
+      label: Aparelho, versão do Android e versão do app
+    validations: { required: true }

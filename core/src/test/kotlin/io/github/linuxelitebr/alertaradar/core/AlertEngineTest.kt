@@ -1,0 +1,129 @@
+package io.github.linuxelitebr.alertaradar.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AlertEngineTest {
+    private val lat = -23.0
+    private val lon = -46.0
+
+    private fun point(
+        forward: Double = 0.0, right: Double = 0.0,
+        type: AlertType = AlertType.FIXED_CAMERA, limit: Int? = 60,
+    ) = move(lat, lon, 0.0, forward, right).let { AlertPoint(it.first, it.second, type, limit) }
+
+    private fun engine(vararg points: AlertPoint, config: AlertConfig = AlertConfig()) =
+        AlertEngine(AlertIndex(points.toList()), config)
+
+    @Test
+    fun `avisa uma vez com antecedencia proporcional a velocidade`() {
+        val slow = engine(point()).drive(lat, lon, 0.0, 60.0).single()
+        val fast = engine(point(limit = 110)).drive(lat, lon, 0.0, 110.0).single()
+        assertEquals(250.0, slow.distance, 20.0)
+        assertEquals(458.0, fast.distance, 35.0)
+    }
+
+    @Test
+    fun `segundo aviso quando continua acima do limite`() {
+        val events = engine(point()).drive(lat, lon, 0.0, 90.0)
+        assertTrue((events[0] as AlertEvent.Approaching).overLimit)
+        assertTrue(events[1] is AlertEvent.SlowDown)
+        assertEquals(2, events.size)
+    }
+
+    @Test
+    fun `segundo aviso pode ser desligado`() {
+        val engine = engine(point(), config = AlertConfig(overspeedWarning = false))
+        assertEquals(1, engine.drive(lat, lon, 0.0, 90.0).size)
+    }
+
+    @Test
+    fun `ignora ponto atras e em rua paralela`() {
+        assertTrue(engine(point()).drive(lat, lon, 0.0, 60.0, from = 20.0, to = 900.0).isEmpty())
+        assertTrue(engine(point(right = 120.0)).drive(lat, lon, 0.0, 60.0).isEmpty())
+    }
+
+    @Test
+    fun `ignora tipo desligado`() {
+        val config = AlertConfig(enabledTypes = setOf(AlertType.TOLL))
+        assertTrue(engine(point(), config = config).drive(lat, lon, 0.0, 60.0).isEmpty())
+    }
+
+    @Test
+    fun `une pontos proximos do mesmo grupo`() {
+        val engine = engine(point(), point(forward = 30.0, type = AlertType.TRAFFIC_LIGHT_SPEED))
+        assertEquals(1, engine.drive(lat, lon, 0.0, 60.0).size)
+    }
+
+    @Test
+    fun `fila de pontos proximos nao fica muda`() {
+        val engine = engine(point(), point(forward = 60.0), point(forward = 120.0))
+        assertEquals(2, engine.drive(lat, lon, 0.0, 60.0).size)
+    }
+
+    @Test
+    fun `nao esconde um limite menor nem outro grupo`() {
+        val engine = engine(
+            point(limit = 60),
+            point(forward = 30.0, limit = 40),
+            point(forward = 10.0, type = AlertType.SPEED_BUMP, limit = null),
+        )
+        val approaching = engine.drive(lat, lon, 0.0, 40.0).filterIsInstance<AlertEvent.Approaching>()
+        assertEquals(3, approaching.size)
+    }
+
+    @Test
+    fun `avisa de novo na volta`() {
+        val engine = engine(point())
+        assertEquals(1, engine.drive(lat, lon, 0.0, 60.0, to = 300.0).size)
+        assertEquals(1, engine.drive(lat, lon, 180.0, 60.0, from = -300.0, to = 300.0).size)
+    }
+
+    @Test
+    fun `parado perto do ponto nao repete nem dispara`() {
+        val engine = engine(point())
+        val (y, x) = move(lat, lon, 0.0, -100.0)
+        assertTrue(engine.update(Fix(y, x, 0.0, null)).events.isEmpty())
+        assertEquals(1, engine.update(Fix(y, x, 10.0, 0.0)).events.size)
+        repeat(600) { assertTrue(engine.update(Fix(y, x, 0.0, null)).events.isEmpty()) }
+        assertTrue(engine.update(Fix(y, x, 10.0, 0.0)).events.isEmpty())
+    }
+
+    @Test
+    fun `proximo alerta some depois de passar`() {
+        val engine = engine(point())
+        val before = move(lat, lon, 0.0, -100.0)
+        val after = move(lat, lon, 0.0, 30.0)
+        assertNotNull(engine.update(Fix(before.first, before.second, 16.0, 0.0)).next)
+        assertNull(engine.update(Fix(after.first, after.second, 16.0, 0.0)).next)
+    }
+
+    @Test
+    fun `descarta posicao imprecisa`() {
+        val (y, x) = move(lat, lon, 0.0, -100.0)
+        assertTrue(engine(point()).update(Fix(y, x, 16.0, 0.0, 300.0)).events.isEmpty())
+    }
+
+    @Test
+    fun `funciona na virada do norte`() {
+        assertEquals(20.0, Geo.angleDifference(350.0, 10.0), 1e-9)
+        assertEquals(20.0, Geo.angleDifference(10.0, 350.0), 1e-9)
+        assertEquals(180.0, Geo.angleDifference(0.0, 180.0), 1e-9)
+    }
+
+    @Test
+    fun `frases faladas`() {
+        val p = point()
+        assertEquals("Radar fixo a 250 metros. Limite 60.", Phrases.of(AlertEvent.Approaching(p, 262.0, false)))
+        assertEquals("Radar fixo a 250 metros. Limite 60. Reduza.", Phrases.of(AlertEvent.Approaching(p, 262.0, true)))
+        assertEquals("Reduza! Limite 60.", Phrases.of(AlertEvent.SlowDown(p, 90.0)))
+        val bump = point(type = AlertType.SPEED_BUMP, limit = null)
+        assertEquals("Lombada a 80 metros.", Phrases.of(AlertEvent.Approaching(bump, 82.0, false)))
+        assertEquals("Lombada logo à frente.", Phrases.of(AlertEvent.Approaching(bump, 20.0, false)))
+        assertFalse(Phrases.of(AlertEvent.Approaching(bump, 20.0, false)).contains("Limite"))
+    }
+}

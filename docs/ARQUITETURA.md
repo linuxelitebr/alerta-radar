@@ -1,0 +1,31 @@
+# Arquitetura
+
+```
+CSV → CsvParser → AlertIndex ─┐
+                              ├→ AlertEngine → Phrases → AlertSpeaker (bipe e voz)
+GPS → MonitorService ─────────┘        └→ Monitor.state → MainScreen
+```
+
+`core` decide **se** e **quando** avisar. `app` cuida do Android. Toda regra de alerta deve ficar em `core`, onde é testada sem emulador.
+
+## Regras de alerta (`AlertEngine`)
+
+| Regra | Valor |
+|---|---|
+| Distância do aviso | velocidade × antecedência (10, 15 ou 25 s), entre 150 m e 1 km |
+| Lombada | 60% dessa distância, entre 80 m e 500 m |
+| Ponto à frente | até 45° do rumo e até 30 m + 15% da distância de afastamento lateral |
+| Pontos vizinhos | mesmo grupo a até 80 m gera um só aviso, salvo se o limite for menor |
+| Segundo aviso | a 6 s do ponto (mínimo de 80 m), se mais de 2 km/h acima do limite |
+| Repetição | liberada 200 m depois de passar, ou ao se afastar do ponto |
+| Sem avisos | abaixo de 10 km/h ou com precisão do GPS pior que 100 m |
+
+A busca usa uma grade de células de 0,01°, então o custo por posição não depende do tamanho da base.
+
+## Decisões
+
+- **GPS direto do Android, sem Google Play Services.** Funciona em aparelhos sem Google e não acrescenta dependência proprietária.
+- **Serviço em primeiro plano do tipo `location`, iniciado com o app visível.** Dispensa a permissão de localização em segundo plano e atende à restrição de áudio em segundo plano do Android 17.
+- **Sem reinício automático.** Um serviço recriado pelo sistema não recebe o GPS. O app mostra uma notificação em vez de parecer ativo.
+- **Bipe independente da voz.** Se a síntese falhar, o alerta ainda soa.
+- **Importação atômica.** O arquivo novo só substitui o atual depois de lido com sucesso.

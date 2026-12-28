@@ -1,0 +1,22 @@
+# Dados
+
+## Formato
+
+CSV em UTF-8, separado por vírgula, sem cabeçalho:
+
+```
+longitude,latitude,Descrição - 60 kmh@60
+```
+
+- **Longitude vem antes da latitude.**
+- O número depois do `@` é o limite em km/h. `0` significa "não informado".
+- Maiúsculas e acentos na descrição não importam.
+- Linhas inválidas são ignoradas e contadas na importação.
+
+Descrições reconhecidas: `Radar Fixo`, `Radar Movel`, `Semaforo com Radar`, `Semaforo com Camera`, `Lombada`, `Pedagio` e `Policia Rodoviaria`. Qualquer outra vira "Ponto de alerta".
+
+## Bases de terceiros
+
+Não envie para o repositório, para issues ou para releases uma base cuja licença não permita redistribuição. Um APK compilado com `dados-locais/alertas.csv` contém a base inteira e também não deve ser publicado.
+
+Em testes, use pontos fictícios como os de [`samples/exemplo.csv`](../samples/exemplo.csv).

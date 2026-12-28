@@ -1,0 +1,152 @@
+package io.github.linuxelitebr.alertaradar.core
+
+import kotlin.math.PI
+import kotlin.math.sin
+
+data class Fix(
+    val latitude: Double,
+    val longitude: Double,
+    val speedMps: Double,
+    /** Rumo do deslocamento em graus, ou null se o GPS não informou. */
+    val bearing: Double?,
+    val accuracyMeters: Double = 0.0,
+) {
+    val speedKmh get() = speedMps * 3.6
+}
+
+data class AlertConfig(
+    val enabledTypes: Set<AlertType> = AlertType.entries.toSet(),
+    /** Antecedência do aviso, em segundos de percurso na velocidade atual. */
+    val leadTimeSeconds: Int = 15,
+    val overspeedWarning: Boolean = true,
+)
+
+data class Upcoming(val point: AlertPoint, val distance: Double)
+
+sealed interface AlertEvent {
+    val point: AlertPoint
+    val distance: Double
+
+    data class Approaching(
+        override val point: AlertPoint,
+        override val distance: Double,
+        val overLimit: Boolean,
+    ) : AlertEvent
+
+    /** Segundo aviso: já perto do ponto e ainda acima do limite. */
+    data class SlowDown(override val point: AlertPoint, override val distance: Double) : AlertEvent
+}
+
+data class EngineResult(val events: List<AlertEvent>, val next: Upcoming?)
+
+/**
+ * Decide quando alertar. Mantém estado do trajeto e não é thread-safe:
+ * chame [update] sempre da mesma thread, com posições em ordem.
+ *
+ * A base não informa o sentido da via. O filtro usa o rumo do veículo e o
+ * afastamento lateral do ponto, o que não elimina avisos da pista contrária.
+ */
+class AlertEngine(private val index: AlertIndex, var config: AlertConfig = AlertConfig()) {
+
+    private class Tracked(val silent: Boolean, val rearmDistance: Double) {
+        var slowDownDone = false
+        var passed = false
+    }
+
+    private val tracked = HashMap<AlertPoint, Tracked>()
+    private var heading: Double? = null
+
+    fun update(fix: Fix): EngineResult {
+        if (fix.accuracyMeters > MAX_ACCURACY_METERS) return EngineResult(emptyList(), null)
+        val moving = fix.speedMps >= MIN_SPEED_MPS
+        if (moving && fix.bearing != null) heading = fix.bearing
+        val heading = heading ?: return EngineResult(emptyList(), null)
+
+        val nearby = index.near(fix.latitude, fix.longitude, SEARCH_RADIUS)
+            .filter { it.type in config.enabledTypes }
+            .map { Upcoming(it, Geo.distance(fix.latitude, fix.longitude, it.latitude, it.longitude)) }
+            .sortedBy { it.distance }
+
+        rearm(fix, heading)
+
+        val events = ArrayList<AlertEvent>()
+        if (moving) {
+            for (item in nearby) {
+                if (item.point in tracked) slowDown(fix, item)?.let(events::add)
+                else approaching(fix, heading, item)?.let(events::add)
+            }
+        }
+        val next = nearby.firstOrNull { tracked[it.point]?.let { t -> !t.passed && !t.silent } == true }
+        return EngineResult(events, next)
+    }
+
+    private fun approaching(fix: Fix, heading: Double, item: Upcoming): AlertEvent? {
+        val (point, distance) = item
+        val warnDistance = warnDistance(point.type, fix.speedMps)
+        if (distance > warnDistance || !isAhead(fix, heading, item)) return null
+
+        // Só um ponto que foi anunciado representa os vizinhos; senão uma fila deles ficaria muda.
+        val duplicate = tracked.any { (it, state) ->
+            !state.silent && it.type.group == point.type.group &&
+                Geo.distance(it.latitude, it.longitude, point.latitude, point.longitude) <= MERGE_METERS &&
+                !isStricter(point.speedLimit, it.speedLimit)
+        }
+        tracked[point] = Tracked(duplicate, maxOf(warnDistance * 1.5, 400.0))
+        return if (duplicate) null else AlertEvent.Approaching(point, distance, isOverLimit(fix, point))
+    }
+
+    private fun slowDown(fix: Fix, item: Upcoming): AlertEvent? {
+        val state = tracked.getValue(item.point)
+        val close = item.distance <= maxOf(80.0, fix.speedMps * SLOW_DOWN_SECONDS)
+        if (!config.overspeedWarning || state.silent || state.passed || state.slowDownDone || !close) return null
+        if (!isOverLimit(fix, item.point)) return null
+        state.slowDownDone = true
+        return AlertEvent.SlowDown(item.point, item.distance)
+    }
+
+    /** Libera um novo aviso quando o ponto ficou para trás ou o trajeto se afastou dele. */
+    private fun rearm(fix: Fix, heading: Double) {
+        val iterator = tracked.entries.iterator()
+        while (iterator.hasNext()) {
+            val (point, state) = iterator.next()
+            val distance = Geo.distance(fix.latitude, fix.longitude, point.latitude, point.longitude)
+            val angle = angleTo(fix, heading, point)
+            state.passed = angle > 90
+            if ((state.passed && distance > PASSED_REARM_METERS) || distance > state.rearmDistance) iterator.remove()
+        }
+    }
+
+    private fun isAhead(fix: Fix, heading: Double, item: Upcoming): Boolean {
+        val angle = angleTo(fix, heading, item.point)
+        val lateral = item.distance * sin(angle * PI / 180)
+        return angle <= MAX_ANGLE && lateral <= LATERAL_BASE_METERS + LATERAL_SLOPE * item.distance
+    }
+
+    private fun angleTo(fix: Fix, heading: Double, point: AlertPoint) = Geo.angleDifference(
+        heading,
+        Geo.bearing(fix.latitude, fix.longitude, point.latitude, point.longitude),
+    )
+
+    private fun warnDistance(type: AlertType, speedMps: Double): Double {
+        val base = speedMps * config.leadTimeSeconds
+        return if (type == AlertType.SPEED_BUMP) (base * 0.6).coerceIn(80.0, 500.0) else base.coerceIn(150.0, 1000.0)
+    }
+
+    private fun isOverLimit(fix: Fix, point: AlertPoint) =
+        point.type.enforcesSpeed && point.speedLimit != null && fix.speedKmh > point.speedLimit + GPS_MARGIN_KMH
+
+    private fun isStricter(limit: Int?, than: Int?) = limit != null && (than == null || limit < than)
+
+    private companion object {
+        const val MAX_ACCURACY_METERS = 100.0
+        const val MIN_SPEED_MPS = 2.8
+        const val SEARCH_RADIUS = 1000.0
+        const val MERGE_METERS = 80.0
+        const val PASSED_REARM_METERS = 200.0
+        const val SLOW_DOWN_SECONDS = 6.0
+        const val MAX_ANGLE = 45.0
+        const val LATERAL_BASE_METERS = 30.0
+        const val LATERAL_SLOPE = 0.15
+        const val GPS_MARGIN_KMH = 2.0
+    }
+}

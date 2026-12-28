@@ -1,0 +1,19 @@
+package io.github.linuxelitebr.alertaradar
+
+import io.github.linuxelitebr.alertaradar.core.Upcoming
+import kotlinx.coroutines.flow.MutableStateFlow
+
+enum class GpsStatus { SEARCHING, OK, DISABLED }
+
+data class MonitorState(
+    val running: Boolean = false,
+    val gps: GpsStatus = GpsStatus.SEARCHING,
+    val speedKmh: Int = 0,
+    val next: Upcoming? = null,
+    val startFailed: Boolean = false,
+)
+
+/** Estado publicado pelo serviço e lido pela tela, no mesmo processo. */
+object Monitor {
+    val state = MutableStateFlow(MonitorState())
+}

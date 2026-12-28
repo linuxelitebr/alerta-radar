@@ -1,0 +1,30 @@
+# Como contribuir
+
+1. Abra uma issue antes de mudanças grandes ou de alterar regras de alerta.
+2. Crie um branch a partir de `main`.
+3. Rode `./gradlew test :app:lintDebug`.
+4. Abra um pull request pequeno, explicando o motivo da mudança.
+
+## Convenções
+
+- Commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/): `feat:`, `fix:`, `docs:`, `test:`, `chore:`.
+- Código em inglês. Comentários, textos e documentação em português.
+- Regra de alerta nova ou alterada fica em `core` e vem com teste.
+- Textos de tela ficam em `strings.xml`.
+- Toda dependência nova precisa de justificativa. Não aceitamos SDKs de anúncio ou rastreamento, nem a permissão de internet sem discussão prévia.
+
+## Testar no emulador
+
+O `app` não tem testes automatizados; as regras ficam em `core`, que tem. Para conferir GPS, som e tela, importe `samples/exemplo.csv`, inicie os alertas e simule um percurso:
+
+```bash
+python3 scripts/simular_trajeto.py --lat -23.0 --lon -46.0 --kmh 80
+```
+
+O veículo segue para o norte e passa pelo ponto informado. Teste também com a tela apagada.
+
+## Dados
+
+Não envie bases de radares de terceiros nem trajetos reais seus. Veja [docs/DADOS.md](docs/DADOS.md).
+
+Ao contribuir, você concorda em licenciar seu código sob a [Apache 2.0](LICENSE). Trate todos com respeito.
