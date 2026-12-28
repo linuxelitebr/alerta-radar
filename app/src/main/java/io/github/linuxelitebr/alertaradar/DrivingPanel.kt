@@ -325,7 +325,7 @@ fun MiniPanel(monitor: MonitorState) {
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(
-                    reading.speed, fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
+                    reading.speed, color = Palette.Ink, fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
                     fontSize = (unit * 74f).asText(), lineHeight = (unit * 76f).asText(),
                 )
                 reading.limit?.let { LimitSign(it, unit * 58f) }
@@ -345,7 +345,7 @@ fun MiniPanel(monitor: MonitorState) {
                 )
                 reading.next?.let {
                     Text(
-                        formatDistance(it.distance), fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
+                        formatDistance(it.distance), color = Palette.Ink, fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
                         fontSize = (unit * 36f).asText(), lineHeight = (unit * 38f).asText(), maxLines = 1,
                     )
                 }

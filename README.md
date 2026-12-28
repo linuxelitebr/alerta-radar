@@ -2,7 +2,7 @@
 
 App Android que avisa por bipe e voz quando você se aproxima de radares, lombadas, pedágios, semáforos com câmera e postos da polícia rodoviária.
 
-<img src="docs/tela-alerta.png" alt="Painel vermelho a 90 km/h, com radar fixo de limite 60 a 130 metros" width="240">
+<img src="docs/tela-alerta.png" alt="Painel com o radar a 720 metros e, ao lado, em vermelho, com o radar a 130 metros e o aviso Reduza 30 km/h" width="480">
 
 - Mostra o próximo ponto, a distância e o limite, a partir de 2 km.
 - Funciona sem internet, com a tela apagada ou com outro app aberto.
