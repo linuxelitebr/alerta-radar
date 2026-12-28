@@ -33,7 +33,7 @@ O app é um apoio. A sinalização da via sempre prevalece.
 
 ## Compilar
 
-Você precisa do JDK 17 ou mais recente e do Android SDK 37. O passo a passo com o Android Studio está em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md).
+Você precisa do JDK 17 ou mais recente e do Android SDK 37.2. O passo a passo com o Android Studio está em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md).
 
 ```bash
 ./gradlew :app:assembleDebug      # APK em app/build/outputs/apk/debug

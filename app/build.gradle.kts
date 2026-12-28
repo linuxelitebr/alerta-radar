@@ -15,7 +15,9 @@ val keystorePath = signingValue("storeFile", "KEYSTORE_FILE")
 
 android {
     namespace = "io.github.linuxelitebr.alertaradar"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "io.github.linuxelitebr.alertaradar"
@@ -26,7 +28,7 @@ android {
     }
 
     // Se existir dados-locais/alertas.csv, a base entra no APK. Ela nunca vai para o repositório.
-    sourceSets["main"].assets.srcDir(rootProject.file("dados-locais"))
+    sourceSets["main"].assets.directories.add(rootProject.file("dados-locais").path)
 
     signingConfigs {
         if (keystorePath != null) {
