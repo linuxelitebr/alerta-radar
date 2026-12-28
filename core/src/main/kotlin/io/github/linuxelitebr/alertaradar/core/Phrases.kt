@@ -3,7 +3,9 @@ package io.github.linuxelitebr.alertaradar.core
 import kotlin.math.roundToInt
 
 object Phrases {
-    fun of(event: AlertEvent): String = when (event) {
+    /** Texto falado, ou null quando o aviso é só o bipe. */
+    fun of(event: AlertEvent): String? = when (event) {
+        is AlertEvent.Arriving -> null
         is AlertEvent.SlowDown -> "Reduza! Limite ${event.point.speedLimit}."
         is AlertEvent.Approaching -> buildString {
             append(event.point.type.spoken).append(' ').append(distance(event.distance)).append('.')

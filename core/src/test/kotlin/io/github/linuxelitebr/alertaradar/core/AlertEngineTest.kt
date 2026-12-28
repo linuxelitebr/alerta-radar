@@ -15,7 +15,7 @@ class AlertEngineTest {
         type: AlertType = AlertType.FIXED_CAMERA, limit: Int? = 60,
     ) = move(lat, lon, 0.0, forward, right).let { AlertPoint(it.first, it.second, type, limit) }
 
-    private fun engine(vararg points: AlertPoint, config: AlertConfig = AlertConfig()) =
+    private fun engine(vararg points: AlertPoint, config: AlertConfig = AlertConfig(arrivalBeep = false)) =
         AlertEngine(AlertIndex(points.toList()), config)
 
     @Test
@@ -35,8 +35,28 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `bipe de chegada so dentro do limite e so em fiscalizacao`() {
+        val on = AlertConfig()
+        val within = engine(point(), config = on).drive(lat, lon, 0.0, 55.0)
+        assertTrue(within[1] is AlertEvent.Arriving)
+        assertEquals(2, within.size)
+        assertNull(Phrases.of(within[1]))
+        val over = engine(point(), config = on).drive(lat, lon, 0.0, 90.0)
+        assertTrue(over[1] is AlertEvent.SlowDown)
+        assertEquals(2, over.size)
+        val bump = engine(point(type = AlertType.SPEED_BUMP, limit = null), config = on).drive(lat, lon, 0.0, 40.0)
+        assertEquals(1, bump.size)
+    }
+
+    @Test
+    fun `aviso dado em cima do ponto nao repete o bipe`() {
+        val events = engine(point(), config = AlertConfig()).drive(lat, lon, 0.0, 50.0, from = -90.0)
+        assertEquals(1, events.size)
+    }
+
+    @Test
     fun `segundo aviso pode ser desligado`() {
-        val engine = engine(point(), config = AlertConfig(overspeedWarning = false))
+        val engine = engine(point(), config = AlertConfig(overspeedWarning = false, arrivalBeep = false))
         assertEquals(1, engine.drive(lat, lon, 0.0, 90.0).size)
     }
 
@@ -149,6 +169,6 @@ class AlertEngineTest {
         val bump = point(type = AlertType.SPEED_BUMP, limit = null)
         assertEquals("Lombada a 80 metros.", Phrases.of(AlertEvent.Approaching(bump, 82.0, false)))
         assertEquals("Lombada logo à frente.", Phrases.of(AlertEvent.Approaching(bump, 20.0, false)))
-        assertFalse(Phrases.of(AlertEvent.Approaching(bump, 20.0, false)).contains("Limite"))
+        assertFalse(Phrases.of(AlertEvent.Approaching(bump, 20.0, false)).orEmpty().contains("Limite"))
     }
 }

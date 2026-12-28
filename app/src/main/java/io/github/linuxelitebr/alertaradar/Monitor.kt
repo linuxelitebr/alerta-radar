@@ -12,6 +12,7 @@ data class MonitorState(
     val speedKmh: Int = 0,
     val ahead: List<Upcoming> = emptyList(),
     val overLimit: AlertPoint? = null,
+    val volumeLow: Boolean = false,
     val startFailed: Boolean = false,
 )
 
