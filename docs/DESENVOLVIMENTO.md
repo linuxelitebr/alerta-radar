@@ -12,8 +12,8 @@ git clone https://github.com/linuxelitebr/alerta-radar.git
 
 1. No Android Studio, use **File > Open** e escolha a pasta `alerta-radar`, não a pasta `app`.
 2. Aguarde o fim do **Gradle Sync**. A primeira vez baixa as dependências e demora.
-3. Se faltar o SDK 36, aceite a instalação sugerida ou use **Tools > SDK Manager**.
-4. Se o Studio oferecer atualizar o Android Gradle Plugin, recuse por enquanto. Trate isso como uma mudança separada.
+3. Se faltar o SDK 37, aceite a instalação sugerida ou use **Tools > SDK Manager**.
+4. Se o Studio oferecer atualizar o Android Gradle Plugin, faça isso num PR separado.
 
 ## 3. Rodar no celular
 
