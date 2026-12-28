@@ -58,7 +58,7 @@ Para embutir a sua base no APK de uso pessoal, salve-a como `dados-locais/alerta
 | `app/` | GPS, áudio, armazenamento e tela. |
 | `docs/` | [Arquitetura](docs/ARQUITETURA.md), [dados](docs/DADOS.md), [privacidade](docs/PRIVACIDADE.md) e [publicação](docs/PUBLICACAO.md). |
 
-Quer contribuir? Comece por [CONTRIBUTING.md](CONTRIBUTING.md).
+Quer contribuir? Comece por [CONTRIBUTING.md](CONTRIBUTING.md). O que vem a seguir está no [roadmap](docs/ROADMAP.md).
 
 ## Licença
 
