@@ -5,8 +5,10 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # Versões maiores saem em PRs próprios, para não travar as pequenas.
       dependencias:
         patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -24,6 +24,14 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew test :app:lintDebug :app:assembleDebug
+      - name: Compilar release sem base e com base
+        run: |
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          ./gradlew :app:assembleRelease
+          if unzip -l "$apk" | grep assets/alertas.csv; then echo "APK sem base contém uma base"; exit 1; fi
+          cp samples/exemplo.csv dados-locais/alertas.csv
+          ./gradlew :app:assembleRelease
+          unzip -l "$apk" | grep assets/alertas.csv
       - uses: actions/upload-artifact@v7
         with:
           name: apk-debug
