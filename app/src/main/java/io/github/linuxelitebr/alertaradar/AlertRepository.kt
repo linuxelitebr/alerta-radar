@@ -17,7 +17,8 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
-class AlertData(val index: AlertIndex) {
+/** [importedAt] é null quando a base veio no APK. */
+class AlertData(val index: AlertIndex, val importedAt: Long?) {
     val countByType: Map<AlertType, Int> = index.points.groupingBy { it.type }.eachCount()
 }
 
@@ -37,7 +38,7 @@ class AlertRepository private constructor(private val context: Context) {
     val data: StateFlow<AlertData?> = state.asStateFlow()
 
     suspend fun load() = mutex.withLock {
-        if (state.value == null) state.value = withContext(Dispatchers.IO) { AlertData(AlertIndex(readStored().points)) }
+        if (state.value == null) state.value = withContext(Dispatchers.IO) { AlertData(AlertIndex(readStored().points), importDate()) }
     }
 
     suspend fun import(uri: Uri): ImportResult = mutex.withLock {
@@ -49,7 +50,7 @@ class AlertRepository private constructor(private val context: Context) {
                 val result = temporary.reader().use(CsvParser::parse)
                 if (result.points.isEmpty()) return@withContext ImportResult.NoValidPoints
                 if (!temporary.renameTo(file)) return@withContext ImportResult.Unreadable
-                state.value = AlertData(AlertIndex(result.points))
+                state.value = AlertData(AlertIndex(result.points), importDate())
                 ImportResult.Success(result.points.size, result.skippedLines)
             } catch (_: IOException) {
                 ImportResult.Unreadable
@@ -60,6 +61,8 @@ class AlertRepository private constructor(private val context: Context) {
             }
         }
     }
+
+    private fun importDate(): Long? = if (file.isFile) file.lastModified() else null
 
     private fun readStored(): ParseResult = try {
         val stream = if (file.isFile) file.inputStream() else context.assets.open("alertas.csv")

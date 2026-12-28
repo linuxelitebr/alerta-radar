@@ -1,49 +1,64 @@
 package io.github.linuxelitebr.alertaradar
 
-import androidx.compose.animation.animateColorAsState
+import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -51,328 +66,322 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertConfig
-import io.github.linuxelitebr.alertaradar.core.AlertEngine
 import io.github.linuxelitebr.alertaradar.core.AlertType
-import io.github.linuxelitebr.alertaradar.core.Upcoming
 import java.text.NumberFormat
+import java.util.Date
 import kotlin.math.roundToInt
 
 data class ScreenState(
     val monitor: MonitorState = MonitorState(),
-    val config: AlertConfig = AlertConfig(),
+    val settings: UserSettings = UserSettings(),
     val loading: Boolean = false,
     val countByType: Map<AlertType, Int> = emptyMap(),
+    val importedAt: Long? = null,
+    val version: String = "",
     val locationDenied: Boolean = false,
     val batteryRestricted: Boolean = false,
     val voiceMissing: Boolean = false,
+    val volumeLow: Boolean = false,
 )
 
 class ScreenActions(
-    val toggle: () -> Unit = {},
-    val updateConfig: ((AlertConfig) -> AlertConfig) -> Unit = {},
+    val start: () -> Unit = {},
+    val stop: () -> Unit = {},
+    val update: ((UserSettings) -> UserSettings) -> Unit = {},
     val importFile: () -> Unit = {},
     val test: () -> Unit = {},
-    val testInBackground: () -> Unit = {},
+    val raiseVolume: () -> Unit = {},
     val openAppSettings: () -> Unit = {},
-    val dismissBatteryTip: () -> Unit = {},
+    val openBatterySettings: () -> Unit = {},
     val openLocationSettings: () -> Unit = {},
     val installVoice: () -> Unit = {},
+    val openUrl: (Int) -> Unit = {},
 )
 
-private val LimitRed = Color(0xFFD32F2F)
-private val OverRed = Color(0xFFB3141B)
-private val NearAmber = Color(0xFFFFB020)
+private enum class Page { HOME, TYPES, HOW, ABOUT }
 
 @Composable
-fun AlertaRadarTheme(content: @Composable () -> Unit) {
-    val colors = if (isSystemInDarkTheme()) {
-        darkColorScheme(
-            primary = Color(0xFFFFB020), onPrimary = Color(0xFF2A1A00),
-            background = Color(0xFF10171F), surface = Color(0xFF10171F),
-            onBackground = Color(0xFFE6EBF0), onSurface = Color(0xFFE6EBF0),
-            onSurfaceVariant = Color(0xFFAAB6C2), surfaceContainer = Color(0xFF1B2530),
-            secondaryContainer = Color(0xFF4A3510), onSecondaryContainer = Color(0xFFFFDDA6),
-        )
-    } else {
-        lightColorScheme(
-            primary = Color(0xFF8A5200), onPrimary = Color.White,
-            background = Color(0xFFF7F8FA), surface = Color(0xFFF7F8FA),
-            onBackground = Color(0xFF16202B), onSurface = Color(0xFF16202B),
-            onSurfaceVariant = Color(0xFF4C5966), surfaceContainer = Color(0xFFE9EDF1),
-            secondaryContainer = Color(0xFFFFDDB0), onSecondaryContainer = Color(0xFF2C1A00),
-        )
+fun AppScreen(state: ScreenState, actions: ScreenActions) {
+    Surface(Modifier.fillMaxSize(), color = Palette.Black, contentColor = Palette.Ink) {
+        if (state.monitor.running) {
+            DrivingPanel(state, actions)
+            return@Surface
+        }
+        var page by rememberSaveable { mutableStateOf(Page.HOME) }
+        val back = { page = Page.HOME }
+        BackHandler(page != Page.HOME, back)
+        when (page) {
+            Page.HOME -> Home(state, actions) { page = it }
+            Page.TYPES -> Types(state, actions, back)
+            Page.HOW -> How(state, actions, back)
+            Page.ABOUT -> About(state, actions, back)
+        }
     }
-    MaterialTheme(colorScheme = colors, content = content)
 }
 
 @Composable
-fun MainScreen(state: ScreenState, actions: ScreenActions) {
+private fun Scrollable(content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun Title(text: String, back: (() -> Unit)? = null) {
+    Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (back != null) {
+            val description = stringResource(R.string.back)
+            Box(
+                Modifier.offset(x = (-14).dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = back)
+                    .semantics { contentDescription = description },
+                contentAlignment = Alignment.Center,
+            ) { Chevron(left = true) }
+        }
+        Text(
+            text,
+            Modifier.offset(x = if (back != null) (-8).dp else 0.dp).semantics { heading() },
+            fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold, fontSize = 40.sp, lineHeight = 44.sp,
+        )
+    }
+}
+
+@Composable
+private fun Chevron(left: Boolean = false) {
+    Canvas(Modifier.size(10.dp, 18.dp)) {
+        val (from, to) = if (left) size.width to 0f else 0f to size.width
+        val middle = Offset(to, size.height / 2)
+        drawLine(Palette.Ink, Offset(from, 0f), middle, 2.5.dp.toPx(), StrokeCap.Round)
+        drawLine(Palette.Ink, middle, Offset(from, size.height), 2.5.dp.toPx(), StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun LinkRow(title: String, value: String = "", valueColor: Color = Palette.Muted, onClick: () -> Unit) {
+    HorizontalDivider()
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title, Modifier.weight(1f))
+        Text(value, color = valueColor)
+        Chevron()
+    }
+}
+
+@Composable
+private fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
     val total = state.countByType.values.sum()
-    Scaffold { insets ->
-        Box(Modifier.padding(insets).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier
-                    .widthIn(max = 600.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-            ) {
-                Dashboard(state.monitor)
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = actions.toggle,
-                    enabled = state.monitor.running || total > 0,
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                    colors = if (state.monitor.running) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors()
-                    },
-                ) {
-                    Text(stringResource(if (state.monitor.running) R.string.stop else R.string.start), fontSize = 18.sp)
-                }
-
-                Problems(state, actions)
-                if (state.batteryRestricted && !state.monitor.running) BatteryTip(actions)
-
-                SectionTitle(stringResource(R.string.section_types))
-                AlertType.entries.filter { it != AlertType.OTHER || it in state.countByType }.forEach { type ->
-                    SwitchRow(
-                        title = type.label,
-                        detail = state.countByType[type]?.let(::formatNumber),
-                        checked = type in state.config.enabledTypes,
-                    ) { on ->
-                        actions.updateConfig {
-                            it.copy(enabledTypes = if (on) it.enabledTypes + type else it.enabledTypes - type)
-                        }
-                    }
-                }
-
-                SectionTitle(stringResource(R.string.section_behavior))
-                LeadTime(state.config, actions)
-                SwitchRow(
-                    title = stringResource(R.string.overspeed),
-                    subtitle = stringResource(R.string.overspeed_detail),
-                    checked = state.config.overspeedWarning,
-                ) { on -> actions.updateConfig { it.copy(overspeedWarning = on) } }
-                OutlinedButton(
-                    onClick = if (state.monitor.running) actions.testInBackground else actions.test,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                ) {
-                    Text(
-                        stringResource(if (state.monitor.running) R.string.test_background else R.string.test_alert),
-                    )
-                }
-
-                SectionTitle(stringResource(R.string.section_data))
-                Text(
-                    when {
-                        state.loading -> stringResource(R.string.data_loading)
-                        total == 0 -> stringResource(R.string.data_empty)
-                        else -> pluralStringResource(R.plurals.data_points, total, formatNumber(total))
-                    },
-                )
-                OutlinedButton(
-                    onClick = actions.importFile,
-                    enabled = !state.loading,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                ) { Text(stringResource(R.string.import_file)) }
-
-                Text(
-                    stringResource(R.string.disclaimer),
-                    Modifier.padding(vertical = 24.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Dashboard(monitor: MonitorState) {
-    if (monitor.running) return DrivingPanel(monitor)
-    Column(Modifier.fillMaxWidth().heightIn(min = 220.dp), verticalArrangement = Arrangement.Center) {
+    val empty = !state.loading && total == 0
+    Scrollable {
+        Title(stringResource(R.string.app_name))
         Text(
-            stringResource(R.string.app_name),
-            Modifier.semantics { heading() },
-            fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold,
+            when {
+                state.loading -> stringResource(R.string.data_loading)
+                empty -> stringResource(R.string.data_empty)
+                else -> stringResource(R.string.data_ready, formatNumber(total))
+            },
+            color = Palette.Muted,
         )
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.idle), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** Painel de direção. A cor reforça a situação, que também está sempre escrita. */
-@Composable
-private fun DrivingPanel(monitor: MonitorState) {
-    val next = monitor.ahead.firstOrNull()
-    val over = monitor.overLimit
-    val warned = monitor.ahead.firstOrNull { it.announced && it.point.type.enforcesSpeed && it.point.speedLimit != null }
-    val limit = (over ?: warned?.point ?: next?.point)?.speedLimit
-    val container by animateColorAsState(
-        when {
-            over != null -> OverRed
-            next?.announced == true -> NearAmber
-            else -> MaterialTheme.colorScheme.surfaceContainer
-        },
-        label = "painel",
-    )
-    val content = when {
-        over != null -> Color.White
-        next?.announced == true -> Color(0xFF241600)
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-    Surface(Modifier.fillMaxWidth(), color = container, contentColor = content, shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.heightIn(min = 400.dp).padding(24.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (monitor.gps == GpsStatus.OK) monitor.speedKmh.toString() else "–",
-                        fontSize = 104.sp, lineHeight = 104.sp, fontWeight = FontWeight.Bold,
-                    )
-                    Text(stringResource(R.string.kmh), fontSize = 18.sp)
-                }
-                if (limit != null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        LimitSign(limit)
-                        Text(
-                            stringResource(R.string.limit_there),
-                            Modifier.padding(top = 6.dp).clearAndSetSemantics { },
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            }
-            if (over?.speedLimit != null) {
-                Text(
-                    stringResource(R.string.over_by, (monitor.speedKmh - over.speedLimit!!).coerceAtLeast(1)),
-                    Modifier.padding(vertical = 12.dp),
-                    fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold,
-                )
-            } else if (warned != null) {
-                Text(stringResource(R.string.within_limit), Modifier.padding(vertical = 12.dp), fontSize = 20.sp)
-            }
-            if (next == null) {
-                Text(
-                    stringResource(if (monitor.gps == GpsStatus.OK) R.string.nothing_ahead else R.string.searching_gps),
-                    Modifier.padding(top = 16.dp),
-                    fontSize = 22.sp, lineHeight = 28.sp,
-                )
-            } else {
-                NextPoint(next, monitor.ahead.drop(1), content)
-            }
+        Spacer(Modifier.height(32.dp))
+        if (empty) {
+            Text(stringResource(R.string.data_empty_help), Modifier.padding(bottom = 16.dp))
+            PrimaryButton(stringResource(R.string.import_file), actions.importFile)
+        } else {
+            StartButton(enabled = total > 0, actions.start, Modifier.align(Alignment.CenterHorizontally))
         }
-    }
-}
-
-@Composable
-private fun NextPoint(next: Upcoming, others: List<Upcoming>, content: Color) {
-    Column(Modifier.padding(top = 16.dp)) {
-        Text(next.point.type.label, fontSize = 22.sp, lineHeight = 28.sp)
-        Text(formatDistance(next.distance), fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold)
-        // Enche conforme o ponto se aproxima.
-        LinearProgressIndicator(
-            progress = { (1 - next.distance / AlertEngine.VISIBLE_METERS).toFloat().coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(10.dp).clearAndSetSemantics { },
-            color = content,
-            trackColor = content.copy(alpha = 0.2f),
-            drawStopIndicator = {},
+        Problems(state, actions)
+        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.weight(1f))
+        val alerts = state.settings.alerts
+        val shown = shownTypes(state)
+        LinkRow(
+            stringResource(R.string.types_title),
+            stringResource(R.string.types_count, shown.count { it in alerts.enabledTypes }, shown.size),
+        ) { open(Page.TYPES) }
+        LinkRow(
+            stringResource(R.string.how_title),
+            leadTimes.firstOrNull { it.first == alerts.leadTimeSeconds }?.let { stringResource(it.second) }.orEmpty(),
+        ) { open(Page.HOW) }
+        LinkRow(
+            stringResource(R.string.battery),
+            stringResource(if (state.batteryRestricted) R.string.battery_restricted else R.string.battery_ok),
+            if (state.batteryRestricted) Palette.Amber else Palette.Muted,
+            actions.openBatterySettings,
         )
-        others.forEach {
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
-                Text(it.point.type.label)
-                Text(formatDistance(it.distance))
-            }
+        LinkRow(stringResource(R.string.about_row), state.version) { open(Page.ABOUT) }
+    }
+}
+
+@Composable
+private fun StartButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val description = stringResource(R.string.start_description)
+    Box(modifier.size(290.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val inset = 6.dp.toPx()
+            drawArc(
+                Color(0xFF4A3A17), 135f, 270f, false, Offset(inset, inset),
+                Size(size.width - 2 * inset, size.height - 2 * inset),
+                style = Stroke(12.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+        Box(
+            Modifier.size(218.dp).clip(CircleShape).background(if (enabled) Palette.Amber else Palette.Line)
+                .clickable(enabled, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = description },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(R.string.start),
+                color = if (enabled) Palette.OnAmber else Palette.Muted,
+                fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold, fontSize = 54.sp, lineHeight = 60.sp,
+            )
         }
     }
 }
 
 @Composable
-private fun formatDistance(meters: Double): String {
-    val rounded = (meters / 10).roundToInt() * 10
-    return if (rounded < 1000) stringResource(R.string.meters, rounded)
-    else stringResource(R.string.kilometers, meters / 1000)
-}
-
-@Composable
-private fun LimitSign(limit: Int) {
-    val description = stringResource(R.string.limit, limit)
-    Box(
-        Modifier
-            .size(88.dp)
-            .background(Color.White, CircleShape)
-            .border(9.dp, LimitRed, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            limit.toString(),
-            Modifier.semantics { contentDescription = description },
-            color = Color.Black, fontSize = 32.sp, fontWeight = FontWeight.Bold,
-        )
+private fun PrimaryButton(text: String, onClick: () -> Unit) {
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+        Text(text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
     }
 }
 
-@Composable
-private fun Problems(state: ScreenState, actions: ScreenActions) {
-    if (state.locationDenied) {
-        Problem(R.string.need_location, R.string.open_settings, actions.openAppSettings)
-    }
-    if (state.monitor.startFailed) Problem(R.string.start_failed)
-    if (state.monitor.running && state.monitor.gps == GpsStatus.DISABLED) {
-        Problem(R.string.gps_disabled, R.string.enable_gps, actions.openLocationSettings)
-    }
-    if (state.voiceMissing) Problem(R.string.voice_missing, R.string.install_voice, actions.installVoice)
-}
+/** "Outros" só aparece quando a base tem pontos de tipo desconhecido. */
+private fun shownTypes(state: ScreenState) =
+    AlertType.entries.filter { it != AlertType.OTHER || it in state.countByType }
 
 @Composable
-private fun BatteryTip(actions: ScreenActions) {
-    Surface(
-        Modifier.fillMaxWidth().padding(top = 12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
-            Text(stringResource(R.string.battery_title), fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.battery_detail), Modifier.padding(top = 4.dp))
-            Row(Modifier.align(Alignment.End)) {
-                TextButton(onClick = actions.dismissBatteryTip) { Text(stringResource(R.string.dismiss)) }
-                TextButton(onClick = actions.openAppSettings) { Text(stringResource(R.string.open_settings)) }
-            }
+private fun Types(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {
+    Title(stringResource(R.string.types_title), back)
+    Spacer(Modifier.height(16.dp))
+    shownTypes(state).forEach { type ->
+        SwitchRow(
+            title = type.label,
+            value = state.countByType[type]?.let(::formatNumber),
+            checked = type in state.settings.alerts.enabledTypes,
+        ) { on ->
+            actions.updateAlerts { it.copy(enabledTypes = if (on) it.enabledTypes + type else it.enabledTypes - type) }
         }
     }
-}
-
-@Composable
-private fun Problem(message: Int, button: Int? = null, action: () -> Unit = {}) {
-    Surface(
-        Modifier.fillMaxWidth().padding(top = 12.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (button == null) 12.dp else 0.dp)) {
-            Text(stringResource(message))
-            if (button != null) {
-                TextButton(
-                    onClick = action,
-                    modifier = Modifier.align(Alignment.End),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
-                ) { Text(stringResource(button)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    HorizontalDivider(Modifier.padding(top = 24.dp))
     Text(
-        text,
-        Modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
-        style = MaterialTheme.typography.titleLarge,
+        stringResource(R.string.types_tip), Modifier.padding(top = 20.dp),
+        color = Palette.Muted, style = MaterialTheme.typography.bodySmall,
     )
+}
+
+private fun ScreenActions.updateAlerts(change: (AlertConfig) -> AlertConfig) =
+    update { it.copy(alerts = change(it.alerts)) }
+
+private val leadTimes = listOf(10 to R.string.lead_short, 15 to R.string.lead_normal, 25 to R.string.lead_long)
+
+@Composable
+private fun How(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {
+    val settings = state.settings
+    val alerts = settings.alerts
+    Title(stringResource(R.string.how_title), back)
+    Text(stringResource(R.string.lead_time), Modifier.padding(top = 16.dp))
+    Row(
+        Modifier.padding(vertical = 10.dp).fillMaxWidth().background(Palette.Raised, RoundedCornerShape(16.dp))
+            .padding(4.dp).selectableGroup(),
+    ) {
+        leadTimes.forEach { (seconds, label) ->
+            val selected = alerts.leadTimeSeconds == seconds
+            Box(
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) Palette.Amber else Color.Transparent)
+                    .selectable(selected, role = Role.RadioButton) {
+                        actions.updateAlerts { it.copy(leadTimeSeconds = seconds) }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(label), color = if (selected) Palette.OnAmber else Palette.Ink,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+    Text(
+        stringResource(R.string.lead_example, (alerts.leadTimeSeconds * 80 / 3.6 / 10).roundToInt() * 10),
+        Modifier.padding(bottom = 20.dp), color = Palette.Muted, style = MaterialTheme.typography.bodySmall,
+    )
+    SwitchRow(stringResource(R.string.overspeed), alerts.overspeedWarning, stringResource(R.string.overspeed_detail)) { on ->
+        actions.updateAlerts { it.copy(overspeedWarning = on) }
+    }
+    SwitchRow(stringResource(R.string.arrival_beep), alerts.arrivalBeep, stringResource(R.string.arrival_beep_detail)) { on ->
+        actions.updateAlerts { it.copy(arrivalBeep = on) }
+    }
+    SwitchRow(stringResource(R.string.mini_window), settings.miniWindow, stringResource(R.string.mini_window_detail)) { on ->
+        actions.update { it.copy(miniWindow = on) }
+    }
+    SwitchRow(stringResource(R.string.gps_loss), settings.gpsLossWarning, stringResource(R.string.gps_loss_detail)) { on ->
+        actions.update { it.copy(gpsLossWarning = on) }
+    }
+    Problems(state, actions)
+    Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.weight(1f))
+    OutlinedButton(actions.test, Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+        Text(stringResource(R.string.test_sound), color = Palette.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun About(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {
+    val total = state.countByType.values.sum()
+    val small = MaterialTheme.typography.bodySmall
+    Title(stringResource(R.string.about_title), back)
+    Row(Modifier.padding(top = 16.dp, bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(84.dp).clip(RoundedCornerShape(21.dp)).background(Color(0xFF1B1917)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painterResource(R.drawable.ic_foreground), contentDescription = null,
+                Modifier.requiredSize(126.dp), contentScale = ContentScale.FillBounds,
+            )
+        }
+        Column(Modifier.padding(start = 18.dp)) {
+            Text(stringResource(R.string.app_name), fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.version, state.version), color = Palette.Muted)
+        }
+    }
+    PrimaryButton(stringResource(R.string.check_updates)) { actions.openUrl(R.string.url_releases) }
+    Text(
+        stringResource(R.string.check_updates_detail),
+        Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 24.dp),
+        color = Palette.Muted, style = small,
+    )
+    HorizontalDivider()
+    Spacer(Modifier.height(14.dp))
+    Fact(stringResource(R.string.data_row), stringResource(R.string.data_points, formatNumber(total)))
+    if (total > 0) {
+        val date = state.importedAt?.let { DateFormat.getDateFormat(LocalContext.current).format(Date(it)) }
+        Fact(
+            stringResource(R.string.data_origin),
+            if (date == null) stringResource(R.string.data_bundled) else stringResource(R.string.data_imported, date),
+        )
+    }
+    TextButton(actions.importFile, Modifier.offset(x = (-12).dp).padding(bottom = 6.dp), enabled = !state.loading) {
+        Text(stringResource(if (total == 0) R.string.import_file else R.string.import_other), fontWeight = FontWeight.SemiBold)
+    }
+    LinkRow(stringResource(R.string.source_code)) { actions.openUrl(R.string.url_source) }
+    LinkRow(stringResource(R.string.privacy)) { actions.openUrl(R.string.url_privacy) }
+    LinkRow(stringResource(R.string.license), stringResource(R.string.license_name)) { actions.openUrl(R.string.url_license) }
+    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.weight(1f))
+    Text(stringResource(R.string.disclaimer), color = Palette.Muted, style = small)
+    Text(stringResource(R.string.made_in_brazil), Modifier.padding(top = 12.dp), style = small)
+}
+
+@Composable
+private fun Fact(name: String, value: String) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+    Text(name, Modifier.weight(1f))
+    Text(value, color = Palette.Muted)
 }
 
 @Composable
@@ -380,52 +389,63 @@ private fun SwitchRow(
     title: String,
     checked: Boolean,
     subtitle: String? = null,
-    detail: String? = null,
+    value: String? = null,
     onChange: (Boolean) -> Unit,
 ) {
+    HorizontalDivider()
     Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(checked, role = Role.Switch, onValueChange = onChange)
-            .heightIn(min = 56.dp)
-            .padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = 64.dp).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(Modifier.weight(1f)) {
             Text(title)
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            if (subtitle != null) Text(subtitle, color = Palette.Muted, style = MaterialTheme.typography.bodySmall)
         }
-        if (detail != null) Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Switch(checked, onCheckedChange = null)
+        if (value != null) Text(value, color = Palette.Muted)
+        Switch(
+            checked, onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Palette.OnAmber, checkedTrackColor = Palette.Amber,
+                uncheckedThumbColor = Palette.Muted, uncheckedTrackColor = Palette.Line, uncheckedBorderColor = Palette.Line,
+            ),
+        )
     }
 }
 
 @Composable
-private fun LeadTime(config: AlertConfig, actions: ScreenActions) {
-    val options = listOf(10 to R.string.lead_short, 15 to R.string.lead_normal, 25 to R.string.lead_long)
-    Text(stringResource(R.string.lead_time))
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        options.forEachIndexed { index, (seconds, label) ->
-            SegmentedButton(
-                selected = config.leadTimeSeconds == seconds,
-                onClick = { actions.updateConfig { it.copy(leadTimeSeconds = seconds) } },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-            ) { Text(stringResource(label)) }
+fun Problems(state: ScreenState, actions: ScreenActions) {
+    val monitor = state.monitor
+    if (state.locationDenied) Problem(R.string.need_location, R.string.open_settings, actions.openAppSettings)
+    if (monitor.startFailed) Problem(R.string.start_failed)
+    if (monitor.running && monitor.gps == GpsStatus.DISABLED) {
+        Problem(R.string.gps_disabled, R.string.enable_gps, actions.openLocationSettings)
+    }
+    if (if (monitor.running) monitor.volumeLow else state.volumeLow) {
+        Problem(R.string.volume_low, R.string.raise_volume, actions.raiseVolume)
+    }
+    if (state.voiceMissing) Problem(R.string.voice_missing, R.string.install_voice, actions.installVoice)
+}
+
+@Composable
+private fun Problem(message: Int, button: Int? = null, action: () -> Unit = {}) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp)
+            .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(14.dp))
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(message), Modifier.weight(1f).padding(vertical = 6.dp),
+            color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall,
+        )
+        if (button != null) {
+            TextButton(action, colors = ButtonDefaults.textButtonColors(contentColor = Palette.Amber)) {
+                Text(stringResource(button), fontWeight = FontWeight.SemiBold)
+            }
         }
     }
-    Text(
-        stringResource(R.string.lead_example, (config.leadTimeSeconds * 80 / 3.6 / 10).roundToInt() * 10),
-        Modifier.padding(bottom = 12.dp),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 private fun formatNumber(value: Int): String = NumberFormat.getIntegerInstance().format(value)

@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.IBinder
 import android.os.Looper
@@ -28,6 +29,8 @@ import io.github.linuxelitebr.alertaradar.core.Phrases
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
@@ -49,21 +52,19 @@ class MonitorService : Service(), LocationListener {
     private var engine: AlertEngine? = null
     private var lastFixAt = 0L
     private var shownGps: GpsStatus? = null
+    private var gpsLossSpoken = false
+    private var hadFix = false
+    private var confirmingStop = false
+    private var stopping = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> if (!Monitor.state.value.running) start()
-            ACTION_STOP -> stopSelf()
-            ACTION_TEST -> if (Monitor.state.value.running) {
-                scope.launch {
-                    delay(5_000)
-                    speaker.announce(getString(R.string.test_phrase))
-                }
-            } else {
-                stopSelf()
-            }
+            ACTION_STOP -> stop()
+            ACTION_ASK_STOP -> if (Monitor.state.value.running) confirmStop() else stopSelf()
+            ACTION_KEEP -> if (Monitor.state.value.running) showNotification() else stopSelf()
             // Recriado pelo sistema: sem o app visível, o Android não libera o GPS. Avisa em vez de falhar calado.
             null -> {
                 notifyInterrupted()
@@ -73,7 +74,43 @@ class MonitorService : Service(), LocationListener {
         return START_STICKY
     }
 
+    /** Encerra a leitura na hora, mas espera a fala terminar para sair. */
+    private fun stop() {
+        if (!Monitor.state.value.running) {
+            stopSelf()
+            return
+        }
+        locationManager.removeUpdates(this)
+        scope.coroutineContext.cancelChildren()
+        Monitor.state.value = MonitorState()
+        stopping = true
+        showNotification()
+        speaker.announce(getString(R.string.spoken_stopped))
+        scope.launch {
+            delay(STOP_SPEECH_MS)
+            stopSelf()
+        }
+    }
+
+    private fun confirmStop() {
+        confirmingStop = true
+        updateNotification()
+        scope.launch {
+            delay(CONFIRM_STOP_MS)
+            if (confirmingStop) showNotification()
+        }
+    }
+
+    private fun showNotification() {
+        confirmingStop = false
+        updateNotification()
+    }
+
     private fun start() {
+        // Reinício enquanto a fala de encerramento ainda tocava.
+        release()
+        stopping = false
+        confirmingStop = false
         createChannels()
         try {
             ServiceCompat.startForeground(
@@ -93,15 +130,20 @@ class MonitorService : Service(), LocationListener {
         @Suppress("WakelockTimeout") // Vale enquanto o usuário mantiver os alertas ligados; onDestroy libera.
         wakeLock.acquire()
 
-        Monitor.state.value = MonitorState(running = true)
+        engine = null
+        shownGps = null
+        gpsLossSpoken = false
+        hadFix = false
+        lastFixAt = SystemClock.elapsedRealtime()
+        Monitor.state.value = MonitorState(running = true, volumeLow = isVolumeLow(this))
         val settings = Settings.get(this)
         val repository = AlertRepository.get(this)
         scope.launch { repository.load() }
         scope.launch {
-            repository.data.filterNotNull().collect { engine = AlertEngine(it.index, settings.config.value) }
+            repository.data.filterNotNull().collect { engine = AlertEngine(it.index, settings.current.value.alerts) }
         }
-        scope.launch { settings.config.collect { engine?.config = it } }
-        scope.launch { watchGps() }
+        scope.launch { settings.current.collect { engine?.config = it.alerts } }
+        scope.launch { watch() }
         requestLocation()
     }
 
@@ -122,6 +164,7 @@ class MonitorService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         lastFixAt = SystemClock.elapsedRealtime()
+        hadFix = true
         val fix = Fix(
             latitude = location.latitude,
             longitude = location.longitude,
@@ -142,17 +185,29 @@ class MonitorService : Service(), LocationListener {
     }
 
     override fun onProviderEnabled(provider: String) = setGps(GpsStatus.SEARCHING)
-    override fun onProviderDisabled(provider: String) = setGps(GpsStatus.DISABLED)
+    override fun onProviderDisabled(provider: String) {
+        setGps(GpsStatus.DISABLED)
+        speakGpsLoss()
+    }
 
     @Deprecated("Chamado apenas até o Android 9; sem implementação padrão nessas versões")
     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
 
-    private suspend fun watchGps() {
-        while (scope.isActive) {
+    private suspend fun watch() {
+        while (currentCoroutineContext().isActive) {
             delay(2_000)
-            val lost = SystemClock.elapsedRealtime() - lastFixAt > GPS_TIMEOUT_MS
-            if (lost && Monitor.state.value.gps == GpsStatus.OK) setGps(GpsStatus.SEARCHING)
+            val silence = SystemClock.elapsedRealtime() - lastFixAt
+            if (silence > GPS_TIMEOUT_MS && Monitor.state.value.gps == GpsStatus.OK) setGps(GpsStatus.SEARCHING)
+            // O primeiro sinal demora mais que uma falha no meio do caminho.
+            if (silence > if (hadFix) GPS_LOSS_MS else GPS_FIRST_FIX_MS) speakGpsLoss()
+            Monitor.state.update { it.copy(volumeLow = isVolumeLow(this@MonitorService)) }
         }
+    }
+
+    private fun speakGpsLoss() {
+        if (gpsLossSpoken || !Settings.get(this).current.value.gpsLossWarning) return
+        gpsLossSpoken = true
+        speaker.announce(getString(R.string.spoken_gps_lost))
     }
 
     private fun setGps(status: GpsStatus) {
@@ -160,22 +215,34 @@ class MonitorService : Service(), LocationListener {
             if (status == GpsStatus.OK) it.copy(gps = status)
             else it.copy(gps = status, speedKmh = 0, ahead = emptyList(), overLimit = null)
         }
+        if (status == GpsStatus.OK && gpsLossSpoken) {
+            gpsLossSpoken = false
+            speaker.announce(getString(R.string.spoken_gps_back))
+        }
         if (shownGps != status) {
             shownGps = status
-            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(status))
+            updateNotification()
         }
+    }
+
+    private fun release() {
+        if (!::scope.isInitialized || !scope.isActive) return
+        scope.cancel()
+        locationManager.removeUpdates(this)
+        speaker.close()
+        if (wakeLock.isHeld) wakeLock.release()
     }
 
     override fun onDestroy() {
         if (::scope.isInitialized) {
-            scope.cancel()
-            locationManager.removeUpdates(this)
-            speaker.close()
-            if (wakeLock.isHeld) wakeLock.release()
+            release()
             Monitor.state.update { MonitorState(startFailed = it.startFailed) }
         }
         super.onDestroy()
     }
+
+    private fun updateNotification() = getSystemService(NotificationManager::class.java)
+        .notify(NOTIFICATION_ID, notification(Monitor.state.value.gps))
 
     private fun createChannels() {
         getSystemService(NotificationManager::class.java).createNotificationChannels(
@@ -195,21 +262,32 @@ class MonitorService : Service(), LocationListener {
         .setContentTitle(getString(R.string.app_name))
         .setContentText(
             getString(
-                when (gps) {
-                    GpsStatus.OK -> R.string.notification_running
-                    GpsStatus.SEARCHING -> R.string.notification_searching
-                    GpsStatus.DISABLED -> R.string.notification_gps_off
+                when {
+                    stopping -> R.string.spoken_stopped
+                    confirmingStop -> R.string.notification_confirm_stop
+                    gps == GpsStatus.OK -> R.string.notification_running
+                    gps == GpsStatus.SEARCHING -> R.string.notification_searching
+                    else -> R.string.notification_gps_off
                 },
             ),
         )
         .setContentIntent(openApp())
         .setOngoing(true)
         .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        .addAction(
-            0, getString(R.string.stop),
-            PendingIntent.getService(this, 1, intent(this, ACTION_STOP), PendingIntent.FLAG_IMMUTABLE),
-        )
+        .apply {
+            if (stopping) return@apply
+            if (confirmingStop) {
+                addAction(action(R.string.stop_confirm, ACTION_STOP))
+                addAction(action(R.string.keep_running, ACTION_KEEP))
+            } else {
+                addAction(action(R.string.stop, ACTION_ASK_STOP))
+            }
+        }
         .build()
+
+    private fun action(label: Int, action: String) = NotificationCompat.Action(
+        0, getString(label), PendingIntent.getService(this, 1, intent(this, action), PendingIntent.FLAG_IMMUTABLE),
+    )
 
     private fun notifyInterrupted() {
         createChannels()
@@ -227,12 +305,31 @@ class MonitorService : Service(), LocationListener {
     companion object {
         const val ACTION_START = "start"
         const val ACTION_STOP = "stop"
-        const val ACTION_TEST = "test"
+        private const val ACTION_ASK_STOP = "ask_stop"
+        private const val ACTION_KEEP = "keep"
         private const val CHANNEL = "monitor"
         private const val CHANNEL_PROBLEM = "problem"
         private const val NOTIFICATION_ID = 1
         private const val NOTIFICATION_PROBLEM_ID = 2
         private const val GPS_TIMEOUT_MS = 8_000L
+        private const val GPS_LOSS_MS = 15_000L
+        private const val GPS_FIRST_FIX_MS = 60_000L
+        private const val STOP_SPEECH_MS = 3_500L
+        private const val CONFIRM_STOP_MS = 8_000L
+        private const val LOW_VOLUME = 0.25
+
+        /** Os avisos usam o volume de mídia; abaixo disso dificilmente se ouvem com o veículo andando. */
+        fun isVolumeLow(context: Context): Boolean {
+            val audio = context.getSystemService(AudioManager::class.java)
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            return audio.getStreamVolume(AudioManager.STREAM_MUSIC) < max * LOW_VOLUME
+        }
+
+        fun raiseVolume(context: Context) {
+            val audio = context.getSystemService(AudioManager::class.java)
+            val target = (audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * 0.7).roundToInt()
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
+        }
 
         fun intent(context: Context, action: String): Intent =
             Intent(context, MonitorService::class.java).setAction(action)

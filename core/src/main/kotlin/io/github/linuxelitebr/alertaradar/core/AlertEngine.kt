@@ -19,6 +19,8 @@ data class AlertConfig(
     /** Antecedência do aviso, em segundos de percurso na velocidade atual. */
     val leadTimeSeconds: Int = 15,
     val overspeedWarning: Boolean = true,
+    /** Bipe curto ao chegar num ponto de fiscalização dentro do limite. */
+    val arrivalBeep: Boolean = true,
 )
 
 /** [announced] indica que o aviso sonoro deste ponto já foi dado. */
@@ -33,6 +35,9 @@ sealed interface AlertEvent {
         override val distance: Double,
         val overLimit: Boolean,
     ) : AlertEvent
+
+    /** Segundo aviso, só com bipe: já perto do ponto e dentro do limite. */
+    data class Arriving(override val point: AlertPoint, override val distance: Double) : AlertEvent
 
     /** Segundo aviso: já perto do ponto e ainda acima do limite. */
     data class SlowDown(override val point: AlertPoint, override val distance: Double) : AlertEvent
@@ -57,6 +62,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
 
     private class Tracked(val silent: Boolean, val rearmDistance: Double) {
         var slowDownDone = false
+        var arrivalDone = false
         var passed = false
     }
 
@@ -79,7 +85,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         val events = ArrayList<AlertEvent>()
         if (moving) {
             for (item in nearby) {
-                if (item.point in tracked) slowDown(fix, item)?.let(events::add)
+                if (item.point in tracked) secondWarning(fix, item)?.let(events::add)
                 else approaching(fix, heading, item)?.let(events::add)
             }
         }
@@ -118,18 +124,26 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
                 areNeighbors(it, point) &&
                 !isStricter(point.speedLimit, it.speedLimit)
         }
-        tracked[point] = Tracked(duplicate, maxOf(warnDistance * 1.5, 400.0))
+        tracked[point] = Tracked(duplicate, maxOf(warnDistance * 1.5, 400.0)).apply {
+            // Aviso dado já em cima do ponto: um bipe logo depois não acrescenta nada.
+            arrivalDone = distance <= closeDistance(fix) * 1.3
+        }
         return if (duplicate) null else AlertEvent.Approaching(point, distance, isOverLimit(fix, point))
     }
 
-    private fun slowDown(fix: Fix, item: Upcoming): AlertEvent? {
+    private fun secondWarning(fix: Fix, item: Upcoming): AlertEvent? {
         val state = tracked.getValue(item.point)
-        val close = item.distance <= maxOf(80.0, fix.speedMps * SLOW_DOWN_SECONDS)
-        if (!config.overspeedWarning || state.silent || state.passed || state.slowDownDone || !close) return null
-        if (!isOverLimit(fix, item.point)) return null
-        state.slowDownDone = true
-        return AlertEvent.SlowDown(item.point, item.distance)
+        if (state.silent || state.passed || state.slowDownDone || item.distance > closeDistance(fix)) return null
+        if (config.overspeedWarning && isOverLimit(fix, item.point)) {
+            state.slowDownDone = true
+            return AlertEvent.SlowDown(item.point, item.distance)
+        }
+        if (!config.arrivalBeep || state.arrivalDone || item.point.type.group != AlertGroup.ENFORCEMENT) return null
+        state.arrivalDone = true
+        return AlertEvent.Arriving(item.point, item.distance)
     }
+
+    private fun closeDistance(fix: Fix) = maxOf(80.0, fix.speedMps * CLOSE_SECONDS)
 
     /** Libera um novo aviso quando o ponto ficou para trás ou o trajeto se afastou dele. */
     private fun rearm(fix: Fix, heading: Double) {
@@ -172,7 +186,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         private const val MIN_SPEED_MPS = 2.8
         private const val MERGE_METERS = 80.0
         private const val PASSED_REARM_METERS = 200.0
-        private const val SLOW_DOWN_SECONDS = 6.0
+        private const val CLOSE_SECONDS = 6.0
         private const val MAX_ANGLE = 45.0
         private const val LATERAL_BASE_METERS = 30.0
         private const val LATERAL_SLOPE = 0.15

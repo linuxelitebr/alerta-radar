@@ -2,62 +2,104 @@
 <resources>
     <string name="app_name">Alerta Radar</string>
 
-    <string name="start">Iniciar alertas</string>
+    <string name="start">Iniciar</string>
+    <string name="start_description">Iniciar alertas</string>
     <string name="stop">Parar alertas</string>
+    <string name="stop_confirm">Sim, parar</string>
+    <string name="keep_running">Continuar</string>
+    <string name="hold_to_stop">Segure para parar</string>
+    <string name="keep_holding">Continue segurando</string>
+
     <string name="kmh">km/h</string>
-    <string name="searching_gps">Procurando sinal de GPS…</string>
-    <string name="nothing_ahead">Nada nos próximos 2 km</string>
     <string name="meters">%1$d m</string>
     <string name="kilometers">%1$.1f km</string>
-    <string name="limit_there">no ponto</string>
-    <string name="within_limit">Dentro do limite</string>
-    <string name="over_by">Reduza: %1$d km/h acima</string>
     <string name="limit">Limite %1$d km/h</string>
-    <string name="idle">Os alertas funcionam com a tela apagada ou com outro app aberto.</string>
+    <string name="searching_gps">Procurando sinal de GPS…</string>
+    <string name="nothing_ahead">Nada nos próximos 2 km</string>
+    <string name="limit_ahead">Limite no próximo ponto: %1$d</string>
+    <string name="ahead">Próximo ponto</string>
+    <string name="near">Chegando</string>
+    <string name="within_limit">Dentro do limite</string>
+    <string name="over_by">Reduza %1$d km/h</string>
+    <string name="over_short">Reduza</string>
 
-    <string name="section_types">O que alertar</string>
-    <string name="section_behavior">Como alertar</string>
-    <string name="section_data">Base de pontos</string>
-    <string name="lead_time">Antecedência do aviso</string>
+    <string name="types_title">O que avisar</string>
+    <string name="types_count">%1$d de %2$d</string>
+    <string name="types_tip">Na cidade, desligar as lombadas reduz bastante a quantidade de avisos.</string>
+    <string name="how_title">Como avisar</string>
+    <string name="lead_time">Antecedência</string>
     <string name="lead_short">Curta</string>
     <string name="lead_normal">Normal</string>
     <string name="lead_long">Longa</string>
     <string name="lead_example">A 80 km/h, avisa a cerca de %1$d m.</string>
-    <string name="overspeed">Avisar excesso de velocidade</string>
-    <string name="overspeed_detail">Segundo aviso, perto do radar, se você ainda estiver acima do limite.</string>
-    <string name="test_alert">Testar alerta</string>
-    <string name="test_background">Testar em 5 s com a tela apagada</string>
+    <string name="overspeed">Excesso de velocidade</string>
+    <string name="overspeed_detail">Fala “Reduza” se você seguir acima do limite</string>
+    <string name="arrival_beep">Bipe ao chegar no radar</string>
+    <string name="arrival_beep_detail">Um bipe curto, mesmo dentro do limite</string>
+    <string name="mini_window">Janelinha sobre outros apps</string>
+    <string name="mini_window_detail">Aparece ao sair do Alerta Radar</string>
+    <string name="gps_loss">Avisar perda do GPS</string>
+    <string name="gps_loss_detail">Fala quando os alertas ficam sem sinal</string>
+    <string name="test_sound">Testar som e voz</string>
     <string name="test_phrase">Radar fixo a 300 metros. Limite 60.</string>
 
-    <string name="data_loading">Carregando base…</string>
-    <string name="data_empty">Nenhuma base carregada. Importe um arquivo CSV.</string>
-    <plurals name="data_points">
-        <item quantity="one">%1$s ponto carregado</item>
-        <item quantity="many">%1$s de pontos carregados</item>
-        <item quantity="other">%1$s pontos carregados</item>
-    </plurals>
+    <string name="battery">Bateria</string>
+    <string name="battery_ok">Sem restrições</string>
+    <string name="battery_restricted">Ajustar</string>
+    <string name="battery_help">Abra Bateria e escolha “Sem restrições”</string>
+
+    <string name="about_row">Sobre e atualizações</string>
+    <string name="about_title">Sobre</string>
+    <string name="version">Versão %1$s</string>
+    <string name="check_updates">Verificar atualizações</string>
+    <string name="check_updates_detail">Abre a página de versões no navegador</string>
+    <string name="source_code">Código no GitHub</string>
+    <string name="privacy">Privacidade</string>
+    <string name="license">Licença</string>
+    <string name="license_name" translatable="false">Apache 2.0</string>
+    <string name="made_in_brazil">Feito no Brasil 🇧🇷</string>
+    <string name="url_releases" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases</string>
+    <string name="url_source" translatable="false">https://github.com/linuxelitebr/alerta-radar</string>
+    <string name="url_privacy" translatable="false">https://github.com/linuxelitebr/alerta-radar/blob/main/docs/PRIVACIDADE.md</string>
+    <string name="url_license" translatable="false">https://github.com/linuxelitebr/alerta-radar/blob/main/LICENSE</string>
+    <string name="back">Voltar</string>
+
+    <string name="data_loading">Carregando pontos…</string>
+    <string name="data_empty">Nenhuma base carregada</string>
+    <string name="data_empty_help">Importe um arquivo CSV com os pontos para começar.</string>
+    <string name="data_ready">%1$s pontos prontos, sem internet</string>
+    <string name="data_row">Base de pontos</string>
+    <string name="data_points">%1$s pontos</string>
+    <string name="data_origin">Origem</string>
+    <string name="data_bundled">Incluída no app</string>
+    <string name="data_imported">Importada em %1$s</string>
     <string name="import_file">Importar arquivo</string>
+    <string name="import_other">Importar outro arquivo</string>
     <string name="import_ok">Base atualizada: %1$s pontos (%2$s linhas ignoradas).</string>
     <string name="import_invalid">O arquivo não tem nenhum ponto válido. A base anterior foi mantida.</string>
     <string name="import_error">Não foi possível ler o arquivo. A base anterior foi mantida.</string>
 
     <string name="need_location">Para alertar, o app precisa da localização precisa. Libere em Permissões > Localização.</string>
-    <string name="battery_title">Evite que o Android encerre os alertas</string>
-    <string name="battery_detail">Nas configurações do app, abra Bateria e escolha “Sem restrições”.</string>
-    <string name="dismiss">Dispensar</string>
     <string name="open_settings">Abrir configurações</string>
     <string name="gps_disabled">O GPS do aparelho está desligado.</string>
     <string name="enable_gps">Ligar GPS</string>
     <string name="voice_missing">A voz em português não está disponível. O app só vai emitir bipes.</string>
     <string name="install_voice">Instalar voz</string>
+    <string name="volume_low">Volume de mídia baixo. Você pode não ouvir os alertas.</string>
+    <string name="raise_volume">Aumentar</string>
     <string name="no_app">Nenhum app do aparelho consegue abrir isso.</string>
-    <string name="start_failed">O Android não permitiu iniciar o monitoramento. Abra o app e tente de novo.</string>
+    <string name="start_failed">O Android não permitiu iniciar os alertas. Tente de novo com o app aberto.</string>
+
+    <string name="spoken_stopped">Alertas encerrados.</string>
+    <string name="spoken_gps_lost">Sem sinal de GPS. Alertas suspensos.</string>
+    <string name="spoken_gps_back">GPS recuperado.</string>
 
     <string name="channel_name">Monitoramento</string>
     <string name="channel_problem">Problemas</string>
     <string name="notification_running">Alertas ativos</string>
     <string name="notification_searching">Procurando sinal de GPS</string>
     <string name="notification_gps_off">GPS desligado: sem alertas</string>
+    <string name="notification_confirm_stop">Parar os alertas?</string>
     <string name="notification_interrupted">Os alertas foram interrompidos</string>
     <string name="notification_interrupted_detail">O sistema encerrou o app. Toque para abrir e iniciar de novo.</string>
 

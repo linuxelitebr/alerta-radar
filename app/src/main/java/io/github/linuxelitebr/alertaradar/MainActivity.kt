@@ -1,8 +1,12 @@
 package io.github.linuxelitebr.alertaradar
 
 import android.Manifest
+import android.app.PictureInPictureParams
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -10,9 +14,12 @@ import android.os.PowerManager
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
 import android.speech.tts.TextToSpeech
+import android.util.Rational
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -31,7 +39,12 @@ class MainActivity : ComponentActivity() {
     private lateinit var speaker: AlertSpeaker
     private var locationDenied by mutableStateOf(false)
     private var batteryRestricted by mutableStateOf(false)
+    private var volumeLow by mutableStateOf(false)
     private var importing by mutableStateOf(false)
+    private var mini by mutableStateOf(false)
+
+    /** Sair para as configurações ou para o navegador não deve abrir a janelinha. */
+    private var openingOtherScreen = false
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         locationDenied = !MonitorService.hasPreciseLocation(this)
@@ -44,64 +57,111 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val bars = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         speaker = AlertSpeaker(this)
         lifecycleScope.launch { repository.load() }
+        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
 
         setContent {
             val monitor by Monitor.state.collectAsStateWithLifecycle()
-            val config by settings.config.collectAsStateWithLifecycle()
+            val current by settings.current.collectAsStateWithLifecycle()
             val data by repository.data.collectAsStateWithLifecycle()
             val voice by speaker.voice.collectAsStateWithLifecycle()
+            val miniEnabled = monitor.running && current.miniWindow
 
-            LaunchedEffect(monitor.running) {
-                if (monitor.running) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            LaunchedEffect(monitor.running, mini) {
+                // Na janelinha, quem manda na tela é o outro app.
+                if (monitor.running && !mini) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            LaunchedEffect(miniEnabled) {
+                if (Build.VERSION.SDK_INT >= 31 && supportsMini()) setPictureInPictureParams(miniParams(miniEnabled))
             }
 
             AlertaRadarTheme {
-                MainScreen(
-                    state = ScreenState(
-                        monitor = monitor,
-                        config = config,
-                        loading = data == null || importing,
-                        countByType = data?.countByType.orEmpty(),
-                        locationDenied = locationDenied,
-                        batteryRestricted = batteryRestricted,
-                        voiceMissing = voice == VoiceStatus.MISSING,
-                    ),
-                    actions = ScreenActions(
-                        toggle = ::toggle,
-                        updateConfig = settings::update,
-                        importFile = { open { picker.launch(arrayOf("*/*")) } },
-                        test = { speaker.announce(getString(R.string.test_phrase)) },
-                        testInBackground = { startService(MonitorService.intent(this, MonitorService.ACTION_TEST)) },
-                        openAppSettings = {
-                            open {
-                                startActivity(
-                                    Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
-                                )
-                            }
-                        },
-                        dismissBatteryTip = {
-                            settings.batteryTipDismissed = true
-                            batteryRestricted = false
-                        },
-                        openLocationSettings = { open { startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS)) } },
-                        installVoice = {
-                            open { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }
-                        },
-                    ),
-                )
+                BackHandler(monitor.running) { if (!enterMini()) moveTaskToBack(true) }
+                if (mini) {
+                    MiniPanel(monitor)
+                } else {
+                    AppScreen(
+                        state = ScreenState(
+                            monitor = monitor,
+                            settings = current,
+                            loading = data == null || importing,
+                            countByType = data?.countByType.orEmpty(),
+                            importedAt = data?.importedAt,
+                            version = version,
+                            locationDenied = locationDenied,
+                            batteryRestricted = batteryRestricted,
+                            voiceMissing = voice == VoiceStatus.MISSING,
+                            volumeLow = volumeLow,
+                        ),
+                        actions = actions,
+                    )
+                }
             }
         }
     }
 
+    private val actions = ScreenActions(
+        start = ::start,
+        stop = { startService(MonitorService.intent(this, MonitorService.ACTION_STOP)) },
+        update = { settings.update(it) },
+        importFile = { open { picker.launch(arrayOf("*/*")) } },
+        test = {
+            volumeLow = MonitorService.isVolumeLow(this)
+            speaker.announce(getString(R.string.test_phrase))
+        },
+        raiseVolume = {
+            MonitorService.raiseVolume(this)
+            volumeLow = MonitorService.isVolumeLow(this)
+        },
+        openAppSettings = ::openAppSettings,
+        openBatterySettings = {
+            Toast.makeText(this, R.string.battery_help, Toast.LENGTH_LONG).show()
+            openAppSettings()
+        },
+        openLocationSettings = { open { startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS)) } },
+        installVoice = { open { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) } },
+        openUrl = { url -> open { startActivity(Intent(Intent.ACTION_VIEW, getString(url).toUri())) } },
+    )
+
     override fun onResume() {
         super.onResume()
+        openingOtherScreen = false
         if (MonitorService.hasPreciseLocation(this)) locationDenied = false
-        batteryRestricted = !settings.batteryTipDismissed &&
-            !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+        batteryRestricted = !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+        volumeLow = MonitorService.isVolumeLow(this)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // A partir do Android 12, o próprio sistema abre a janelinha (setAutoEnterEnabled).
+        if (Build.VERSION.SDK_INT < 31 && !openingOtherScreen) enterMini()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        mini = isInPictureInPictureMode
+    }
+
+    private fun supportsMini() = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    private fun miniParams(autoEnter: Boolean): PictureInPictureParams {
+        val builder = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
+        if (Build.VERSION.SDK_INT >= 31) builder.setAutoEnterEnabled(autoEnter)
+        return builder.build()
+    }
+
+    /** Devolve false se a janelinha está desligada, não existe no aparelho ou foi bloqueada pelo usuário. */
+    private fun enterMini(): Boolean {
+        if (!Monitor.state.value.running || !settings.current.value.miniWindow || !supportsMini()) return false
+        return try {
+            enterPictureInPictureMode(miniParams(true))
+        } catch (_: IllegalStateException) {
+            false
+        }
     }
 
     override fun onDestroy() {
@@ -109,18 +169,16 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun toggle() {
-        if (Monitor.state.value.running) {
-            startService(MonitorService.intent(this, MonitorService.ACTION_STOP))
-            return
-        }
-        permissions.launch(
-            buildList {
-                add(Manifest.permission.ACCESS_FINE_LOCATION)
-                add(Manifest.permission.ACCESS_COARSE_LOCATION)
-                if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-            }.toTypedArray(),
-        )
+    private fun start() = permissions.launch(
+        buildList {
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.toTypedArray(),
+    )
+
+    private fun openAppSettings() = open {
+        startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
     }
 
     private fun importFile(uri: Uri) {
@@ -139,8 +197,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun open(action: () -> Unit) = try {
+        openingOtherScreen = true
         action()
     } catch (_: ActivityNotFoundException) {
+        openingOtherScreen = false
         Toast.makeText(this, R.string.no_app, Toast.LENGTH_LONG).show()
     }
 }

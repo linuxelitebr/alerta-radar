@@ -7,7 +7,8 @@ App Android que avisa por bipe e voz quando você se aproxima de radares, lombad
 - Mostra o próximo ponto, a distância e o limite, a partir de 2 km.
 - Funciona sem internet, com a tela apagada ou com outro app aberto.
 - A distância do aviso acompanha a sua velocidade.
-- Dá um segundo aviso se você continuar acima do limite perto do radar.
+- Perto do radar, dá um bipe curto ou, acima do limite, fala para reduzir.
+- Painel escuro, em pé ou deitado, e janelinha sobre outros apps.
 - Cada tipo de alerta pode ser ligado ou desligado.
 - Não coleta dados: o app nem pede permissão de internet. Veja [Privacidade](docs/PRIVACIDADE.md).
 
@@ -19,9 +20,16 @@ Requer Android 8.0 ou mais recente, com GPS.
    - `alerta-radar-X.Y.Z.apk`: já vem com uma base de pontos.
    - `alerta-radar-X.Y.Z-publico.apk`: vem sem base. Toque em **Importar arquivo** e escolha o seu CSV ([formato](docs/DADOS.md)).
 2. Toque em **Iniciar alertas** e permita a localização **precisa**, "durante o uso do app".
-3. Use **Testar em 5 s com a tela apagada** para conferir o som antes de dirigir.
+3. Em **Como avisar**, use **Testar som e voz** antes de dirigir. Os avisos usam o volume de mídia.
+4. Para encerrar, segure o botão **Segure para parar**.
 
 O repositório não inclui uma base de radares, só um [exemplo fictício](samples/exemplo.csv).
+
+### Instalação fora da Play Store
+
+O app ainda está em testes e é distribuído só aqui. A Play Store está nos planos, sem data.
+
+No Brasil, o Android passou a restringir, em setembro de 2026, apps de desenvolvedores não verificados. Se a instalação for bloqueada, use o [fluxo avançado do Android](https://developer.android.com/developer-verification) ou instale pelo computador com `adb install`.
 
 ## Limitações
 
@@ -54,4 +62,4 @@ Quer contribuir? Comece por [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licença
 
-[Apache 2.0](LICENSE). A licença cobre o código, não as bases de pontos importadas.
+[Apache 2.0](LICENSE). A licença cobre o código, não as bases de pontos. A fonte Barlow usa a [SIL Open Font License](docs/licencas/Barlow-OFL.txt).

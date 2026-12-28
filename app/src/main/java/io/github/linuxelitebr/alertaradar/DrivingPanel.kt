@@ -1,0 +1,355 @@
+package io.github.linuxelitebr.alertaradar
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
+import io.github.linuxelitebr.alertaradar.core.AlertEngine
+import io.github.linuxelitebr.alertaradar.core.Upcoming
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+private const val GAUGE_MAX_KMH = 160f
+private const val GAUGE_SWEEP = 270f
+private const val HOLD_MS = 1_500f
+
+/** O que o painel mostra, já decidido: a mesma leitura vale em pé, deitado e na janelinha. */
+private class Reading(val monitor: MonitorState) {
+    val next: Upcoming? = monitor.ahead.firstOrNull()
+    val over = monitor.overLimit
+    val near = next?.announced == true
+    private val warned = monitor.ahead.firstOrNull {
+        it.announced && it.point.type.enforcesSpeed && it.point.speedLimit != null
+    }
+    val limit: Int? = (over ?: warned?.point ?: next?.point)?.speedLimit
+    val withinLimit = over == null && warned != null
+    val accent = when {
+        over != null -> Palette.Over
+        near -> Palette.Amber
+        else -> Palette.Calm
+    }
+    val background = if (over != null) Palette.OverBackground else Palette.Black
+    val speed = if (monitor.gps == GpsStatus.OK) monitor.speedKmh.toString() else "–"
+}
+
+/** Tamanho que acompanha o desenho, não a fonte do sistema: estes números já são enormes. */
+@Composable
+private fun Dp.asText() = with(LocalDensity.current) { toSp() }
+
+@Composable
+fun DrivingPanel(state: ScreenState, actions: ScreenActions) {
+    val reading = Reading(state.monitor)
+    val background by animateColorAsState(reading.background, label = "fundo")
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(background).windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        if (maxWidth > maxHeight) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(36.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Gauge(reading, min(this@BoxWithConstraints.maxHeight - 32.dp, this@BoxWithConstraints.maxWidth * 0.42f))
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        Situation(reading)
+                        Problems(state, actions)
+                        NextPoint(reading, Modifier.padding(top = 16.dp), others = 1)
+                    }
+                    HoldToStop(actions.stop, Modifier.padding(top = 12.dp))
+                }
+            }
+        } else {
+            Column(
+                Modifier.widthIn(max = 520.dp).fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
+            ) {
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Gauge(reading, min(this@BoxWithConstraints.maxWidth - 48.dp, this@BoxWithConstraints.maxHeight * 0.44f))
+                    Spacer(Modifier.height(18.dp))
+                    Situation(reading)
+                    Problems(state, actions)
+                    NextPoint(reading, Modifier.padding(top = 28.dp), others = 2)
+                }
+                HoldToStop(actions.stop, Modifier.padding(top = 12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Gauge(reading: Reading, size: Dp) {
+    val accent by animateColorAsState(reading.accent, label = "arco")
+    // O arco termina antes do pé do círculo; a placa ocupa essa abertura.
+    val unit = size / 342f
+    Box(Modifier.size(size, unit * 322f)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val scale = this.size.width / 342f
+            val stroke = Stroke(16f * scale, cap = StrokeCap.Round)
+            val topLeft = Offset(25f * scale, 20f * scale)
+            val arc = Size(292f * scale, 292f * scale)
+            val center = Offset(171f * scale, 166f * scale)
+            drawArc(Palette.Track, 135f, GAUGE_SWEEP, false, topLeft, arc, style = stroke)
+            if (reading.monitor.gps == GpsStatus.OK && reading.monitor.speedKmh > 0) {
+                drawArc(accent, 135f, sweep(reading.monitor.speedKmh), false, topLeft, arc, style = stroke)
+            }
+            reading.limit?.let { limit ->
+                rotate(sweep(limit) - 135f, center) {
+                    drawLine(
+                        Palette.Ink, Offset(center.x, 6f * scale), Offset(center.x, 42f * scale),
+                        strokeWidth = 5f * scale, cap = StrokeCap.Round,
+                    )
+                }
+            }
+        }
+        Text(
+            reading.speed,
+            Modifier.fillMaxWidth().offset(y = unit * 46f),
+            fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            fontSize = (unit * 148f).asText(), lineHeight = (unit * 140f).asText(),
+        )
+        Text(
+            stringResource(R.string.kmh),
+            Modifier.fillMaxWidth().offset(y = unit * 198f),
+            color = Palette.Muted, textAlign = TextAlign.Center,
+            fontSize = (unit * 18f).asText(), lineHeight = (unit * 24f).asText(),
+        )
+        reading.limit?.let { LimitSign(it, unit * 84f, Modifier.align(Alignment.BottomCenter)) }
+    }
+}
+
+private fun sweep(kmh: Int) = kmh.coerceAtMost(GAUGE_MAX_KMH.toInt()) / GAUGE_MAX_KMH * GAUGE_SWEEP
+
+@Composable
+private fun LimitSign(limit: Int, size: Dp, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.limit, limit)
+    Box(
+        modifier.size(size).background(Color.White, CircleShape).border(size * 0.107f, Palette.SignRed, CircleShape)
+            .clearAndSetSemantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            limit.toString(),
+            color = Color(0xFF141312), fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold,
+            fontSize = (size * if (limit >= 100) 0.38f else 0.45f).asText(),
+        )
+    }
+}
+
+@Composable
+private fun Situation(reading: Reading) {
+    val over = reading.over
+    val text = when {
+        over?.speedLimit != null ->
+            stringResource(R.string.over_by, (reading.monitor.speedKmh - over.speedLimit!!).coerceAtLeast(1))
+        reading.monitor.gps != GpsStatus.OK -> stringResource(R.string.searching_gps)
+        reading.withinLimit -> stringResource(R.string.within_limit)
+        reading.near -> stringResource(R.string.near)
+        reading.limit != null -> stringResource(R.string.limit_ahead, reading.limit)
+        reading.next != null -> stringResource(R.string.ahead)
+        else -> stringResource(R.string.nothing_ahead)
+    }
+    val (fill, ink) = when {
+        over != null -> Palette.OverFill to Color.White
+        reading.near -> Palette.Amber to Palette.OnAmber
+        else -> Palette.Raised to Palette.Ink
+    }
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).background(fill, RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text, color = ink, fontSize = 21.sp, lineHeight = 26.sp,
+            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun NextPoint(reading: Reading, modifier: Modifier, others: Int) {
+    val next = reading.next ?: return
+    Column(modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(next.point.type.label, Modifier.weight(1f), fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium)
+            Text(
+                formatDistance(next.distance),
+                fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
+                fontSize = 80.dp.asText(), lineHeight = 84.dp.asText(), maxLines = 1,
+            )
+        }
+        val progress = (1 - next.distance / AlertEngine.VISIBLE_METERS).toFloat().coerceIn(0f, 1f)
+        val accent = reading.accent
+        Box(
+            Modifier.fillMaxWidth().padding(top = 4.dp).height(10.dp).clip(CircleShape).background(Palette.Track)
+                .drawBehind {
+                    drawRoundRect(accent, size = Size(size.width * progress, size.height), cornerRadius = CornerRadius(size.height / 2))
+                },
+        )
+        Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            reading.monitor.ahead.drop(1).take(others).forEach {
+                Row {
+                    Text(it.point.type.label, Modifier.weight(1f), color = Palette.Muted, fontSize = 20.sp)
+                    Text(formatDistance(it.distance), color = Palette.Muted, fontSize = 20.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun formatDistance(meters: Double): String {
+    val rounded = (meters / 10).roundToInt() * 10
+    return if (rounded < 1000) stringResource(R.string.meters, rounded)
+    else stringResource(R.string.kilometers, meters / 1000)
+}
+
+/**
+ * Só para depois de [HOLD_MS] de toque contínuo: um esbarrão não pode deixar o motorista sem alertas.
+ * O leitor de tela aciona direto, porque já exige foco e toque duplo.
+ *
+ * O tempo é contado por quadro, e não por animação, porque o Android pode ter as animações desligadas
+ * e aí o botão encheria na hora.
+ */
+@Composable
+private fun HoldToStop(onStop: () -> Unit, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val stop by rememberUpdatedState(onStop)
+    var progress by remember { mutableFloatStateOf(0f) }
+    val description = stringResource(R.string.stop)
+    Box(
+        modifier.fillMaxWidth().height(60.dp).clip(CircleShape)
+            .drawBehind { drawRect(Palette.Outline, size = Size(size.width * progress, size.height)) }
+            .border(2.dp, if (progress > 0) Palette.Ink else Palette.Outline, CircleShape)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        val job = scope.launch {
+                            val start = withFrameMillis { it }
+                            while (progress < 1f) withFrameMillis { progress = ((it - start) / HOLD_MS).coerceIn(0f, 1f) }
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            stop()
+                        }
+                        tryAwaitRelease()
+                        job.cancel()
+                        progress = 0f
+                    },
+                )
+            }
+            .clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = description
+                onClick { stop(); true }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(if (progress > 0) R.string.keep_holding else R.string.hold_to_stop),
+            fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+/** Versão para a janelinha: só velocidade, limite, ponto e distância, em escala com a janela. */
+@Composable
+fun MiniPanel(monitor: MonitorState) {
+    val reading = Reading(monitor)
+    BoxWithConstraints(Modifier.fillMaxSize().background(reading.background)) {
+        val unit = min(maxHeight / 144f, maxWidth / 256f)
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = unit * 16f, vertical = unit * 8f),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Text(
+                    reading.speed, fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
+                    fontSize = (unit * 74f).asText(), lineHeight = (unit * 76f).asText(),
+                )
+                reading.limit?.let { LimitSign(it, unit * 58f) }
+            }
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Text(
+                    when {
+                        reading.over != null -> stringResource(R.string.over_short)
+                        monitor.gps != GpsStatus.OK -> stringResource(R.string.searching_gps)
+                        reading.next != null -> reading.next.point.type.label
+                        else -> stringResource(R.string.nothing_ahead)
+                    },
+                    Modifier.weight(1f),
+                    color = if (reading.over != null || reading.near) reading.accent else Palette.Ink,
+                    fontSize = (unit * 18f).asText(), lineHeight = (unit * 21f).asText(),
+                    fontWeight = FontWeight.SemiBold, maxLines = 2,
+                )
+                reading.next?.let {
+                    Text(
+                        formatDistance(it.distance), fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
+                        fontSize = (unit * 36f).asText(), lineHeight = (unit * 38f).asText(), maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}

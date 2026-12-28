@@ -24,7 +24,7 @@ enum class VoiceStatus { LOADING, READY, MISSING }
  * O bipe não depende da síntese de voz. Use somente na thread principal.
  */
 class AlertSpeaker(context: Context) {
-    private class Item(val text: String, val urgent: Boolean) {
+    private class Item(val text: String?, val urgent: Boolean) {
         val createdAt = SystemClock.elapsedRealtime()
     }
 
@@ -38,6 +38,7 @@ class AlertSpeaker(context: Context) {
         .setAudioAttributes(attributes)
         .build()
     private val normalBeep = Beep(listOf(880, 1175))
+    private val arrivalBeep = Beep(listOf(1175))
     private val urgentBeep = Beep(listOf(1400, 0, 1400, 0, 1400))
 
     private val queue = ArrayDeque<Item>()
@@ -67,7 +68,8 @@ class AlertSpeaker(context: Context) {
         voice.value = if (available) VoiceStatus.READY else VoiceStatus.MISSING
     }
 
-    fun announce(text: String, urgent: Boolean = false) {
+    /** Com [text] null, toca só um bipe curto. */
+    fun announce(text: String?, urgent: Boolean = false) {
         if (closed) return
         if (urgent) {
             queue.addFirst(Item(text, true))
@@ -95,7 +97,11 @@ class AlertSpeaker(context: Context) {
         }
         // Se o foco for negado (ligação em curso, por exemplo), ainda vale tentar tocar.
         audioManager.requestAudioFocus(focus)
-        val beep = if (item.urgent) urgentBeep else normalBeep
+        val beep = when {
+            item.text == null -> arrivalBeep
+            item.urgent -> urgentBeep
+            else -> normalBeep
+        }
         beep.play()
         schedule(beep.durationMs) { speak(item) }
     }
@@ -108,7 +114,7 @@ class AlertSpeaker(context: Context) {
 
     private fun speak(item: Item) {
         val id = utterance.toString()
-        val started = voice.value == VoiceStatus.READY &&
+        val started = item.text != null && voice.value == VoiceStatus.READY &&
             tts.speak(item.text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS
         // A espera também protege a fila de um sintetizador que não responde.
         schedule(if (started) SPEECH_TIMEOUT_MS else 0, ::next)
@@ -124,6 +130,7 @@ class AlertSpeaker(context: Context) {
         audioManager.abandonAudioFocusRequest(focus)
         tts.shutdown()
         normalBeep.release()
+        arrivalBeep.release()
         urgentBeep.release()
     }
 

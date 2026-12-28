@@ -18,7 +18,7 @@ GPS → MonitorService ─────────┘        └→ Monitor.stat
 | Exibição na tela | até 3 pontos à frente, a até 2 km em linha reta |
 | Excesso na tela | só depois do aviso do ponto, se mais de 2 km/h acima do limite |
 | Pontos vizinhos | mesmo grupo a até 80 m gera um só aviso, salvo se o limite for menor |
-| Segundo aviso | a 6 s do ponto (mínimo de 80 m), se mais de 2 km/h acima do limite |
+| Segundo aviso | a 6 s do ponto (mínimo de 80 m): "Reduza" se mais de 2 km/h acima do limite; senão, um bipe, só em radares e semáforos |
 | Repetição | liberada 200 m depois de passar, ou ao se afastar do ponto |
 | Sem avisos | abaixo de 10 km/h ou com precisão do GPS pior que 100 m |
 
@@ -29,5 +29,9 @@ A busca usa uma grade de células de 0,01°, então o custo por posição não d
 - **GPS direto do Android, sem Google Play Services.** Funciona em aparelhos sem Google e não acrescenta dependência proprietária.
 - **Serviço em primeiro plano do tipo `location`, iniciado com o app visível.** Dispensa a permissão de localização em segundo plano e atende à restrição de áudio em segundo plano do Android 17.
 - **Sem reinício automático.** Um serviço recriado pelo sistema não recebe o GPS. O app mostra uma notificação em vez de parecer ativo.
+- **Segurar para parar.** Um toque acidental não pode deixar o motorista sem alertas. O tempo é contado por quadro, porque o Android pode estar com as animações desligadas.
+- **Janelinha em picture-in-picture.** Dispensa a permissão de sobrepor outros apps.
+- **Atualizações pelo navegador.** Verificar dentro do app exigiria a permissão de internet.
+- **Sempre escuro, com fundo preto.** Emite menos luz à noite.
 - **Bipe independente da voz.** Se a síntese falhar, o alerta ainda soa.
 - **Importação atômica.** O arquivo novo só substitui o atual depois de lido com sucesso.
