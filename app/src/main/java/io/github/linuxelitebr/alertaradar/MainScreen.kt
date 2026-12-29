@@ -114,6 +114,8 @@ class ScreenActions(
     val installVoice: () -> Unit = {},
     val openUrl: (Int) -> Unit = {},
     val addPoint: (Position, AlertType, Int?) -> Unit = { _, _, _ -> },
+    /** Por que não dá para marcar agora: em movimento ou com GPS impreciso. */
+    val explainAdd: (Boolean) -> Unit = {},
     val removePoint: (AlertPoint) -> Unit = {},
     val openMap: (AlertPoint) -> Unit = {},
     val exportPersonal: () -> Unit = {},
@@ -155,7 +157,10 @@ private fun Driving(state: ScreenState, actions: ScreenActions) {
     LaunchedEffect(moving) { if (moving) adding = null }
     val position = adding
     if (position == null) {
-        DrivingPanel(state, actions) { adding = state.monitor.stoppedAt }
+        DrivingPanel(state, actions) {
+            val here = state.monitor.stoppedAt
+            if (here == null) actions.explainAdd(state.monitor.speedKmh > MonitorService.STOPPED_KMH) else adding = here
+        }
     } else {
         AddPoint(
             onSave = { type, limit ->
@@ -322,7 +327,7 @@ private fun StartButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun PrimaryButton(text: String, onClick: () -> Unit) {
+fun PrimaryButton(text: String, onClick: () -> Unit) {
     Button(onClick, Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
         Text(text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
     }

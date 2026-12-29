@@ -23,8 +23,9 @@ android {
         applicationId = "io.github.linuxelitebr.alertaradar"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.7.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 11
+        versionName = "0.7.1"
     }
 
     // Uma base em dados-locais/ entra no APK, só para uso pessoal. Veja docs/DADOS.md.
@@ -78,4 +79,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.uiautomator)
 }

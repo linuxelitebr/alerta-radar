@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import java.util.Locale
@@ -46,10 +47,11 @@ private val markable = AlertType.entries.filter { it != AlertType.OTHER }.sorted
 private val limits = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110)
 
 @Composable
-fun AddButton(onClick: () -> Unit) {
+fun AddButton(ready: Boolean, onClick: () -> Unit) {
+    val color = if (ready) Palette.Amber else Palette.Outline
     val description = stringResource(R.string.add_point)
     Box(
-        Modifier.size(60.dp).clip(CircleShape).border(2.dp, Palette.Amber, CircleShape).clickable(onClick = onClick)
+        Modifier.size(60.dp).clip(CircleShape).border(2.dp, color, CircleShape).clickable(onClick = onClick)
             .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = description
@@ -59,40 +61,64 @@ fun AddButton(onClick: () -> Unit) {
     ) {
         Canvas(Modifier.size(22.dp)) {
             val width = 3.dp.toPx()
-            drawLine(Palette.Amber, Offset(0f, center.y), Offset(size.width, center.y), width, StrokeCap.Round)
-            drawLine(Palette.Amber, Offset(center.x, 0f), Offset(center.x, size.height), width, StrokeCap.Round)
+            drawLine(color, Offset(0f, center.y), Offset(size.width, center.y), width, StrokeCap.Round)
+            drawLine(color, Offset(center.x, 0f), Offset(center.x, size.height), width, StrokeCap.Round)
         }
     }
 }
 
-/** Um toque para o tipo e, se ele fiscaliza velocidade, outro para o limite. */
+/** Tipo, limite se ele fiscaliza velocidade, e confirmação: de luva, é fácil tocar na linha errada. */
 @Composable
 fun AddPoint(onSave: (AlertType, Int?) -> Unit, onCancel: () -> Unit) {
     var type by remember { mutableStateOf<AlertType?>(null) }
-    val back = { if (type == null) onCancel() else type = null }
+    var limit by remember { mutableStateOf<Int?>(null) }
+    var confirming by remember { mutableStateOf(false) }
+    val back = {
+        when {
+            confirming && type?.enforcesSpeed == true -> confirming = false
+            type != null -> { type = null; confirming = false }
+            else -> onCancel()
+        }
+    }
     BackHandler(onBack = back)
     Scrollable {
         val chosen = type
-        if (chosen == null) {
-            Title(stringResource(R.string.add_title), back)
-            Text(stringResource(R.string.add_detail), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
-            markable.forEach { option ->
-                LinkRow(option.label) { if (option.enforcesSpeed) type = option else onSave(option, null) }
-            }
-        } else {
-            Title(chosen.label, back)
-            Text(stringResource(R.string.add_limit), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
-            limits.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { limit ->
-                        SecondaryButton(limit.toString(), Modifier.weight(1f)) { onSave(chosen, limit) }
+        when {
+            chosen == null -> {
+                Title(stringResource(R.string.add_title), back)
+                Text(stringResource(R.string.add_detail), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
+                markable.forEach { option ->
+                    LinkRow(option.label) {
+                        type = option
+                        limit = null
+                        confirming = !option.enforcesSpeed
                     }
                 }
             }
-            SecondaryButton(stringResource(R.string.add_unknown)) { onSave(chosen, null) }
+            !confirming -> {
+                val choose = { value: Int? -> limit = value; confirming = true }
+                Title(chosen.label, back)
+                Text(stringResource(R.string.add_limit), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
+                limits.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+                        pair.forEach { value -> SecondaryButton(value.toString(), Modifier.weight(1f)) { choose(value) } }
+                    }
+                }
+                SecondaryButton(stringResource(R.string.add_unknown)) { choose(null) }
+            }
+            else -> {
+                Title(stringResource(R.string.add_confirm), back)
+                Text(describe(chosen, limit), Modifier.padding(top = 24.dp), fontSize = 26.sp, lineHeight = 32.sp)
+                Text(stringResource(R.string.add_detail), Modifier.padding(top = 8.dp, bottom = 32.dp), color = Palette.Muted)
+                PrimaryButton(stringResource(R.string.save)) { onSave(chosen, limit) }
+                Spacer(Modifier.height(12.dp))
+                SecondaryButton(stringResource(R.string.cancel), onClick = onCancel)
+            }
         }
     }
 }
+
+private fun describe(type: AlertType, limit: Int?) = if (limit == null) type.label else "${type.label}, $limit km/h"
 
 @Composable
 fun MyPoints(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {
@@ -107,7 +133,7 @@ fun MyPoints(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scr
                 Modifier.weight(1f).clickable(role = Role.Button) { actions.openMap(point) }
                     .heightIn(min = 64.dp).padding(vertical = 10.dp),
             ) {
-                Text(point.speedLimit?.let { "${point.type.label}, $it km/h" } ?: point.type.label)
+                Text(describe(point.type, point.speedLimit))
                 Text(
                     String.format(Locale.ROOT, "%.5f, %.5f", point.latitude, point.longitude),
                     color = Palette.Muted, style = MaterialTheme.typography.bodySmall,

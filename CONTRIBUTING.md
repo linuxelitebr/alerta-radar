@@ -15,7 +15,7 @@
 
 ## Testar no emulador
 
-O `app` não tem testes automatizados; as regras ficam em `core`, que tem. Para conferir GPS, som e tela, importe `samples/exemplo.csv`, inicie os alertas e simule um percurso:
+As regras são testadas em `core`. A janelinha, o painel e o botão rápido são testados num emulador, com GPS simulado: `./gradlew :app:connectedDebugAndroidTest`. O CI roda esses testes em três versões do Android. O som não tem teste automático. Para conferir à mão, importe `samples/exemplo.csv`, inicie os alertas e simule um percurso:
 
 ```bash
 python3 scripts/simular_trajeto.py --lat -23.0 --lon -46.0 --kmh 80

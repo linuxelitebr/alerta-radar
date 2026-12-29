@@ -172,16 +172,15 @@ class MainActivity : ComponentActivity() {
             val data by repository.data.collectAsStateWithLifecycle()
             val voice by speaker.voice.collectAsStateWithLifecycle()
             val voices by speaker.voices.collectAsStateWithLifecycle()
-            val miniEnabled = monitor.running && current.miniWindow
 
             val keepScreenOn = monitor.running && current.keepScreenOn
             LaunchedEffect(keepScreenOn) {
                 if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
-            LaunchedEffect(miniEnabled) {
-                if (Build.VERSION.SDK_INT >= 31 && supportsMini()) setPictureInPictureParams(miniParams(miniEnabled))
-            }
+
+            // Parados pelo botão rápido ou pela notificação: a janelinha não tem mais o que mostrar.
+            LaunchedEffect(mini, monitor.running) { if (mini && !monitor.running) finishAndRemoveTask() }
 
             AlertaRadarTheme {
                 BackHandler(monitor.running) { if (!enterMini()) moveTaskToBack(true) }
@@ -241,13 +240,14 @@ class MainActivity : ComponentActivity() {
         },
         openAppSettings = ::openAppSettings,
         openBatterySettings = {
-            Toast.makeText(this, R.string.battery_help, Toast.LENGTH_LONG).show()
+            toast(R.string.battery_help)
             openAppSettings()
         },
         openLocationSettings = { open { startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS)) } },
         installVoice = { open { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) } },
         openUrl = { url -> open { startActivity(Intent(Intent.ACTION_VIEW, getString(url).toUri())) } },
         addPoint = ::addPoint,
+        explainAdd = { moving -> toast(if (moving) R.string.add_moving else R.string.add_imprecise) },
         removePoint = { point -> lifecycleScope.launch { repository.removePersonal(point) } },
         openMap = ::openMap,
         exportPersonal = { open { exporter.launch("meus-pontos.csv") } },
@@ -261,7 +261,13 @@ class MainActivity : ComponentActivity() {
         // Seis casas, como no arquivo: assim o ponto exportado e reimportado é o mesmo.
         fun rounded(degrees: Double) = (degrees * 1e6).roundToLong() / 1e6
         val point = AlertPoint(rounded(position.latitude), rounded(position.longitude), type, limit)
-        lifecycleScope.launch { toast(if (repository.addPersonal(point)) R.string.add_saved else R.string.add_exists) }
+        lifecycleScope.launch {
+            val saved = repository.addPersonal(point)
+            val message = getString(if (saved) R.string.add_saved else R.string.add_exists, type.label)
+            toast(message)
+            // Falado também: com capacete ou celular no suporte, o aviso no rodapé passa batido.
+            speaker.announce(message)
+        }
     }
 
     private fun openMap(point: AlertPoint) {
@@ -269,7 +275,15 @@ class MainActivity : ComponentActivity() {
         open { startActivity(Intent(Intent.ACTION_VIEW, "geo:$place?q=$place".toUri())) }
     }
 
-    private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    private fun toast(message: Int) = toast(getString(message))
+
+    /** O Android enfileira os avisos; sem cancelar o anterior, toques repetidos os exibiriam um a um. */
+    private fun toast(message: String) {
+        lastToast?.cancel()
+        lastToast = Toast.makeText(this, message, Toast.LENGTH_LONG).also { it.show() }
+    }
+
+    private var lastToast: Toast? = null
 
     private var demonstration: Job? = null
 
@@ -300,6 +314,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         openingOtherScreen = false
+        // O aviso de saída da janelinha pode se perder; sem isto, ela ocuparia a tela inteira.
+        mini = isInPictureInPictureMode
         if (MonitorService.hasPreciseLocation(this)) locationDenied = false
         batteryRestricted = !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         volumeLow = MonitorService.isVolumeLow(this)
@@ -308,8 +324,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // A partir do Android 12, o próprio sistema abre a janelinha (setAutoEnterEnabled).
-        if (Build.VERSION.SDK_INT < 31 && !openingOtherScreen) enterMini()
+        // Não usa setAutoEnterEnabled: com navegação por gestos, ele depende da tela inicial de cada fabricante.
+        if (!openingOtherScreen) enterMini()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -321,17 +337,11 @@ class MainActivity : ComponentActivity() {
 
     private fun supportsMini() = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
-    private fun miniParams(autoEnter: Boolean): PictureInPictureParams {
-        val builder = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
-        if (Build.VERSION.SDK_INT >= 31) builder.setAutoEnterEnabled(autoEnter)
-        return builder.build()
-    }
-
     /** Devolve false se a janelinha está desligada, não existe no aparelho ou foi bloqueada pelo usuário. */
     private fun enterMini(): Boolean {
         if (!Monitor.state.value.running || !settings.current.value.miniWindow || !supportsMini()) return false
         return try {
-            enterPictureInPictureMode(miniParams(true))
+            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
         } catch (_: IllegalStateException) {
             false
         }
@@ -385,7 +395,7 @@ class MainActivity : ComponentActivity() {
 
     private fun failedToOpen() {
         openingOtherScreen = false
-        Toast.makeText(this, R.string.no_app, Toast.LENGTH_LONG).show()
+        toast(R.string.no_app)
     }
 
     companion object {
