@@ -139,13 +139,13 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit) 
     }
 }
 
-/** O botão de marcar só existe com o veículo parado. */
+/** O botão de marcar fica apagado em movimento, mas não some: quem o procura precisa saber por quê. */
 @Composable
 private fun BottomBar(monitor: MonitorState, actions: ScreenActions, onAdd: () -> Unit) = Row(
     Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp),
 ) {
     HoldToStop(actions.stop, Modifier.weight(1f))
-    if (monitor.stoppedAt != null) AddButton(onAdd)
+    AddButton(ready = monitor.stoppedAt != null, onAdd)
 }
 
 @Composable

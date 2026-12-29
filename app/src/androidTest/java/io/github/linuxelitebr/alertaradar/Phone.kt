@@ -105,7 +105,7 @@ class Phone {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
     )
 
-    fun waitForText(id: Int): UiObject2 = find(By.text(context.getString(id)), context.getString(id))
+    fun waitForText(text: String): UiObject2 = find(By.text(text), text)
     fun waitForButton(id: Int): UiObject2 = find(By.desc(context.getString(id)), context.getString(id))
 
     private fun find(selector: androidx.test.uiautomator.BySelector, name: String): UiObject2 {
@@ -122,8 +122,14 @@ class Phone {
         device.waitForIdle()
     }
 
+    /** O emulador às vezes ignora o gesto; repete enquanto o app continuar na frente. */
     fun swipeHome() {
-        device.swipe(device.displayWidth / 2, device.displayHeight - 2, device.displayWidth / 2, device.displayHeight / 3, 12)
+        val x = device.displayWidth / 2
+        repeat(5) {
+            shell("input swipe $x ${device.displayHeight - 3} $x ${device.displayHeight / 2} 120")
+            Thread.sleep(3_000)
+            if (isMini() || device.currentPackageName != context.packageName) return
+        }
     }
 
     fun isMini(): Boolean {

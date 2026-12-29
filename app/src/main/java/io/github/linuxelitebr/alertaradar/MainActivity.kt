@@ -172,15 +172,11 @@ class MainActivity : ComponentActivity() {
             val data by repository.data.collectAsStateWithLifecycle()
             val voice by speaker.voice.collectAsStateWithLifecycle()
             val voices by speaker.voices.collectAsStateWithLifecycle()
-            val miniEnabled = monitor.running && current.miniWindow
 
             val keepScreenOn = monitor.running && current.keepScreenOn
             LaunchedEffect(keepScreenOn) {
                 if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
-            LaunchedEffect(miniEnabled) {
-                if (Build.VERSION.SDK_INT >= 31 && supportsMini()) setPictureInPictureParams(miniParams(miniEnabled))
             }
 
             AlertaRadarTheme {
@@ -248,6 +244,7 @@ class MainActivity : ComponentActivity() {
         installVoice = { open { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) } },
         openUrl = { url -> open { startActivity(Intent(Intent.ACTION_VIEW, getString(url).toUri())) } },
         addPoint = ::addPoint,
+        explainAdd = { moving -> toast(if (moving) R.string.add_moving else R.string.add_imprecise) },
         removePoint = { point -> lifecycleScope.launch { repository.removePersonal(point) } },
         openMap = ::openMap,
         exportPersonal = { open { exporter.launch("meus-pontos.csv") } },
@@ -308,8 +305,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // A partir do Android 12, o próprio sistema abre a janelinha (setAutoEnterEnabled).
-        if ((Build.VERSION.SDK_INT < 31 || PIP == "B") && !openingOtherScreen) enterMini()
+        // Não usa setAutoEnterEnabled: com navegação por gestos, ele depende da tela inicial de cada fabricante.
+        if (!openingOtherScreen) enterMini()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -321,22 +318,11 @@ class MainActivity : ComponentActivity() {
 
     private fun supportsMini() = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
-    private fun miniParams(autoEnter: Boolean): PictureInPictureParams {
-        val builder = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
-        if (Build.VERSION.SDK_INT >= 31) builder.setAutoEnterEnabled(autoEnter && PIP != "B")
-        if (Build.VERSION.SDK_INT >= 31 && PIP == "C") {
-            val r = android.graphics.Rect(); window.decorView.getGlobalVisibleRect(r)
-            val h = r.width() * 9 / 16; val top = r.centerY() - h / 2
-            builder.setSeamlessResizeEnabled(false).setSourceRectHint(android.graphics.Rect(r.left, top, r.right, top + h))
-        }
-        return builder.build()
-    }
-
     /** Devolve false se a janelinha está desligada, não existe no aparelho ou foi bloqueada pelo usuário. */
     private fun enterMini(): Boolean {
         if (!Monitor.state.value.running || !settings.current.value.miniWindow || !supportsMini()) return false
         return try {
-            enterPictureInPictureMode(miniParams(true))
+            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
         } catch (_: IllegalStateException) {
             false
         }
@@ -394,7 +380,6 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val PIP = "A"
         private const val ACTION_START = "io.github.linuxelitebr.alertaradar.START"
 
         /** Abre o app e inicia os alertas. */

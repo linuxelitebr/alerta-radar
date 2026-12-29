@@ -338,8 +338,8 @@ class MonitorService : Service(), LocationListener {
         private const val STOP_SPEECH_MS = 3_500L
         private const val CONFIRM_STOP_MS = 8_000L
         private const val LOW_VOLUME = 0.25
-        private const val STOPPED_KMH = 5.0
-        private const val MARK_ACCURACY_METERS = 20f
+        const val STOPPED_KMH = 5
+        private const val MARK_ACCURACY_METERS = 30f
 
         /** Os avisos usam o volume de mídia; abaixo disso dificilmente se ouvem com o veículo andando. */
         fun isVolumeLow(context: Context): Boolean {

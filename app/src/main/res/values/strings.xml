@@ -102,6 +102,8 @@
     <string name="base_missing">Base do MapaRadar não importada</string>
 
     <string name="add_point">Marcar um ponto aqui</string>
+    <string name="add_moving">Pare o veículo para marcar um ponto</string>
+    <string name="add_imprecise">O GPS ainda não está preciso. Aguarde a céu aberto.</string>
     <string name="add_title">O que tem aqui?</string>
     <string name="add_detail">O ponto fica onde você tocou no +.</string>
     <string name="add_limit">Qual é o limite?</string>
@@ -127,12 +129,14 @@
 
     <string name="quick_title">Início rápido</string>
     <string name="tile_title">Botão nas Configurações rápidas</string>
-    <string name="tile_detail">Fica no menu que desce do topo da tela e inicia os alertas com um toque.</string>
+    <string name="tile_detail">Fica no menu que desce do topo da tela e inicia os alertas com um toque. Para parar, são dois.</string>
     <string name="tile_manual">Abra o menu que desce do topo da tela, toque no lápis e arraste o Alerta Radar para os botões ativos.</string>
     <string name="tile_add">Adicionar o botão</string>
     <string name="tile_added">Botão adicionado</string>
     <string name="tile_exists">O botão já está lá</string>
     <string name="tile_on">Ligado</string>
+    <string name="tile_ask">Parar?</string>
+    <string name="tile_again">Toque de novo</string>
     <string name="tile_off">Iniciar</string>
     <string name="reminder_setting">Lembrete ao conectar o Bluetooth</string>
     <string name="reminder_detail">Escolha o carro ou o intercomunicador do capacete. Quando ele conectar, uma notificação oferece iniciar os alertas.</string>

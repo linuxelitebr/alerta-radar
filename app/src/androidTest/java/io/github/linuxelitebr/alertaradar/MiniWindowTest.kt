@@ -61,23 +61,16 @@ class MiniWindowTest {
         assertFalse(phone.isMini())
     }
 
+    /** Já falhou no gesto quando o botão funcionava. */
     @Test
-    fun medicao() {
+    fun abreComOGestoDeInicio() {
         phone.useGestures(true)
-        val log = ArrayList<String>()
-        repeat(12) { round ->
-            if (round % 2 == 0) phone.startAlerts() else { phone.openFromLauncher(); phone.waitForButton(R.string.stop) }
-            Thread.sleep(2_500)
-            val d = phone.device
-            phone.shell("input swipe ${d.displayWidth / 2} ${d.displayHeight - 3} ${d.displayWidth / 2} ${d.displayHeight / 2} 120")
-            Thread.sleep(3_500)
-            val home = d.hasObject(androidx.test.uiautomator.By.res(java.util.regex.Pattern.compile(".*:id/(hotseat|workspace)")))
-            val overview = d.hasObject(androidx.test.uiautomator.By.res(java.util.regex.Pattern.compile(".*:id/(overview_actions_view|snapshot|task_view.*)")))
-            log += "${if (phone.isMini()) "MINI" else "sem"}/${if (overview) "recentes" else if (home) "inicio" else d.currentPackageName.substringAfterLast('.')}"
-            if (!phone.isMini()) d.pressHome()
-            Thread.sleep(1_500)
+        try {
+            phone.startAlerts()
+            phone.swipeHome()
+            assertMini()
+        } finally {
+            phone.useGestures(false)
         }
-        phone.useGestures(false)
-        org.junit.Assert.fail(log.joinToString(" "))
     }
 }

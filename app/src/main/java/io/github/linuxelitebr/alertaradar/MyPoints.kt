@@ -46,10 +46,11 @@ private val markable = AlertType.entries.filter { it != AlertType.OTHER }.sorted
 private val limits = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110)
 
 @Composable
-fun AddButton(onClick: () -> Unit) {
+fun AddButton(ready: Boolean, onClick: () -> Unit) {
+    val color = if (ready) Palette.Amber else Palette.Outline
     val description = stringResource(R.string.add_point)
     Box(
-        Modifier.size(60.dp).clip(CircleShape).border(2.dp, Palette.Amber, CircleShape).clickable(onClick = onClick)
+        Modifier.size(60.dp).clip(CircleShape).border(2.dp, color, CircleShape).clickable(onClick = onClick)
             .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = description
@@ -59,8 +60,8 @@ fun AddButton(onClick: () -> Unit) {
     ) {
         Canvas(Modifier.size(22.dp)) {
             val width = 3.dp.toPx()
-            drawLine(Palette.Amber, Offset(0f, center.y), Offset(size.width, center.y), width, StrokeCap.Round)
-            drawLine(Palette.Amber, Offset(center.x, 0f), Offset(center.x, size.height), width, StrokeCap.Round)
+            drawLine(color, Offset(0f, center.y), Offset(size.width, center.y), width, StrokeCap.Round)
+            drawLine(color, Offset(center.x, 0f), Offset(center.x, size.height), width, StrokeCap.Round)
         }
     }
 }

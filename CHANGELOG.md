@@ -2,6 +2,21 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.7.1] - 2026-12-29
+
+### Corrigido
+
+- A janelinha não abria em alguns aparelhos ao ir para a tela inicial por gesto.
+- O botão "+" sumia sem explicação. Agora fica sempre no painel, apagado quando não dá para marcar, e o toque diz o motivo.
+
+### Mudado
+
+- O botão das Configurações rápidas também desliga os alertas, com dois toques.
+
+### Interno
+
+- Testes automáticos de tela no Android 11, 16 e 17.
+
 ## [0.7.0] - 2026-12-29
 
 ### Adicionado
