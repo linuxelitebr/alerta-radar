@@ -8,11 +8,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** Multiplicam o ritmo e o tom que o usuário escolheu no Android. */
+enum class SpeechStyle(val rate: Float, val pitch: Float) { NORMAL(1f, 1f), LIVELY(1.12f, 1.08f), ENERGETIC(1.25f, 1.15f) }
+
 data class UserSettings(
-    val alerts: AlertConfig = AlertConfig(),
+    val alerts: AlertConfig = AlertConfig(progressiveBeeps = true),
     /** Mostra o painel em picture-in-picture ao sair do app. */
     val miniWindow: Boolean = true,
+    /** Impede a tela de apagar e bloquear enquanto o painel ou a janelinha estiver visível. */
+    val keepScreenOn: Boolean = true,
     val gpsLossWarning: Boolean = true,
+    val speechStyle: SpeechStyle = SpeechStyle.NORMAL,
+    /** Nome da voz no sintetizador, ou null para a padrão do Android. */
+    val voice: String? = null,
 )
 
 class Settings private constructor(context: Context) {
@@ -30,8 +38,12 @@ class Settings private constructor(context: Context) {
             putBoolean(OVERSPEED, new.alerts.overspeedWarning)
             putBoolean(ARRIVAL_BEEP, new.alerts.arrivalBeep)
             putBoolean(PROGRESSIVE, new.alerts.progressiveBeeps)
+            putInt(PEAK, new.alerts.peakMeters)
             putBoolean(MINI_WINDOW, new.miniWindow)
+            putBoolean(KEEP_SCREEN_ON, new.keepScreenOn)
             putBoolean(GPS_LOSS, new.gpsLossWarning)
+            putString(SPEECH_STYLE, new.speechStyle.name)
+            putString(VOICE, new.voice)
         }
     }
 
@@ -45,9 +57,13 @@ class Settings private constructor(context: Context) {
                 overspeedWarning = prefs.getBoolean(OVERSPEED, default.alerts.overspeedWarning),
                 arrivalBeep = prefs.getBoolean(ARRIVAL_BEEP, default.alerts.arrivalBeep),
                 progressiveBeeps = prefs.getBoolean(PROGRESSIVE, default.alerts.progressiveBeeps),
+                peakMeters = prefs.getInt(PEAK, default.alerts.peakMeters),
             ),
             miniWindow = prefs.getBoolean(MINI_WINDOW, default.miniWindow),
+            keepScreenOn = prefs.getBoolean(KEEP_SCREEN_ON, default.keepScreenOn),
             gpsLossWarning = prefs.getBoolean(GPS_LOSS, default.gpsLossWarning),
+            speechStyle = SpeechStyle.entries.find { it.name == prefs.getString(SPEECH_STYLE, null) } ?: default.speechStyle,
+            voice = prefs.getString(VOICE, null),
         )
     }
 
@@ -57,8 +73,12 @@ class Settings private constructor(context: Context) {
         private const val OVERSPEED = "overspeed"
         private const val ARRIVAL_BEEP = "arrival_beep"
         private const val PROGRESSIVE = "progressive_beeps"
+        private const val PEAK = "peak_meters"
         private const val MINI_WINDOW = "mini_window"
+        private const val KEEP_SCREEN_ON = "keep_screen_on"
         private const val GPS_LOSS = "gps_loss"
+        private const val SPEECH_STYLE = "speech_style"
+        private const val VOICE = "voice"
 
         @Volatile private var instance: Settings? = null
         fun get(context: Context) = instance ?: synchronized(this) {

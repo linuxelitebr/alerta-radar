@@ -2,6 +2,21 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.5.0] - 2026-12-29
+
+### Adicionado
+
+- Distância do pico dos bipes progressivos ajustável: 50, 100, 150 ou 200 m antes do radar. O padrão é 100 m.
+- Opção "Manter a tela acesa", ligada por padrão. Agora vale também para a janelinha.
+- "Jeito de falar" (normal, animado ou enérgico) e troca entre as vozes instaladas no aparelho, com amostra na hora.
+
+### Mudado
+
+- Os bipes progressivos começam antes e chegam ao máximo antes do radar, e não em cima dele.
+- Novos sons: cada etapa toca mais notas, até virar uma sirene de dois tons.
+- A fala "Reduza" termina antes do pico dos bipes.
+- Bipes progressivos ligados por padrão em novas instalações.
+
 ## [0.4.1] - 2026-12-28
 
 ### Mudado

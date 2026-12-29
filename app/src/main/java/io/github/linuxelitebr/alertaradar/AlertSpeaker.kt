@@ -9,14 +9,15 @@ import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings.Secure as SystemSettings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import android.util.Log
+import io.github.linuxelitebr.alertaradar.core.Sound
+import io.github.linuxelitebr.alertaradar.core.Tones
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.min
-import kotlin.math.sin
 
 enum class VoiceStatus { LOADING, READY, MISSING }
 
@@ -40,10 +41,10 @@ class AlertSpeaker private constructor(private val context: Context) {
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
         .setAudioAttributes(attributes)
         .build()
-    private val normalBeep = Beep(listOf(880, 1175))
-    private val arrivalBeep = Beep(listOf(1175))
-    private val urgentBeep = Beep(listOf(1400, 0, 1400, 0, 1400))
-    private val pulseBeeps = PULSES.map { Beep(listOf(it.first), toneMs = 70, volume = 0.6) }
+    private val normalBeep = Beep(Tones.NORMAL)
+    private val arrivalBeep = Beep(Tones.ARRIVAL)
+    private val urgentBeep = Beep(Tones.URGENT)
+    private val pulseBeeps = Tones.PULSES.map { Beep(it.sound) }
 
     private val queue = ArrayDeque<Item>()
     private var current: Item? = null
@@ -55,6 +56,10 @@ class AlertSpeaker private constructor(private val context: Context) {
     private var pulseUpdatedAt = 0L
     private var nextPulse: Runnable? = null
     val voice = MutableStateFlow(VoiceStatus.LOADING)
+
+    /** Vozes em português do Brasil já instaladas, que funcionam sem internet. */
+    val voices = MutableStateFlow(emptyList<String>())
+    private var appliedVoice: String? = null
 
     private var tts: TextToSpeech = connect()
     private var lastConnection = SystemClock.elapsedRealtime()
@@ -77,8 +82,10 @@ class AlertSpeaker private constructor(private val context: Context) {
 
     private fun configureVoice(status: Int) {
         val available = status == TextToSpeech.SUCCESS &&
-            tts.setLanguage(Locale.forLanguageTag("pt-BR")) >= TextToSpeech.LANG_AVAILABLE
+            tts.setLanguage(BRAZILIAN) >= TextToSpeech.LANG_AVAILABLE
         if (available) {
+            appliedVoice = null
+            voices.value = installedVoices().map { it.name }
             tts.setAudioAttributes(attributes)
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String) = Unit
@@ -92,6 +99,42 @@ class AlertSpeaker private constructor(private val context: Context) {
         // Aviso que ficou esperando a voz voltar.
         waitingVoice?.takeIf { it === current }?.let(::speak)
         waitingVoice = null
+    }
+
+    private fun installedVoices(): List<Voice> = try {
+        tts.voices.orEmpty().filter {
+            it.locale.language in PORTUGUESE && it.locale.country in BRAZIL && !it.isNetworkConnectionRequired &&
+                TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() &&
+                // No sintetizador do Google, é só outro nome para a voz padrão.
+                !it.name.endsWith("-language")
+        }.sortedBy { it.name }
+    } catch (e: RuntimeException) {
+        // Alguns sintetizadores falham ao listar as vozes; a padrão continua valendo.
+        Log.w("AlertaRadar", "Vozes indisponíveis", e)
+        emptyList()
+    }
+
+    private fun applyStyle() {
+        val settings = Settings.get(context).current.value
+        tts.setSpeechRate(systemSpeech(SystemSettings.TTS_DEFAULT_RATE) * settings.speechStyle.rate)
+        tts.setPitch(systemSpeech(SystemSettings.TTS_DEFAULT_PITCH) * settings.speechStyle.pitch)
+        if (settings.voice == appliedVoice) return
+        appliedVoice = settings.voice
+        val chosen = settings.voice?.let { name -> installedVoices().find { it.name == name } }
+        // Voz removida do aparelho: volta à padrão.
+        if (chosen == null || tts.setVoice(chosen) != TextToSpeech.SUCCESS) tts.setLanguage(BRAZILIAN)
+    }
+
+    /** Ajuste feito nas configurações de fala do Android, em que 100 é o normal. */
+    private fun systemSpeech(name: String) = SystemSettings.getInt(context.contentResolver, name, 100) / 100f
+
+    /** Interrompe o que estiver tocando, para comparar vozes sem esperar. */
+    fun preview(text: String) {
+        if (closed) return
+        queue.clear()
+        tts.stop()
+        queue.addLast(Item(text, false))
+        next()
     }
 
     /** Com [text] null, toca só um bipe curto. */
@@ -135,7 +178,7 @@ class AlertSpeaker private constructor(private val context: Context) {
         }
         // A fala tem prioridade; os bipes voltam quando ela termina.
         if (current == null) pulseBeeps[stage - 1].play()
-        nextPulse = Runnable(::tickPulse).also { handler.postDelayed(it, PULSES[stage - 1].second) }
+        nextPulse = Runnable(::tickPulse).also { handler.postDelayed(it, Tones.PULSES[stage - 1].intervalMs) }
     }
 
     private fun releaseFocusIfIdle() {
@@ -173,6 +216,7 @@ class AlertSpeaker private constructor(private val context: Context) {
 
     private fun speak(item: Item) {
         val id = utterance.toString()
+        if (item.text != null && voice.value == VoiceStatus.READY) applyStyle()
         val started = item.text != null && voice.value == VoiceStatus.READY &&
             tts.speak(item.text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS
         if (item.text != null && voice.value == VoiceStatus.READY && !started && reconnect()) {
@@ -205,20 +249,12 @@ class AlertSpeaker private constructor(private val context: Context) {
         pulseBeeps.forEach { it.release() }
     }
 
-    /** Sequência de tons gerada em memória; frequência 0 é silêncio. */
-    private inner class Beep(frequencies: List<Int>, toneMs: Int = 110, volume: Double = 0.8) {
-        val durationMs = frequencies.size * toneMs + 60L
+    private inner class Beep(sound: Sound) {
+        val durationMs = sound.durationMs + 60L
         private val track: AudioTrack?
 
         init {
-            val toneSamples = SAMPLE_RATE * toneMs / 1000
-            val fade = SAMPLE_RATE / 200
-            val pcm = ShortArray(toneSamples * frequencies.size) { i ->
-                val n = i % toneSamples
-                val envelope = min(1.0, min(n, toneSamples - n) / fade.toDouble())
-                (sin(2 * PI * frequencies[i / toneSamples] * n / SAMPLE_RATE) * envelope * volume * Short.MAX_VALUE)
-                    .toInt().toShort()
-            }
+            val pcm = sound.render(SAMPLE_RATE)
             track = try {
                 build(pcm)
             } catch (e: RuntimeException) {
@@ -266,11 +302,13 @@ class AlertSpeaker private constructor(private val context: Context) {
             return shared ?: AlertSpeaker(context.applicationContext).also { shared = it }
         }
 
+        private val BRAZILIAN = Locale.forLanguageTag("pt-BR")
+
+        // Há sintetizadores que usam códigos de duas letras e outros, de três.
+        private val PORTUGUESE = setOf("pt", "por")
+        private val BRAZIL = setOf("BR", "BRA")
         private const val SAMPLE_RATE = 44_100
         private const val PULSE_TIMEOUT_MS = 3_000L
-
-        /** Frequência em Hz e intervalo em ms de cada etapa. */
-        private val PULSES = listOf(700 to 1_400L, 900 to 850L, 1150 to 480L, 1450 to 230L)
         private const val MAX_WAIT_MS = 6_000L
         private const val RECONNECT_INTERVAL_MS = 30_000L
         private const val RECONNECT_WAIT_MS = 4_000L

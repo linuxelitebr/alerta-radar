@@ -23,6 +23,8 @@ data class AlertConfig(
     val arrivalBeep: Boolean = true,
     /** Bipes cada vez mais rápidos e agudos até a fiscalização. Substitui o bipe de chegada. */
     val progressiveBeeps: Boolean = false,
+    /** A quantos metros do ponto os bipes progressivos já estão no máximo. */
+    val peakMeters: Int = 100,
 )
 
 /** [announced] indica que o aviso sonoro deste ponto já foi dado. */
@@ -51,7 +53,7 @@ data class EngineResult(
     val ahead: List<Upcoming> = emptyList(),
     /** Ponto já anunciado cujo limite está sendo excedido agora. */
     val overLimit: AlertPoint? = null,
-    /** Etapa dos bipes progressivos, de 1 (longe) a [AlertEngine.PROXIMITY_STAGES] (em cima), ou null sem bipes. */
+    /** Etapa dos bipes progressivos, de 1 (longe) a [AlertEngine.PROXIMITY_STAGES] (no pico), ou null sem bipes. */
     val proximity: Int? = null,
 )
 
@@ -100,16 +102,19 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         return EngineResult(events, ahead, overLimit, proximity(fix, nearby))
     }
 
-    /** Usa o tempo até o ponto, e não a distância, para a urgência ser a mesma em qualquer velocidade. */
+    /** As etapas seguem o tempo que falta até o pico, para o ritmo ser o mesmo em qualquer velocidade. */
     private fun proximity(fix: Fix, nearby: List<Upcoming>): Int? {
         if (!beepsProgressively(fix)) return null
         val target = nearby.firstOrNull {
             val state = tracked[it.point]
             it.point.type.group == AlertGroup.ENFORCEMENT && state != null && !state.silent && !state.passed
         } ?: return null
-        val seconds = target.distance / fix.speedMps
+        val seconds = (target.distance - peakDistance(fix)) / fix.speedMps
         return 1 + STAGE_SECONDS.count { seconds <= it }
     }
+
+    /** Compensa o atraso do GPS: sem isso, o pico soaria dezenas de metros depois do pedido. */
+    private fun peakDistance(fix: Fix) = config.peakMeters + fix.speedMps * GPS_DELAY_SECONDS
 
     /** Em trânsito lento o ponto demora a passar, e os bipes só cansariam. */
     private fun beepsProgressively(fix: Fix) = config.progressiveBeeps && fix.speedMps >= PROGRESSIVE_MIN_MPS
@@ -135,7 +140,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
 
     private fun approaching(fix: Fix, heading: Double, item: Upcoming): AlertEvent? {
         val (point, distance) = item
-        val warnDistance = warnDistance(point.type, fix.speedMps)
+        val warnDistance = warnDistance(point.type, fix)
         if (distance > warnDistance || !isAhead(fix, heading, item)) return null
 
         // Só um ponto que foi anunciado representa os vizinhos; senão uma fila deles ficaria muda.
@@ -163,7 +168,10 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         return AlertEvent.Arriving(item.point, item.distance)
     }
 
-    private fun closeDistance(fix: Fix) = maxOf(80.0, fix.speedMps * CLOSE_SECONDS)
+    /** Com bipes progressivos, a fala termina antes do pico, para não o cobrir. */
+    private fun closeDistance(fix: Fix) =
+        if (beepsProgressively(fix)) peakDistance(fix) + fix.speedMps * SPEECH_SECONDS
+        else maxOf(80.0, fix.speedMps * CLOSE_SECONDS)
 
     /** Libera um novo aviso quando o ponto ficou para trás ou o trajeto se afastou dele. */
     private fun rearm(fix: Fix, heading: Double) {
@@ -189,9 +197,12 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         Geo.bearing(fix.latitude, fix.longitude, point.latitude, point.longitude),
     )
 
-    private fun warnDistance(type: AlertType, speedMps: Double): Double {
-        val base = speedMps * config.leadTimeSeconds
-        return if (type == AlertType.SPEED_BUMP) (base * 0.6).coerceIn(80.0, 500.0) else base.coerceIn(150.0, 1000.0)
+    private fun warnDistance(type: AlertType, fix: Fix): Double {
+        val base = fix.speedMps * config.leadTimeSeconds
+        if (type == AlertType.SPEED_BUMP) return (base * 0.6).coerceIn(80.0, 500.0)
+        // A antecedência conta até o pico dos bipes, senão as primeiras etapas não caberiam.
+        val peak = if (type.group == AlertGroup.ENFORCEMENT && beepsProgressively(fix)) config.peakMeters else 0
+        return base.coerceIn(150.0, 1000.0) + peak
     }
 
     private fun isOverLimit(fix: Fix, point: AlertPoint) =
@@ -203,13 +214,15 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         /** Alcance do que aparece na tela. */
         const val VISIBLE_METERS = 2000.0
         const val PROXIMITY_STAGES = 4
-        private val STAGE_SECONDS = listOf(9.0, 6.0, 3.0)
+        private val STAGE_SECONDS = listOf(7.0, 3.5, 0.0)
         private const val PROGRESSIVE_MIN_MPS = 5.5
         private const val MAX_ACCURACY_METERS = 100.0
         private const val MIN_SPEED_MPS = 2.8
         private const val MERGE_METERS = 80.0
         private const val PASSED_REARM_METERS = 200.0
         private const val CLOSE_SECONDS = 6.0
+        private const val SPEECH_SECONDS = 4.5
+        private const val GPS_DELAY_SECONDS = 1.0
         private const val MAX_ANGLE = 45.0
         private const val LATERAL_BASE_METERS = 30.0
         private const val LATERAL_SLOPE = 0.15
