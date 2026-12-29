@@ -62,53 +62,22 @@ class MiniWindowTest {
     }
 
     @Test
-    fun gestoAtalho1() = withGestures { phone.startAlerts(); phone.swipeHome(); assertGesture() }
-
-    @Test
-    fun gestoIcone1() = withGestures {
-        phone.openFromLauncher()
-        phone.waitForButton(R.string.start_description).click()
-        phone.waitForButton(R.string.stop)
-        phone.swipeHome()
-        assertGesture()
-    }
-
-    @Test
-    fun gestoAtalho2() = withGestures { phone.startAlerts(); phone.swipeHome(); assertGesture() }
-
-    @Test
-    fun gestoIcone2() = withGestures {
-        phone.openFromLauncher()
-        phone.waitForButton(R.string.start_description).click()
-        phone.waitForButton(R.string.stop)
-        phone.swipeHome()
-        assertGesture()
-    }
-
-    @Test
-    fun gestoAtalho3() = withGestures { phone.startAlerts(); phone.swipeHome(); assertGesture() }
-
-    @Test
-    fun gestoIcone3() = withGestures {
-        phone.openFromLauncher()
-        phone.waitForButton(R.string.start_description).click()
-        phone.waitForButton(R.string.stop)
-        phone.swipeHome()
-        assertGesture()
-    }
-
-    private fun assertGesture() {
-        val deadline = System.currentTimeMillis() + 10_000
-        while (!phone.isMini() && System.currentTimeMillis() < deadline) Thread.sleep(200)
-        org.junit.Assert.assertTrue("na frente: ${phone.device.currentPackageName}", phone.isMini())
-    }
-
-    private fun withGestures(block: () -> Unit) {
+    fun medicao() {
         phone.useGestures(true)
-        try {
-            block()
-        } finally {
-            phone.useGestures(false)
+        val log = ArrayList<String>()
+        repeat(12) { round ->
+            if (round % 2 == 0) phone.startAlerts() else { phone.openFromLauncher(); phone.waitForButton(R.string.stop) }
+            Thread.sleep(2_500)
+            val d = phone.device
+            phone.shell("input swipe ${d.displayWidth / 2} ${d.displayHeight - 3} ${d.displayWidth / 2} ${d.displayHeight / 2} 120")
+            Thread.sleep(3_500)
+            val home = d.hasObject(androidx.test.uiautomator.By.res(java.util.regex.Pattern.compile(".*:id/(hotseat|workspace)")))
+            val overview = d.hasObject(androidx.test.uiautomator.By.res(java.util.regex.Pattern.compile(".*:id/(overview_actions_view|snapshot|task_view.*)")))
+            log += "${if (phone.isMini()) "MINI" else "sem"}/${if (overview) "recentes" else if (home) "inicio" else d.currentPackageName.substringAfterLast('.')}"
+            if (!phone.isMini()) d.pressHome()
+            Thread.sleep(1_500)
         }
+        phone.useGestures(false)
+        org.junit.Assert.fail(log.joinToString(" "))
     }
 }
