@@ -11,9 +11,34 @@ longitude,latitude,Descrição - 60 kmh@60
 - **Longitude vem antes da latitude.**
 - O número depois do `@` é o limite em km/h. `0` significa "não informado".
 - Maiúsculas e acentos na descrição não importam.
+- Linhas iniciadas por `#` são comentários.
 - Linhas inválidas são ignoradas e contadas na importação.
 
 Descrições reconhecidas: `Radar Fixo`, `Radar Movel`, `Semaforo com Radar`, `Semaforo com Camera`, `Lombada`, `Pedagio` e `Policia Rodoviaria`. Qualquer outra vira "Ponto de alerta".
+
+## Origens
+
+O app soma três origens. Pontos do mesmo grupo a até 80 m geram um só aviso.
+
+| Origem | Onde fica | Quem muda |
+|---|---|---|
+| Base principal | arquivo importado, em geral do MapaRadar | cada importação a substitui |
+| Comunidade | [`dados/comunidade.csv`](../dados/comunidade.csv), dentro do APK | pull request |
+| Meus pontos | só no aparelho | botão "+" do painel |
+
+## Enviar pontos para a comunidade
+
+1. Com os alertas ligados, pare no local, toque em **+** e escolha o tipo.
+2. Em **Meus pontos**, toque em **Exportar arquivo**.
+3. Copie as linhas para o fim de [`dados/comunidade.csv`](https://github.com/linuxelitebr/alerta-radar/edit/main/dados/comunidade.csv) e abra um pull request.
+
+Regras:
+
+- Só pontos que você viu e marcou no local. **Não copie do MapaRadar, do Waze, do Google Maps nem de outra base.**
+- O arquivo é público e mostra lugares por onde você passa. Tire os pontos perto de casa se isso incomodar.
+- Ao enviar, você coloca os pontos em domínio público ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br)).
+
+Os pontos aceitos entram no app na versão seguinte.
 
 ## Bases de terceiros
 

@@ -96,7 +96,7 @@ private class Reading(val monitor: MonitorState) {
 private fun Dp.asText() = with(LocalDensity.current) { toSp() }
 
 @Composable
-fun DrivingPanel(state: ScreenState, actions: ScreenActions) {
+fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit) {
     val reading = Reading(state.monitor)
     val background by animateColorAsState(reading.background, label = "fundo")
     BoxWithConstraints(
@@ -116,7 +116,7 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions) {
                         Problems(state, actions)
                         NextPoint(reading, Modifier.padding(top = 16.dp), others = 1)
                     }
-                    HoldToStop(actions.stop, Modifier.padding(top = 12.dp))
+                    BottomBar(state.monitor, actions, onAdd)
                 }
             }
         } else {
@@ -133,10 +133,19 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions) {
                     Problems(state, actions)
                     NextPoint(reading, Modifier.padding(top = 28.dp), others = 2)
                 }
-                HoldToStop(actions.stop, Modifier.padding(top = 12.dp))
+                BottomBar(state.monitor, actions, onAdd)
             }
         }
     }
+}
+
+/** O botão de marcar só existe com o veículo parado. */
+@Composable
+private fun BottomBar(monitor: MonitorState, actions: ScreenActions, onAdd: () -> Unit) = Row(
+    Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp),
+) {
+    HoldToStop(actions.stop, Modifier.weight(1f))
+    if (monitor.stoppedAt != null) AddButton(onAdd)
 }
 
 @Composable

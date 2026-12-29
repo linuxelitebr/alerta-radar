@@ -23,12 +23,14 @@ android {
         applicationId = "io.github.linuxelitebr.alertaradar"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.5.1"
+        versionCode = 9
+        versionName = "0.6.0"
     }
 
     // Uma base em dados-locais/ entra no APK, só para uso pessoal. Veja docs/DADOS.md.
     sourceSets["main"].assets.directories.add(rootProject.file("dados-locais").path)
+    // Pontos da comunidade, com licença aberta: entram em todos os APKs.
+    sourceSets["main"].assets.directories.add(rootProject.file("dados").path)
 
     signingConfigs {
         if (keystorePath != null) {

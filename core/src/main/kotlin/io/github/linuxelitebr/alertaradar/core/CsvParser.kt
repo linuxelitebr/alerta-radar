@@ -9,6 +9,7 @@ data class ParseResult(val points: List<AlertPoint>, val skippedLines: Int)
 
 /**
  * Lê o formato `longitude,latitude,Descrição - 60 kmh@60`, sem cabeçalho.
+ * Linhas iniciadas por `#` são comentários.
  * Linhas inválidas são contadas e ignoradas; elas não impedem a leitura das demais.
  */
 object CsvParser {
@@ -23,13 +24,19 @@ object CsvParser {
     )
     private val accents = Regex("\\p{Mn}+")
 
+    /** Mesmo formato que [parse] lê. O rótulo do tipo serve de descrição. */
+    fun format(points: List<AlertPoint>): String = points.joinToString("") {
+        val limit = it.speedLimit ?: 0
+        String.format(Locale.ROOT, "%.6f,%.6f,%s - %d kmh@%d\n", it.longitude, it.latitude, it.type.label, limit, limit)
+    }
+
     fun parse(reader: Reader): ParseResult {
         val points = LinkedHashSet<AlertPoint>()
         val types = HashMap<String, AlertType>()
         var skipped = 0
         BufferedReader(reader).forEachLine { raw ->
             val line = raw.trim().removePrefix("\uFEFF")
-            if (line.isNotEmpty()) {
+            if (line.isNotEmpty() && !line.startsWith('#')) {
                 val point = parseLine(line, types)
                 if (point == null) skipped++ else points += point
             }

@@ -2,6 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.6.0] - 2026-12-29
+
+### Adicionado
+
+- Botão "+" no painel, com o veículo parado, para marcar lombadas, radares e outros pontos que a base não tem.
+- Tela "Meus pontos": ver no mapa, remover, exportar e importar. Atualizar a base do MapaRadar não mexe neles.
+- Base da comunidade, em `dados/comunidade.csv`, incluída em todas as instalações. Começa vazia e recebe pontos por pull request.
+
 ## [0.5.1] - 2026-12-29
 
 ### Mudado

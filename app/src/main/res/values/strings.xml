@@ -99,6 +99,32 @@
     <string name="data_origin">Origem</string>
     <string name="data_bundled">Incluída no app</string>
     <string name="data_imported">Importada em %1$s</string>
+    <string name="base_missing">Base do MapaRadar não importada</string>
+
+    <string name="add_point">Marcar um ponto aqui</string>
+    <string name="add_title">O que tem aqui?</string>
+    <string name="add_detail">O ponto fica onde você tocou no +.</string>
+    <string name="add_limit">Qual é o limite?</string>
+    <string name="add_unknown">Não sei</string>
+    <string name="add_saved">Ponto salvo em Meus pontos</string>
+    <string name="add_exists">Não salvo: já existe um ponto desse tipo aqui</string>
+    <string name="mine_title">Meus pontos</string>
+    <string name="mine_help">Para marcar, inicie os alertas, pare no local e toque no + do painel. Eles continuam aqui quando você atualiza a base.</string>
+    <string name="mine_more">E mais %1$d pontos no arquivo.</string>
+    <string name="mine_privacy">O arquivo exportado mostra lugares por onde você passa. Pense nisso antes de publicar pontos perto de casa.</string>
+    <string name="mine_export">Exportar arquivo</string>
+    <string name="mine_import">Importar para Meus pontos</string>
+    <string name="mine_exported">Arquivo exportado</string>
+    <string name="mine_export_failed">Não foi possível exportar</string>
+    <string name="mine_import_failed">Nada importado. O arquivo está vazio, ilegível ou tem mais de 5.000 pontos. Para a base completa, use Atualizar base.</string>
+    <plurals name="mine_imported">
+        <item quantity="one">%1$d ponto novo adicionado.</item>
+        <item quantity="other">%1$d pontos novos adicionados.</item>
+    </plurals>
+    <string name="remove">Remover</string>
+    <string name="remove_confirm">Remover este ponto (%1$s)?</string>
+    <string name="cancel">Cancelar</string>
+
     <string name="import_file">Importar arquivo</string>
     <string name="import_ok">Base atualizada: %1$s pontos (%2$s linhas ignoradas).</string>
     <string name="import_invalid">O arquivo não tem nenhum ponto válido. A base anterior foi mantida.</string>
