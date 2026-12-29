@@ -179,6 +179,9 @@ class MainActivity : ComponentActivity() {
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
 
+            // Parados pelo botão rápido ou pela notificação: a janelinha não tem mais o que mostrar.
+            LaunchedEffect(mini, monitor.running) { if (mini && !monitor.running) finishAndRemoveTask() }
+
             AlertaRadarTheme {
                 BackHandler(monitor.running) { if (!enterMini()) moveTaskToBack(true) }
                 if (mini) {

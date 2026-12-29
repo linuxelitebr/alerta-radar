@@ -7,11 +7,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Corrigido
 
 - A janelinha não abria em alguns aparelhos ao ir para a tela inicial por gesto.
+- A janelinha continuava na tela depois de parar os alertas pela notificação. Agora ela fecha, e o app sai dos recentes.
 - O botão "+" sumia sem explicação. Agora fica sempre no painel, apagado quando não dá para marcar, e o toque diz o motivo.
 
 ### Mudado
 
-- O botão das Configurações rápidas também desliga os alertas, com dois toques.
+- O botão das Configurações rápidas também desliga os alertas, com dois toques. O toque longo abre o app.
 
 ### Interno
 

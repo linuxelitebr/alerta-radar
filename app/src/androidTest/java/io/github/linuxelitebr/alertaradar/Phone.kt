@@ -99,6 +99,18 @@ class Phone {
         waitForButton(R.string.stop)
     }
 
+    /** Como a notificação e o botão rápido fazem. */
+    fun stopAlerts() {
+        context.startService(MonitorService.intent(context, MonitorService.ACTION_STOP))
+        waitFor("alertas parados") { !Monitor.state.value.running }
+    }
+
+    fun isOpen(): Boolean {
+        var open = false
+        instrumentation.runOnMainSync { open = activity()?.isFinishing == false }
+        return open
+    }
+
     fun openFromLauncher() = context.startActivity(
         Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             .setClass(context, MainActivity::class.java)

@@ -39,6 +39,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Toque longo no botão das Configurações rápidas. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
             <!-- O MapaRadar baixa um CSV com extensão .xls, por isso o tipo do Excel. -->
             <intent-filter android:label="@string/open_with">
                 <action android:name="android.intent.action.VIEW" />

@@ -75,4 +75,14 @@ class MiniWindowTest {
             phone.useGestures(false)
         }
     }
+
+    @Test
+    fun fechaQuandoOsAlertasParam() {
+        phone.startAlerts()
+        phone.device.pressHome()
+        assertMini()
+        Thread.sleep(2_000)
+        phone.stopAlerts()
+        phone.waitFor("app encerrado") { !phone.isOpen() }
+    }
 }
