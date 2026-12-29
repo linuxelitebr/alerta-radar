@@ -110,7 +110,7 @@ class Phone {
 
     private fun find(selector: androidx.test.uiautomator.BySelector, name: String): UiObject2 {
         val found = device.wait(Until.findObject(selector), TIMEOUT_MS)
-        assertNotNull("Não apareceu na tela: $name", found)
+        assertNotNull("Não apareceu na tela: $name (na frente: ${device.currentPackageName}, janelinha: ${isMini()})", found)
         return found
     }
 

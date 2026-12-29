@@ -297,6 +297,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         openingOtherScreen = false
+        // O aviso de saída da janelinha pode se perder; sem isto, ela ocuparia a tela inteira.
+        mini = isInPictureInPictureMode
         if (MonitorService.hasPreciseLocation(this)) locationDenied = false
         batteryRestricted = !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         volumeLow = MonitorService.isVolumeLow(this)

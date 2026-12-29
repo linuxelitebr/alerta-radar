@@ -51,7 +51,7 @@ jobs:
                   bad = t.find('failure')
                   if bad is None: bad = t.find('error')
                   print('FALHOU' if bad is not None else 'ok', t.get('classname').split('.')[-1], t.get('name'))
-                  if bad is not None: print('   ', '\n    '.join((bad.text or '').splitlines()[:6]))
+                  if bad is not None: print('   ', '\n    '.join((bad.text or '').splitlines()[:12]))
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
