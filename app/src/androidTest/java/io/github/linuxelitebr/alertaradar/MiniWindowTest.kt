@@ -45,6 +45,8 @@ class MiniWindowTest {
         phone.startAlerts()
         phone.device.pressHome()
         assertMini()
+        // Reabrir no meio da animação de entrada é descartado pelo Android.
+        Thread.sleep(2_000)
         phone.openFromLauncher()
         phone.waitFor("painel inteiro") { !phone.isMini() }
         phone.waitForButton(R.string.stop)
