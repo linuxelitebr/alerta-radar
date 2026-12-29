@@ -6,7 +6,7 @@
 
 O fluxo compila a partir de uma cópia limpa do repositório, então gera só o APK sem base, `alerta-radar-X.Y.Z-publico.apk`.
 
-Não anexe um APK compilado com `dados-locais/alertas.csv`: ele contém a base do MapaRadar, que não pode ser redistribuída.
+Não anexe um APK compilado com um arquivo em `dados-locais/`: ele contém a base do MapaRadar, que não pode ser redistribuída.
 
 ## Segredos do GitHub
 

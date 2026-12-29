@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private var batteryRestricted by mutableStateOf(false)
     private var volumeLow by mutableStateOf(false)
     private var importing by mutableStateOf(false)
+    private var importMessage by mutableStateOf<String?>(null)
     private var mini by mutableStateOf(false)
 
     /** Sair para as configurações ou para o navegador não deve abrir a janelinha. */
@@ -104,6 +105,7 @@ class MainActivity : ComponentActivity() {
                         ),
                         actions = actions,
                     )
+                    importMessage?.let { MessageDialog(it) { importMessage = null } }
                 }
             }
         }
@@ -212,14 +214,18 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val format = NumberFormat.getIntegerInstance()
             val message = when (val result = repository.import(uri)) {
-                is ImportResult.Success ->
-                    getString(R.string.import_ok, format.format(result.points), format.format(result.skipped))
+                is ImportResult.Success -> buildString {
+                    append(getString(R.string.import_ok, format.format(result.points), format.format(result.skipped)))
+                    if (result.missing.isNotEmpty()) {
+                        append("\n\n").append(getString(R.string.import_missing, result.missing.joinToString { it.label }))
+                    }
+                }
                 ImportResult.NoValidPoints -> getString(R.string.import_invalid)
                 ImportResult.TooLarge -> getString(R.string.import_too_large)
                 ImportResult.Unreadable -> getString(R.string.import_error)
             }
             importing = false
-            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+            importMessage = message
         }
     }
 
