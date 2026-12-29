@@ -23,6 +23,7 @@ android {
         applicationId = "io.github.linuxelitebr.alertaradar"
         minSdk = 26
         targetSdk = 36
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 10
         versionName = "0.7.0"
     }
@@ -78,4 +79,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.uiautomator)
 }
