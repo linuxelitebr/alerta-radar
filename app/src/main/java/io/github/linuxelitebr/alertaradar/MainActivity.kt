@@ -73,11 +73,12 @@ class MainActivity : ComponentActivity() {
             val current by settings.current.collectAsStateWithLifecycle()
             val data by repository.data.collectAsStateWithLifecycle()
             val voice by speaker.voice.collectAsStateWithLifecycle()
+            val voices by speaker.voices.collectAsStateWithLifecycle()
             val miniEnabled = monitor.running && current.miniWindow
 
-            LaunchedEffect(monitor.running, mini) {
-                // Na janelinha, quem manda na tela é o outro app.
-                if (monitor.running && !mini) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val keepScreenOn = monitor.running && current.keepScreenOn
+            LaunchedEffect(keepScreenOn) {
+                if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
             LaunchedEffect(miniEnabled) {
@@ -102,6 +103,7 @@ class MainActivity : ComponentActivity() {
                             batteryRestricted = batteryRestricted,
                             voiceMissing = voice == VoiceStatus.MISSING,
                             volumeLow = volumeLow,
+                            voices = voices,
                         ),
                         actions = actions,
                     )
@@ -121,6 +123,7 @@ class MainActivity : ComponentActivity() {
             speaker.announce(getString(R.string.test_phrase))
             if (settings.current.value.alerts.progressiveBeeps) demonstrateBeeps()
         },
+        previewVoice = { speaker.preview(getString(R.string.test_phrase)) },
         raiseVolume = {
             MonitorService.raiseVolume(this)
             volumeLow = MonitorService.isVolumeLow(this)

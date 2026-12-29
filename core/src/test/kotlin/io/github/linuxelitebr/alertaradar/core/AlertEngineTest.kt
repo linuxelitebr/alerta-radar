@@ -78,6 +78,24 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `pico dos bipes chega na distancia escolhida`() {
+        for (peak in listOf(50, 100, 200)) for (kmh in listOf(40.0, 60.0, 110.0)) {
+            val step = kmh / 3.6
+            val index = stages(kmh, AlertConfig(progressiveBeeps = true, peakMeters = peak)).indexOf(AlertEngine.PROXIMITY_STAGES)
+            val distance = 600.0 - index * step
+            assertTrue("$peak m a $kmh km/h: $distance", distance >= peak && distance <= peak + 1.1 * step)
+        }
+    }
+
+    @Test
+    fun `com bipes progressivos a fala para reduzir vem antes do pico`() {
+        val events = engine(point(), config = AlertConfig(progressiveBeeps = true)).drive(lat, lon, 0.0, 90.0)
+        assertTrue(events[1] is AlertEvent.SlowDown)
+        assertTrue("${events[1].distance}", events[1].distance > 100 + 25 * 4)
+        assertTrue(events[0].distance - events[1].distance > 25 * 5)
+    }
+
+    @Test
     fun `bipes progressivos substituem o bipe de chegada`() {
         val events = engine(point(), config = AlertConfig(progressiveBeeps = true)).drive(lat, lon, 0.0, 55.0)
         assertEquals(1, events.size)

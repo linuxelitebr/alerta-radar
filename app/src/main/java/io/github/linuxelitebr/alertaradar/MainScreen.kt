@@ -87,6 +87,7 @@ data class ScreenState(
     val locationDenied: Boolean = false,
     val batteryRestricted: Boolean = false,
     val voiceMissing: Boolean = false,
+    val voices: List<String> = emptyList(),
     val volumeLow: Boolean = false,
 )
 
@@ -96,6 +97,7 @@ class ScreenActions(
     val update: ((UserSettings) -> UserSettings) -> Unit = {},
     val importFile: () -> Unit = {},
     val test: () -> Unit = {},
+    val previewVoice: () -> Unit = {},
     val raiseVolume: () -> Unit = {},
     val openAppSettings: () -> Unit = {},
     val openBatterySettings: () -> Unit = {},
@@ -345,35 +347,27 @@ private fun ScreenActions.updateAlerts(change: (AlertConfig) -> AlertConfig) =
 
 private val leadTimes = listOf(10 to R.string.lead_short, 15 to R.string.lead_normal, 25 to R.string.lead_long)
 
+private val speechStyles = listOf(
+    SpeechStyle.NORMAL to R.string.style_normal,
+    SpeechStyle.LIVELY to R.string.style_lively,
+    SpeechStyle.ENERGETIC to R.string.style_energetic,
+)
+
+/** Metros antes do radar em que os bipes chegam ao máximo. */
+private val peaks = listOf(50, 100, 150, 200)
+
 @Composable
 private fun How(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {
     val settings = state.settings
     val alerts = settings.alerts
+    val peak = if (alerts.progressiveBeeps) alerts.peakMeters else 0
     Title(stringResource(R.string.how_title), back)
     Text(stringResource(R.string.lead_time), Modifier.padding(top = 16.dp))
-    Row(
-        Modifier.padding(vertical = 10.dp).fillMaxWidth().background(Palette.Raised, RoundedCornerShape(16.dp))
-            .padding(4.dp).selectableGroup(),
-    ) {
-        leadTimes.forEach { (seconds, label) ->
-            val selected = alerts.leadTimeSeconds == seconds
-            Box(
-                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                    .background(if (selected) Palette.Amber else Color.Transparent)
-                    .selectable(selected, role = Role.RadioButton) {
-                        actions.updateAlerts { it.copy(leadTimeSeconds = seconds) }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(label), color = if (selected) Palette.OnAmber else Palette.Ink,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
+    Choice(leadTimes.map { (seconds, label) -> seconds to stringResource(label) }, alerts.leadTimeSeconds) { seconds ->
+        actions.updateAlerts { it.copy(leadTimeSeconds = seconds) }
     }
     Text(
-        stringResource(R.string.lead_example, (alerts.leadTimeSeconds * 80 / 3.6 / 10).roundToInt() * 10),
+        stringResource(R.string.lead_example, (alerts.leadTimeSeconds * 80 / 3.6 / 10).roundToInt() * 10 + peak),
         Modifier.padding(bottom = 20.dp), color = Palette.Muted, style = MaterialTheme.typography.bodySmall,
     )
     SwitchRow(stringResource(R.string.overspeed), alerts.overspeedWarning, stringResource(R.string.overspeed_detail)) { on ->
@@ -387,16 +381,72 @@ private fun How(state: ScreenState, actions: ScreenActions, back: () -> Unit) = 
     ) { on ->
         actions.updateAlerts { it.copy(progressiveBeeps = on) }
     }
+    if (alerts.progressiveBeeps) {
+        Text(
+            stringResource(R.string.peak), Modifier.padding(top = 4.dp),
+            color = Palette.Muted, style = MaterialTheme.typography.bodySmall,
+        )
+        Choice(peaks.map { it to stringResource(R.string.meters, it) }, alerts.peakMeters) { meters ->
+            actions.updateAlerts { it.copy(peakMeters = meters) }
+        }
+        Spacer(Modifier.height(10.dp))
+    }
+    SwitchRow(stringResource(R.string.keep_screen), settings.keepScreenOn, stringResource(R.string.keep_screen_detail)) { on ->
+        actions.update { it.copy(keepScreenOn = on) }
+    }
     SwitchRow(stringResource(R.string.mini_window), settings.miniWindow, stringResource(R.string.mini_window_detail)) { on ->
         actions.update { it.copy(miniWindow = on) }
     }
     SwitchRow(stringResource(R.string.gps_loss), settings.gpsLossWarning, stringResource(R.string.gps_loss_detail)) { on ->
         actions.update { it.copy(gpsLossWarning = on) }
     }
+    if (!state.voiceMissing) VoiceOptions(state, actions)
     Problems(state, actions)
     Spacer(Modifier.height(24.dp))
     Spacer(Modifier.weight(1f))
     SecondaryButton(stringResource(R.string.test_sound), onClick = actions.test)
+}
+
+/** Cada mudança toca uma amostra. */
+@Composable
+private fun VoiceOptions(state: ScreenState, actions: ScreenActions) {
+    val settings = state.settings
+    HorizontalDivider()
+    Text(stringResource(R.string.speech_style), Modifier.padding(top = 16.dp))
+    Choice(speechStyles.map { (style, label) -> style.ordinal to stringResource(label) }, settings.speechStyle.ordinal) { index ->
+        actions.update { it.copy(speechStyle = SpeechStyle.entries[index]) }
+        actions.previewVoice()
+    }
+    Spacer(Modifier.height(10.dp))
+    if (state.voices.size < 2) return
+    val position = state.voices.indexOf(settings.voice)
+    LinkRow(
+        stringResource(R.string.change_voice),
+        if (position < 0) stringResource(R.string.voice_default)
+        else stringResource(R.string.types_count, position + 1, state.voices.size),
+    ) {
+        actions.update { it.copy(voice = state.voices.getOrNull(position + 1)) }
+        actions.previewVoice()
+    }
+}
+
+/** Escolha única entre opções lado a lado. */
+@Composable
+private fun Choice(options: List<Pair<Int, String>>, value: Int, onSelect: (Int) -> Unit) = Row(
+    Modifier.padding(vertical = 10.dp).fillMaxWidth().background(Palette.Raised, RoundedCornerShape(16.dp))
+        .padding(4.dp).selectableGroup(),
+) {
+    for ((option, label) in options) {
+        val selected = option == value
+        Box(
+            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                .background(if (selected) Palette.Amber else Color.Transparent)
+                .selectable(selected, role = Role.RadioButton) { onSelect(option) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(label, color = if (selected) Palette.OnAmber else Palette.Ink, fontWeight = FontWeight.SemiBold)
+        }
+    }
 }
 
 @Composable
