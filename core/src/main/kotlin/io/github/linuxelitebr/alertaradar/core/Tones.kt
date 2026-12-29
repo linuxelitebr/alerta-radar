@@ -39,8 +39,11 @@ object Tones {
 
     class Pulse(val sound: Sound, val intervalMs: Long)
 
-    /** Uma por etapa de [AlertEngine.PROXIMITY_STAGES]: da nota isolada à sirene de dois tons. */
-    val PULSES = listOf(
+    /** Dentro do limite: o ritmo diz que o radar está perto, sem alarmar. */
+    val CALM = listOf(1_400L, 1_100L, 850L, 650L).map { Pulse(Sound(listOf(listOf(784, 988)), 90, 0.45), it) }
+
+    /** Acima do limite, uma por etapa de [AlertEngine.PROXIMITY_STAGES]: da nota isolada à sirene de dois tons. */
+    val ALARM = listOf(
         Pulse(Sound(listOf(listOf(784, 988)), 100, 0.6), 1_300),
         Pulse(Sound(listOf(listOf(880, 1109), listOf(1047, 1319)), 90, 0.7, rich = true), 800),
         Pulse(Sound(listOf(listOf(988, 1245), listOf(1245, 1568), listOf(1568, 1976)), 75, 0.85, rich = true), 480),

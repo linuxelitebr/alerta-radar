@@ -58,7 +58,7 @@ class AlertEngineTest {
         val engine = engine(point(type = type), config = config)
         return generateSequence(-600.0) { it + kmh / 3.6 }.takeWhile { it < 100 }.map {
             val (y, x) = move(lat, lon, 0.0, it)
-            engine.update(Fix(y, x, kmh / 3.6, 0.0)).proximity
+            engine.update(Fix(y, x, kmh / 3.6, 0.0)).proximity?.stage
         }.toList()
     }
 
@@ -93,6 +93,23 @@ class AlertEngineTest {
         assertTrue(events[1] is AlertEvent.SlowDown)
         assertTrue("${events[1].distance}", events[1].distance > 100 + 25 * 4)
         assertTrue(events[0].distance - events[1].distance > 25 * 5)
+    }
+
+    @Test
+    fun `sirene so acima do limite e para ao reduzir`() {
+        val config = AlertConfig(progressiveBeeps = true)
+        fun alarms(vararg kmh: Double, type: AlertType = AlertType.FIXED_CAMERA, limit: Int? = 60): List<Boolean?> {
+            val engine = engine(point(type = type, limit = limit), config = config)
+            return kmh.mapIndexed { i, speed ->
+                val (y, x) = move(lat, lon, 0.0, -200.0 + i * 15)
+                engine.update(Fix(y, x, speed / 3.6, 0.0)).proximity?.alarm
+            }
+        }
+        assertEquals(listOf(false, false), alarms(55.0, 61.0))
+        // Oscilar em torno do limite não troca o som; chegar ao limite, sim.
+        assertEquals(listOf(true, true, true, false, false, true), alarms(80.0, 63.0, 61.0, 60.4, 61.0, 63.0))
+        assertEquals(listOf<Boolean?>(true), alarms(50.0, limit = null))
+        assertEquals(listOf<Boolean?>(false), alarms(80.0, type = AlertType.TRAFFIC_LIGHT_CAMERA))
     }
 
     @Test

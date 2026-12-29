@@ -7,7 +7,7 @@ App Android que avisa por bipe e voz quando você se aproxima de radares, lombad
 - Mostra o próximo ponto, a distância e o limite, a partir de 2 km.
 - Funciona sem internet, com a tela apagada ou com outro app aberto.
 - A distância do aviso acompanha a sua velocidade.
-- Os bipes aceleram conforme o radar se aproxima e chegam ao máximo 100 m antes, distância ajustável. Acima do limite, fala para reduzir.
+- Os bipes aceleram conforme o radar se aproxima e chegam ao máximo 100 m antes, distância ajustável. Acima do limite, viram sirene e o app fala para reduzir.
 - Painel escuro, em pé ou deitado, e janelinha sobre outros apps.
 - Cada tipo de alerta pode ser ligado ou desligado.
 - Não coleta dados: o app nem pede permissão de internet. Veja [Privacidade](docs/PRIVACIDADE.md).

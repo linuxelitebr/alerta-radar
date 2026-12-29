@@ -20,6 +20,7 @@ GPS → MonitorService ─────────┘        └→ Monitor.stat
 | Pontos vizinhos | mesmo grupo a até 80 m gera um só aviso, salvo se o limite for menor |
 | Segundo aviso | a 6 s do ponto (mínimo de 80 m): "Reduza" se mais de 2 km/h acima do limite; senão, um bipe, só em radares e semáforos |
 | Bipes progressivos | ligados por padrão, a mais de 20 km/h; mudam a 7 e 3,5 s do pico, que fica 50 a 200 m antes do ponto (padrão de 100 m, mais 1 s para compensar o atraso do GPS) |
+| Sirene | só em ponto que mede velocidade: liga a mais de 2 km/h acima do limite e desliga ao chegar nele; sem limite na base, fica ligada |
 | Com bipes progressivos | o aviso de radar soma a distância do pico, e o "Reduza" sai 4,5 s antes dele |
 | Repetição | liberada 200 m depois de passar, ou ao se afastar do ponto |
 | Sem avisos | abaixo de 10 km/h ou com precisão do GPS pior que 100 m |
