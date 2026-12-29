@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import java.util.Locale
@@ -107,7 +108,7 @@ fun AddPoint(onSave: (AlertType, Int?) -> Unit, onCancel: () -> Unit) {
             }
             else -> {
                 Title(stringResource(R.string.add_confirm), back)
-                Text(describe(chosen, limit), Modifier.padding(top = 24.dp), style = MaterialTheme.typography.headlineSmall)
+                Text(describe(chosen, limit), Modifier.padding(top = 24.dp), fontSize = 26.sp, lineHeight = 32.sp)
                 Text(stringResource(R.string.add_detail), Modifier.padding(top = 8.dp, bottom = 32.dp), color = Palette.Muted)
                 PrimaryButton(stringResource(R.string.save)) { onSave(chosen, limit) }
                 Spacer(Modifier.height(12.dp))

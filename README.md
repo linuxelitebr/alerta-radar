@@ -27,7 +27,7 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar an
 
 **Seus pontos**
 
-- Faltou uma lombada na base? Pare no local, toque no "+" e escolha o tipo. Já vale na próxima passagem.
+- Faltou uma lombada na base? Pare no local, toque no "+", escolha o tipo e confirme. Já vale na próxima passagem.
 - Dá para ver cada um no mapa, remover, exportar e importar. Atualizar a base não apaga os seus pontos.
 - Quem quiser pode [enviar os seus para a comunidade](docs/DADOS.md#enviar-pontos-para-a-comunidade).
 
@@ -35,7 +35,7 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar an
 
 - O app nem pede permissão de internet, então não tem como enviar a sua localização. Veja [Privacidade](docs/PRIVACIDADE.md).
 
-<img src="docs/telas.png" alt="Painel parado com o botão de marcar ponto, ajustes de como avisar e a lista Meus pontos" width="720">
+<img src="docs/telas.png" alt="Painel parado com o botão de marcar ponto, ajustes de como avisar e a lista dos seus pontos" width="720">
 
 Requer Android 8.0 ou mais recente, com GPS. Para os avisos falados, o aparelho precisa de uma voz em português; sem ela, o app só bipa.
 

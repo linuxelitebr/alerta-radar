@@ -69,7 +69,10 @@ class Phone {
             activity()?.finishAndRemoveTask()
         }
         waitFor("serviço encerrado") { !Monitor.state.value.running }
+        waitFor("app fechado") { !isOpen() }
         device.pressHome()
+        // O serviço ainda fala "Alertas encerrados" antes de sair.
+        Thread.sleep(4_000)
     }
 
     /** Longe do único ponto da base, para nenhum aviso atrapalhar. */
@@ -122,7 +125,7 @@ class Phone {
 
     private fun find(selector: androidx.test.uiautomator.BySelector, name: String): UiObject2 {
         val found = device.wait(Until.findObject(selector), TIMEOUT_MS)
-        assertNotNull("Não apareceu na tela: $name (na frente: ${device.currentPackageName}, janelinha: ${isMini()})", found)
+        assertNotNull("Não apareceu na tela: $name (janelinha: ${isMini()}, ligado: ${Monitor.state.value.running}, tela: ${screenTexts()})", found)
         return found
     }
 
@@ -144,6 +147,12 @@ class Phone {
         }
     }
 
+    private fun screenTexts(): String {
+        val xml = java.io.ByteArrayOutputStream().also(device::dumpWindowHierarchy).toString()
+        return Regex("package=\"([^\"]*)\"").find(xml)?.groupValues?.get(1) + " " +
+            Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.take(25).toList()
+    }
+
     fun isMini(): Boolean {
         var mini = false
         instrumentation.runOnMainSync { mini = activity()?.isInPictureInPictureMode == true }
@@ -157,7 +166,7 @@ class Phone {
     fun waitFor(what: String, condition: () -> Boolean) {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
         while (!condition() && SystemClock.uptimeMillis() < deadline) Thread.sleep(200)
-        assertTrue("Não aconteceu: $what", condition())
+        assertTrue("Não aconteceu: $what (${Monitor.state.value}, tela: ${screenTexts()})", condition())
     }
 
     fun shell(command: String): String = device.executeShellCommand(command)

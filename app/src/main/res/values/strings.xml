@@ -112,12 +112,12 @@
     <string name="save">Salvar</string>
     <string name="add_saved">Ponto salvo: %1$s.</string>
     <string name="add_exists">Não salvo. Já existe um ponto igual aqui: %1$s.</string>
-    <string name="mine_title">Meus pontos</string>
+    <string name="mine_title">Meus pontos de alerta</string>
     <string name="mine_help">Para marcar, inicie os alertas, pare no local e toque no + do painel. Eles continuam aqui quando você atualiza a base.</string>
     <string name="mine_more">E mais %1$d pontos no arquivo.</string>
     <string name="mine_privacy">O arquivo exportado mostra lugares por onde você passa. Pense nisso antes de publicar pontos perto de casa.</string>
-    <string name="mine_export">Exportar arquivo</string>
-    <string name="mine_import">Importar para Meus pontos</string>
+    <string name="mine_export">Exportar pontos</string>
+    <string name="mine_import">Importar pontos</string>
     <string name="mine_exported">Arquivo exportado</string>
     <string name="mine_export_failed">Não foi possível exportar</string>
     <string name="mine_import_failed">Nada importado. O arquivo está vazio, ilegível ou tem mais de 5.000 pontos. Para a base completa, use Atualizar base.</string>

@@ -13,6 +13,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Mudado
 
+- "Meus pontos" passou a se chamar "Meus pontos de alerta".
 - Marcar um ponto pede confirmação, com o resumo, e o resultado também é falado.
 - O botão das Configurações rápidas também desliga os alertas, com dois toques. O toque longo abre o app.
 

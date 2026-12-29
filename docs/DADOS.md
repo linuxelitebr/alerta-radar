@@ -24,12 +24,12 @@ O app soma três origens. Pontos do mesmo grupo a até 80 m geram um só aviso.
 |---|---|---|
 | Base principal | arquivo importado, em geral do MapaRadar | cada importação a substitui |
 | Comunidade | [`dados/comunidade.csv`](../dados/comunidade.csv), dentro do APK | pull request |
-| Meus pontos | só no aparelho | botão "+" do painel |
+| Meus pontos de alerta | só no aparelho | botão "+" do painel |
 
 ## Enviar pontos para a comunidade
 
-1. Com os alertas ligados, pare no local, toque em **+** e escolha o tipo.
-2. Em **Meus pontos**, toque em **Exportar arquivo**.
+1. Com os alertas ligados, pare no local, toque em **+**, escolha o tipo e confirme.
+2. Em **Meus pontos de alerta**, toque em **Exportar pontos**.
 3. Copie as linhas para o fim de [`dados/comunidade.csv`](https://github.com/linuxelitebr/alerta-radar/edit/main/dados/comunidade.csv) e abra um pull request.
 
 Regras:
