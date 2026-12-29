@@ -1,8 +1,8 @@
 # Alerta Radar
 
-App Android que avisa por bipe e voz quando você se aproxima de radares, lombadas, pedágios, semáforos com câmera e postos da polícia rodoviária. Sem internet, sem conta e sem anúncio.
+App Android que avisa por bipe e voz quando você se aproxima de radares, lombadas, pedágios, semáforos com câmera ou radar e postos da polícia rodoviária. O app não usa internet, não pede conta e não tem anúncio.
 
-Não é navegador: não tem mapa nem rota. Faz uma coisa só, que é avisar do radar antes de a multa avisar.
+Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar antes que a multa avise.
 
 <img src="docs/tela-alerta.png" alt="Painel com o radar a 720 metros e, ao lado, em vermelho, com o radar a 130 metros e o aviso Reduza 30 km/h" width="480">
 
@@ -11,10 +11,10 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só, que é avisar do r
 **Na estrada**
 
 - Mostra o que vem nos próximos 2 km: o tipo do ponto, a distância e o limite de velocidade, quando a base informa.
-- Avisa mais cedo quanto mais rápido você estiver.
-- Os bipes aceleram perto do radar e chegam ao máximo 100 m antes, distância ajustável. Dentro do limite são discretos; acima, viram sirene e a voz manda reduzir.
+- Quanto mais rápido você estiver, mais cedo ele avisa.
+- Os bipes aceleram perto do radar e chegam ao máximo cerca de 100 m antes, distância ajustável. Dentro do limite, são discretos. Acima dele, viram sirene e a voz manda reduzir.
 - Funciona com a tela apagada ou atrás de outro app, com uma janelinha opcional.
-- Painel escuro, em pé ou deitado, que mantém a tela acesa se você quiser.
+- Tem painel escuro, em pé ou deitado, com opção de manter a tela acesa.
 - Avisa quando o GPS perde o sinal, em vez de ficar calado como se estivesse tudo bem.
 - Parar exige um toque longo no painel ou a confirmação na notificação. Esbarrão não desliga alerta.
 
@@ -27,7 +27,7 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só, que é avisar do r
 **Seus pontos**
 
 - Faltou uma lombada na base? Pare no local, toque no "+" e escolha o tipo. Já vale na próxima passagem.
-- Dá para ver no mapa, remover, exportar e importar. Atualizar a base não apaga os seus pontos.
+- Dá para ver cada um no mapa, remover, exportar e importar. Atualizar a base não apaga os seus pontos.
 - Quem quiser pode [enviar os seus para a comunidade](docs/DADOS.md#enviar-pontos-para-a-comunidade).
 
 **Privacidade**
@@ -36,31 +36,33 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só, que é avisar do r
 
 <img src="docs/telas.png" alt="Painel parado com o botão de marcar ponto, ajustes de como avisar e a lista Meus pontos" width="720">
 
-Requer Android 8.0 ou mais recente, com GPS.
+Requer Android 8.0 ou mais recente, com GPS. Para os avisos falados, o aparelho precisa de uma voz em português; sem ela, o app só bipa.
 
 ## Uso
 
 1. Baixe e instale o APK em [Releases](https://github.com/linuxelitebr/alerta-radar/releases).
-2. O app não traz a base de radares, porque a licença dela não permite. No [MapaRadar](https://www.maparadar.com), entre com a sua conta, escolha **CSV** em Formato do GPS, marque **todos** em Tipo de Alerta e exporte.
-3. Abra o arquivo baixado com o Alerta Radar, ou use **Importar arquivo** no app. Outras fontes também servem, no [formato descrito aqui](docs/DADOS.md).
+2. O app não traz a base de radares, porque a licença dela não permite. No [MapaRadar](https://www.maparadar.com), entre com a sua conta gratuita, escolha **CSV** em Formato do GPS, marque **todos** em Tipo de Alerta e exporte. O plano gratuito permite um download nacional por mês, com dados do mês anterior.
+3. Abra o arquivo baixado com o Alerta Radar, ou use **Importar arquivo** no app. Dados de outra fonte também servem, no [formato descrito aqui](docs/DADOS.md).
 4. Toque em **Iniciar** e permita a localização **precisa**, "durante o uso do app".
 5. Em **Como avisar**, use **Testar som e voz** antes de dirigir. Os avisos usam o volume de mídia.
 6. Para encerrar, segure o botão **Segure para parar**.
 
-Depois de um mês, o app lembra de atualizar a base. É repetir os passos 2 e 3.
+Depois de um mês, a tela inicial avisa que a base está velha. É só repetir os passos 2 e 3.
 
 ### Instalação fora da Play Store
 
 O app ainda está em testes e é distribuído só aqui. A Play Store está nos planos, sem data.
 
-No Brasil, o Android passou a restringir, em setembro de 2026, apps de desenvolvedores não verificados. Se a instalação for bloqueada, use o [fluxo avançado do Android](https://developer.android.com/developer-verification) ou instale pelo computador com `adb install`.
+Na primeira vez, o Android pede para liberar a instalação de apps pelo navegador ou gerenciador de arquivos.
+
+Desde 30 de setembro de 2026, o Android exige no Brasil a [verificação do desenvolvedor](https://developer.android.com/developer-verification), mas só para apps instalados por lojas participantes, como a Play Store. APK baixado direto, como este, ainda não entra na regra. O Google prevê ampliá-la em 2027. Se um dia a instalação for bloqueada, use o fluxo avançado do Android ou `adb install`, pelo computador.
 
 ## Limitações
 
 - A base não informa o sentido da via. O app filtra pelo seu rumo, mas pode avisar sobre um radar da pista contrária ou de uma rua paralela próxima.
 - Os avisos são tão bons quanto a base: radar novo só aparece quando você importa um arquivo atualizado ou marca o ponto.
-- O app não inicia sozinho. O Android exigiria a localização o tempo todo, então ele lembra e você toca.
-- Alguns fabricantes encerram apps em segundo plano. Em **Configurações > Apps > Alerta Radar > Bateria**, escolha **Sem restrições**.
+- O app não inicia sozinho. Para isso, o Android exigiria a permissão de localização o tempo todo. O máximo que ele faz é lembrar, se você ativar o lembrete do Bluetooth.
+- Alguns fabricantes encerram apps em segundo plano. Em **Configurações > Apps > Alerta Radar > Bateria**, escolha **Sem restrições**. O caminho pode variar conforme o aparelho.
 
 O app é um apoio. A sinalização da via sempre prevalece.
 
@@ -80,7 +82,7 @@ Para um APK de uso pessoal com a base embutida, veja [Base de pontos](docs/DESEN
 | Pasta | Conteúdo |
 |---|---|
 | `core/` | Leitura do CSV, busca por proximidade e regras de alerta. Kotlin puro, sem Android. |
-| `app/` | GPS, áudio, armazenamento e tela. |
+| `app/` | GPS, som, armazenamento, Bluetooth e telas. |
 | `dados/` | Pontos da comunidade, incluídos no APK. |
 | `docs/` | [Arquitetura](docs/ARQUITETURA.md), [dados](docs/DADOS.md), [privacidade](docs/PRIVACIDADE.md) e [publicação](docs/PUBLICACAO.md). |
 
