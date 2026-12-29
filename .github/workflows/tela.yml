@@ -44,6 +44,18 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest
+      - name: Mostrar o resultado
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          for f in glob.glob('app/build/outputs/androidTest-results/**/*.xml', recursive=True):
+              for t in E.parse(f).iter('testcase'):
+                  bad = t.find('failure')
+                  if bad is None: bad = t.find('error')
+                  print('FALHOU' if bad is not None else 'ok', t.get('classname').split('.')[-1], t.get('name'))
+                  if bad is not None: print('   ', '\n    '.join((bad.text or '').splitlines()[:6]))
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
