@@ -2,6 +2,18 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.0] - 2026-12-28
+
+### Adicionado
+
+- Bipes progressivos (opcional): mais rápidos e agudos conforme o radar se aproxima.
+- Aviso na tela inicial quando a base tem mais de um mês, com atalho para o MapaRadar.
+- Atalho para baixar a base na primeira abertura.
+
+### Mudado
+
+- Os releases trazem um único APK, sem base de pontos, para respeitar a licença do MapaRadar.
+
 ## [0.3.1] - 2026-12-28
 
 ### Corrigido

@@ -19,6 +19,6 @@ Descrições reconhecidas: `Radar Fixo`, `Radar Movel`, `Semaforo com Radar`, `S
 
 Não envie para o repositório, para issues ou para releases uma base cuja licença não permita redistribuição. Um APK compilado com `dados-locais/alertas.csv` contém a base inteira, então a mesma regra vale para ele.
 
-Cada versão tem dois APKs, um com base e outro sem. A base não fica no repositório, e a licença do código não se aplica a ela.
+O [MapaRadar](https://www.maparadar.com) licencia os dados em CC BY-NC-ND 4.0 e não permite redistribuí-los em apps, mesmo sem fins lucrativos. Por isso, o repositório e os releases não trazem a base: cada pessoa baixa e importa a sua. A licença do código não se aplica aos dados.
 
 Em testes, use pontos fictícios como os de [`samples/exemplo.csv`](../samples/exemplo.csv).

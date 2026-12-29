@@ -29,6 +29,7 @@ class Settings private constructor(context: Context) {
             putInt(LEAD_TIME, new.alerts.leadTimeSeconds)
             putBoolean(OVERSPEED, new.alerts.overspeedWarning)
             putBoolean(ARRIVAL_BEEP, new.alerts.arrivalBeep)
+            putBoolean(PROGRESSIVE, new.alerts.progressiveBeeps)
             putBoolean(MINI_WINDOW, new.miniWindow)
             putBoolean(GPS_LOSS, new.gpsLossWarning)
         }
@@ -43,6 +44,7 @@ class Settings private constructor(context: Context) {
                 leadTimeSeconds = prefs.getInt(LEAD_TIME, default.alerts.leadTimeSeconds),
                 overspeedWarning = prefs.getBoolean(OVERSPEED, default.alerts.overspeedWarning),
                 arrivalBeep = prefs.getBoolean(ARRIVAL_BEEP, default.alerts.arrivalBeep),
+                progressiveBeeps = prefs.getBoolean(PROGRESSIVE, default.alerts.progressiveBeeps),
             ),
             miniWindow = prefs.getBoolean(MINI_WINDOW, default.miniWindow),
             gpsLossWarning = prefs.getBoolean(GPS_LOSS, default.gpsLossWarning),
@@ -54,6 +56,7 @@ class Settings private constructor(context: Context) {
         private const val LEAD_TIME = "lead_time"
         private const val OVERSPEED = "overspeed"
         private const val ARRIVAL_BEEP = "arrival_beep"
+        private const val PROGRESSIVE = "progressive_beeps"
         private const val MINI_WINDOW = "mini_window"
         private const val GPS_LOSS = "gps_loss"
 

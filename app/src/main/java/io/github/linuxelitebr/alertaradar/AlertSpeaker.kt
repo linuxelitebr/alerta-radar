@@ -43,6 +43,7 @@ class AlertSpeaker private constructor(private val context: Context) {
     private val normalBeep = Beep(listOf(880, 1175))
     private val arrivalBeep = Beep(listOf(1175))
     private val urgentBeep = Beep(listOf(1400, 0, 1400, 0, 1400))
+    private val pulseBeeps = PULSES.map { Beep(listOf(it.first), toneMs = 70, volume = 0.6) }
 
     private val queue = ArrayDeque<Item>()
     private var current: Item? = null
@@ -50,6 +51,9 @@ class AlertSpeaker private constructor(private val context: Context) {
     private var pending: Runnable? = null
     private var waitingVoice: Item? = null
     private var closed = false
+    private var pulse: Int? = null
+    private var pulseUpdatedAt = 0L
+    private var nextPulse: Runnable? = null
     val voice = MutableStateFlow(VoiceStatus.LOADING)
 
     private var tts: TextToSpeech = connect()
@@ -105,6 +109,39 @@ class AlertSpeaker private constructor(private val context: Context) {
         if (current == null) next()
     }
 
+    /**
+     * Bipes repetidos na etapa [stage] (1 é a mais lenta), ou silêncio com null.
+     * Precisa ser renovado a cada posição: sem notícia do GPS, os bipes param sozinhos.
+     */
+    fun setPulse(stage: Int?) {
+        if (closed) return
+        pulseUpdatedAt = SystemClock.elapsedRealtime()
+        if (stage == pulse) return
+        pulse = stage
+        nextPulse?.let(handler::removeCallbacks)
+        if (stage == null) {
+            releaseFocusIfIdle()
+        } else {
+            audioManager.requestAudioFocus(focus)
+            tickPulse()
+        }
+    }
+
+    private fun tickPulse() {
+        val stage = pulse ?: return
+        if (SystemClock.elapsedRealtime() - pulseUpdatedAt > PULSE_TIMEOUT_MS) {
+            setPulse(null)
+            return
+        }
+        // A fala tem prioridade; os bipes voltam quando ela termina.
+        if (current == null) pulseBeeps[stage - 1].play()
+        nextPulse = Runnable(::tickPulse).also { handler.postDelayed(it, PULSES[stage - 1].second) }
+    }
+
+    private fun releaseFocusIfIdle() {
+        if (current == null && pulse == null) audioManager.abandonAudioFocusRequest(focus)
+    }
+
     private fun next() {
         pending?.let(handler::removeCallbacks)
         val now = SystemClock.elapsedRealtime()
@@ -114,7 +151,7 @@ class AlertSpeaker private constructor(private val context: Context) {
         current = item
         utterance++
         if (item == null) {
-            audioManager.abandonAudioFocusRequest(focus)
+            releaseFocusIfIdle()
             return
         }
         // Se o foco for negado (ligação em curso, por exemplo), ainda vale tentar tocar.
@@ -165,20 +202,21 @@ class AlertSpeaker private constructor(private val context: Context) {
         normalBeep.release()
         arrivalBeep.release()
         urgentBeep.release()
+        pulseBeeps.forEach { it.release() }
     }
 
-    /** Sequência de tons de 110 ms gerada em memória; frequência 0 é silêncio. */
-    private inner class Beep(frequencies: List<Int>) {
-        val durationMs = frequencies.size * TONE_MS + 60L
+    /** Sequência de tons gerada em memória; frequência 0 é silêncio. */
+    private inner class Beep(frequencies: List<Int>, toneMs: Int = 110, volume: Double = 0.8) {
+        val durationMs = frequencies.size * toneMs + 60L
         private val track: AudioTrack?
 
         init {
-            val toneSamples = SAMPLE_RATE * TONE_MS / 1000
+            val toneSamples = SAMPLE_RATE * toneMs / 1000
             val fade = SAMPLE_RATE / 200
             val pcm = ShortArray(toneSamples * frequencies.size) { i ->
                 val n = i % toneSamples
                 val envelope = min(1.0, min(n, toneSamples - n) / fade.toDouble())
-                (sin(2 * PI * frequencies[i / toneSamples] * n / SAMPLE_RATE) * envelope * 0.8 * Short.MAX_VALUE)
+                (sin(2 * PI * frequencies[i / toneSamples] * n / SAMPLE_RATE) * envelope * volume * Short.MAX_VALUE)
                     .toInt().toShort()
             }
             track = try {
@@ -229,7 +267,10 @@ class AlertSpeaker private constructor(private val context: Context) {
         }
 
         private const val SAMPLE_RATE = 44_100
-        private const val TONE_MS = 110
+        private const val PULSE_TIMEOUT_MS = 3_000L
+
+        /** Frequência em Hz e intervalo em ms de cada etapa. */
+        private val PULSES = listOf(700 to 1_400L, 900 to 850L, 1150 to 480L, 1450 to 230L)
         private const val MAX_WAIT_MS = 6_000L
         private const val RECONNECT_INTERVAL_MS = 30_000L
         private const val RECONNECT_WAIT_MS = 4_000L

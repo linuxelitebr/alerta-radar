@@ -77,6 +77,8 @@ data class ScreenState(
     val loading: Boolean = false,
     val countByType: Map<AlertType, Int> = emptyMap(),
     val importedAt: Long? = null,
+    /** A base tem mais de um mês, contado da importação ou da instalação do app. */
+    val dataOld: Boolean = false,
     val version: String = "",
     val locationDenied: Boolean = false,
     val batteryRestricted: Boolean = false,
@@ -191,10 +193,14 @@ private fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Uni
         if (empty) {
             Text(stringResource(R.string.data_empty_help), Modifier.padding(bottom = 16.dp))
             PrimaryButton(stringResource(R.string.import_file), actions.importFile)
+            SecondaryButton(stringResource(R.string.open_maparadar), Modifier.padding(top = 12.dp)) {
+                actions.openUrl(R.string.url_maparadar)
+            }
         } else {
             StartButton(enabled = total > 0, actions.start, Modifier.align(Alignment.CenterHorizontally))
         }
         Problems(state, actions)
+        if (state.dataOld && total > 0) OldDataNotice(actions)
         Spacer(Modifier.height(32.dp))
         Spacer(Modifier.weight(1f))
         val alerts = state.settings.alerts
@@ -248,6 +254,39 @@ private fun StartButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifie
 private fun PrimaryButton(text: String, onClick: () -> Unit) {
     Button(onClick, Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
         Text(text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    OutlinedButton(onClick, modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+        Text(text, color = Palette.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Uma linha discreta; o toque abre a explicação e os botões. */
+@Composable
+private fun OldDataNotice(actions: ScreenActions) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Raised)
+            .clickable(role = Role.Button) { open = !open }.padding(horizontal = 16.dp),
+    ) {
+        Row(
+            Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.size(10.dp).background(Palette.Amber, CircleShape))
+            Text(stringResource(R.string.data_old), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Text(stringResource(if (open) R.string.close else R.string.see), color = Palette.Amber)
+        }
+        if (open) {
+            Text(stringResource(R.string.data_old_detail), color = Palette.Muted, style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.align(Alignment.End).padding(vertical = 4.dp)) {
+                TextButton({ actions.openUrl(R.string.url_maparadar) }) { Text(stringResource(R.string.open_maparadar)) }
+                TextButton(actions.importFile) { Text(stringResource(R.string.import_short)) }
+            }
+        }
     }
 }
 
@@ -316,6 +355,11 @@ private fun How(state: ScreenState, actions: ScreenActions, back: () -> Unit) = 
     SwitchRow(stringResource(R.string.arrival_beep), alerts.arrivalBeep, stringResource(R.string.arrival_beep_detail)) { on ->
         actions.updateAlerts { it.copy(arrivalBeep = on) }
     }
+    SwitchRow(
+        stringResource(R.string.progressive), alerts.progressiveBeeps, stringResource(R.string.progressive_detail),
+    ) { on ->
+        actions.updateAlerts { it.copy(progressiveBeeps = on) }
+    }
     SwitchRow(stringResource(R.string.mini_window), settings.miniWindow, stringResource(R.string.mini_window_detail)) { on ->
         actions.update { it.copy(miniWindow = on) }
     }
@@ -325,9 +369,7 @@ private fun How(state: ScreenState, actions: ScreenActions, back: () -> Unit) = 
     Problems(state, actions)
     Spacer(Modifier.height(24.dp))
     Spacer(Modifier.weight(1f))
-    OutlinedButton(actions.test, Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
-        Text(stringResource(R.string.test_sound), color = Palette.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-    }
+    SecondaryButton(stringResource(R.string.test_sound), onClick = actions.test)
 }
 
 @Composable
@@ -369,6 +411,7 @@ private fun About(state: ScreenState, actions: ScreenActions, back: () -> Unit) 
     TextButton(actions.importFile, Modifier.offset(x = (-12).dp).padding(bottom = 6.dp), enabled = !state.loading) {
         Text(stringResource(if (total == 0) R.string.import_file else R.string.import_other), fontWeight = FontWeight.SemiBold)
     }
+    LinkRow(stringResource(R.string.open_maparadar)) { actions.openUrl(R.string.url_maparadar) }
     LinkRow(stringResource(R.string.source_code)) { actions.openUrl(R.string.url_source) }
     LinkRow(stringResource(R.string.privacy)) { actions.openUrl(R.string.url_privacy) }
     LinkRow(stringResource(R.string.license), stringResource(R.string.license_name)) { actions.openUrl(R.string.url_license) }

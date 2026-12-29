@@ -86,6 +86,7 @@ class MonitorService : Service(), LocationListener {
         scope.coroutineContext.cancelChildren()
         Monitor.state.value = MonitorState()
         stopping = true
+        speaker.setPulse(null)
         showNotification()
         speaker.announce(getString(R.string.spoken_stopped))
         scope.launch {
@@ -176,6 +177,7 @@ class MonitorService : Service(), LocationListener {
         )
         val result = evaluate(fix)
         result?.events?.forEach { speaker.announce(Phrases.of(it), urgent = it is AlertEvent.SlowDown) }
+        speaker.setPulse(result?.proximity)
         Monitor.state.update {
             it.copy(
                 speedKmh = fix.speedKmh.roundToInt(),
@@ -228,6 +230,7 @@ class MonitorService : Service(), LocationListener {
             if (status == GpsStatus.OK) it.copy(gps = status)
             else it.copy(gps = status, speedKmh = 0, ahead = emptyList(), overLimit = null)
         }
+        if (status != GpsStatus.OK) speaker.setPulse(null)
         if (status == GpsStatus.OK && gpsLossSpoken) {
             gpsLossSpoken = false
             speaker.announce(getString(R.string.spoken_gps_back))
@@ -242,6 +245,7 @@ class MonitorService : Service(), LocationListener {
         if (!::scope.isInitialized || !scope.isActive) return
         scope.cancel()
         locationManager.removeUpdates(this)
+        speaker.setPulse(null)
         speaker.release()
         if (wakeLock.isHeld) wakeLock.release()
     }

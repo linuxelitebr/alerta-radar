@@ -6,7 +6,7 @@
 
 O fluxo compila a partir de uma cópia limpa do repositório, então gera só o APK sem base, `alerta-radar-X.Y.Z-publico.apk`.
 
-Para o APK com base, salve-a em `dados-locais/alertas.csv`, compile e assine localmente com a mesma chave e anexe o arquivo ao rascunho como `alerta-radar-X.Y.Z.apk`.
+Não anexe um APK compilado com `dados-locais/alertas.csv`: ele contém a base do MapaRadar, que não pode ser redistribuída.
 
 ## Segredos do GitHub
 

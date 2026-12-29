@@ -36,6 +36,8 @@
     <string name="overspeed_detail">Fala “Reduza” se você seguir acima do limite</string>
     <string name="arrival_beep">Bipe ao chegar no radar</string>
     <string name="arrival_beep_detail">Um bipe curto, mesmo dentro do limite</string>
+    <string name="progressive">Bipes progressivos</string>
+    <string name="progressive_detail">Mais rápidos e agudos conforme o radar se aproxima</string>
     <string name="mini_window">Janelinha sobre outros apps</string>
     <string name="mini_window_detail">Aparece ao sair do Alerta Radar</string>
     <string name="gps_loss">Avisar perda do GPS</string>
@@ -66,7 +68,14 @@
 
     <string name="data_loading">Carregando pontos…</string>
     <string name="data_empty">Nenhuma base carregada</string>
-    <string name="data_empty_help">Importe um arquivo CSV com os pontos para começar.</string>
+    <string name="data_empty_help">Baixe o CSV gratuito no site do MapaRadar e importe aqui para começar.</string>
+    <string name="data_old">Base com mais de um mês</string>
+    <string name="data_old_detail">Já deve existir uma mais recente no MapaRadar. Baixe o novo CSV e importe para incluir os radares novos.</string>
+    <string name="see">Ver</string>
+    <string name="close">Fechar</string>
+    <string name="open_maparadar">Abrir MapaRadar</string>
+    <string name="import_short">Importar</string>
+    <string name="url_maparadar" translatable="false">https://www.maparadar.com</string>
     <string name="data_ready">%1$s pontos prontos, sem internet</string>
     <string name="data_row">Base de pontos</string>
     <string name="data_points">%1$s pontos</string>

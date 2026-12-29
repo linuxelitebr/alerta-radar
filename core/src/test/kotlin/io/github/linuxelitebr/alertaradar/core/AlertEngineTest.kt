@@ -54,6 +54,35 @@ class AlertEngineTest {
         assertEquals(1, events.size)
     }
 
+    private fun stages(kmh: Double, config: AlertConfig, type: AlertType = AlertType.FIXED_CAMERA): List<Int?> {
+        val engine = engine(point(type = type), config = config)
+        return generateSequence(-600.0) { it + kmh / 3.6 }.takeWhile { it < 100 }.map {
+            val (y, x) = move(lat, lon, 0.0, it)
+            engine.update(Fix(y, x, kmh / 3.6, 0.0)).proximity
+        }.toList()
+    }
+
+    @Test
+    fun `bipes progressivos so aumentam e param ao passar`() {
+        val config = AlertConfig(progressiveBeeps = true)
+        for (kmh in listOf(40.0, 80.0, 120.0)) {
+            val all = stages(kmh, config)
+            val heard = all.filterNotNull()
+            assertEquals("A $kmh km/h", heard.sorted(), heard)
+            assertEquals("A $kmh km/h", (1..AlertEngine.PROXIMITY_STAGES).toList(), heard.distinct())
+            assertNull(all.last())
+        }
+        assertTrue(stages(80.0, AlertConfig()).all { it == null })
+        assertTrue("Trânsito lento", stages(15.0, config).all { it == null })
+        assertTrue("Lombada", stages(40.0, config, AlertType.SPEED_BUMP).all { it == null })
+    }
+
+    @Test
+    fun `bipes progressivos substituem o bipe de chegada`() {
+        val events = engine(point(), config = AlertConfig(progressiveBeeps = true)).drive(lat, lon, 0.0, 55.0)
+        assertEquals(1, events.size)
+    }
+
     @Test
     fun `segundo aviso pode ser desligado`() {
         val engine = engine(point(), config = AlertConfig(overspeedWarning = false, arrivalBeep = false))
