@@ -8,7 +8,6 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 
 ## Depois
 
-- Silenciar um ponto, para radar removido ou da pista contrária.
 - Botão nas Configurações rápidas do Android.
 - Testes automáticos de tela, som e GPS.
 - Play Store.
@@ -19,6 +18,7 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 
 ## Descartado por enquanto
 
+- **Silenciar um ponto.** Quem cala o radar da pista contrária fica sem aviso no dia em que passar no outro sentido.
 - **Encerrar sozinho quando parado.** Num engarrafamento longo, o motorista ficaria sem alertas. Encerrar é sempre manual.
 - **Frase "reduza ou poderá ser multado".** O aviso "Reduza! Limite 60." já diz o que fazer em menos tempo, o que importa perto do radar.
 - **Radares enviados por usuários.** Exigem servidor, moderação e internet.

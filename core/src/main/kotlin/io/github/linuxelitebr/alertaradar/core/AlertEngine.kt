@@ -1,6 +1,7 @@
 package io.github.linuxelitebr.alertaradar.core
 
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 data class Fix(
@@ -47,14 +48,17 @@ sealed interface AlertEvent {
     data class SlowDown(override val point: AlertPoint, override val distance: Double) : AlertEvent
 }
 
+/** [stage] vai de 1 (longe) a [AlertEngine.PROXIMITY_STAGES] (no pico). [alarm] indica que é preciso reduzir. */
+data class Proximity(val stage: Int, val alarm: Boolean)
+
 data class EngineResult(
     val events: List<AlertEvent> = emptyList(),
     /** Próximos pontos para mostrar na tela, do mais perto ao mais longe. */
     val ahead: List<Upcoming> = emptyList(),
     /** Ponto já anunciado cujo limite está sendo excedido agora. */
     val overLimit: AlertPoint? = null,
-    /** Etapa dos bipes progressivos, de 1 (longe) a [AlertEngine.PROXIMITY_STAGES] (no pico), ou null sem bipes. */
-    val proximity: Int? = null,
+    /** Bipes progressivos, ou null sem bipes. */
+    val proximity: Proximity? = null,
 )
 
 /**
@@ -70,6 +74,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         var slowDownDone = false
         var arrivalDone = false
         var passed = false
+        var alarm = false
     }
 
     private val tracked = HashMap<AlertPoint, Tracked>()
@@ -103,14 +108,24 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     }
 
     /** As etapas seguem o tempo que falta até o pico, para o ritmo ser o mesmo em qualquer velocidade. */
-    private fun proximity(fix: Fix, nearby: List<Upcoming>): Int? {
+    private fun proximity(fix: Fix, nearby: List<Upcoming>): Proximity? {
         if (!beepsProgressively(fix)) return null
         val target = nearby.firstOrNull {
             val state = tracked[it.point]
             it.point.type.group == AlertGroup.ENFORCEMENT && state != null && !state.silent && !state.passed
         } ?: return null
         val seconds = (target.distance - peakDistance(fix)) / fix.speedMps
-        return 1 + STAGE_SECONDS.count { seconds <= it }
+        val state = tracked.getValue(target.point)
+        state.alarm = needsAlarm(fix, target.point, state.alarm)
+        return Proximity(1 + STAGE_SECONDS.count { seconds <= it }, state.alarm)
+    }
+
+    /** Liga acima da margem e só desliga quando a velocidade exibida chega ao limite, para o som não alternar com a oscilação do GPS. */
+    private fun needsAlarm(fix: Fix, point: AlertPoint, active: Boolean): Boolean {
+        if (!point.type.enforcesSpeed) return false
+        // Sem saber o limite, avisar demais é o erro menos grave.
+        val limit = point.speedLimit ?: return true
+        return if (active) fix.speedKmh.roundToInt() > limit else isOverLimit(fix, point)
     }
 
     /** Compensa o atraso do GPS: sem isso, o pico soaria dezenas de metros depois do pedido. */

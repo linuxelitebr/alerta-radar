@@ -6,7 +6,7 @@ import org.junit.Test
 import kotlin.math.abs
 
 class TonesTest {
-    private val all = Tones.PULSES.map { it.sound } + listOf(Tones.NORMAL, Tones.ARRIVAL, Tones.URGENT)
+    private val all = (Tones.ALARM + Tones.CALM).map { it.sound } + listOf(Tones.NORMAL, Tones.ARRIVAL, Tones.URGENT)
 
     @Test
     fun `o som usa o volume pedido sem estourar`() {
@@ -19,8 +19,11 @@ class TonesTest {
 
     @Test
     fun `cada etapa cabe no intervalo e apressa a anterior`() {
-        assertEquals(AlertEngine.PROXIMITY_STAGES, Tones.PULSES.size)
-        assertTrue(Tones.PULSES.all { it.sound.durationMs < it.intervalMs })
-        assertTrue(Tones.PULSES.zipWithNext().all { (a, b) -> b.intervalMs < a.intervalMs && b.sound.volume > a.sound.volume })
+        for (pulses in listOf(Tones.CALM, Tones.ALARM)) {
+            assertEquals(AlertEngine.PROXIMITY_STAGES, pulses.size)
+            assertTrue(pulses.all { it.sound.durationMs < it.intervalMs })
+            assertTrue(pulses.zipWithNext().all { (a, b) -> b.intervalMs < a.intervalMs && b.sound.volume >= a.sound.volume })
+        }
+        assertTrue(Tones.CALM.maxOf { it.sound.volume } < Tones.ALARM.minOf { it.sound.volume })
     }
 }

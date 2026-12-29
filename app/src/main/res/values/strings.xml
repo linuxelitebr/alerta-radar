@@ -37,7 +37,7 @@
     <string name="arrival_beep">Bipe ao chegar no radar</string>
     <string name="arrival_beep_detail">Um bipe curto, mesmo dentro do limite</string>
     <string name="progressive">Bipes progressivos</string>
-    <string name="progressive_detail">Mais rápidos e agudos conforme o radar se aproxima</string>
+    <string name="progressive_detail">Aceleram perto do radar e viram sirene se você estiver acima do limite</string>
     <string name="peak">Bipe máximo a quantos metros do radar</string>
     <string name="keep_screen">Manter a tela acesa</string>
     <string name="keep_screen_detail">Impede o bloqueio com o painel ou a janelinha à vista</string>
@@ -52,6 +52,7 @@
     <string name="change_voice">Trocar a voz</string>
     <string name="voice_default">Padrão</string>
     <string name="test_sound">Testar som e voz</string>
+    <string name="test_reduce">Reduza! Limite 60.</string>
     <string name="test_phrase">Radar fixo a 300 metros. Limite 60.</string>
 
     <string name="battery">Bateria</string>

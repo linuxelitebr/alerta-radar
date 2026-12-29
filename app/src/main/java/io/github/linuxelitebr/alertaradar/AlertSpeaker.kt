@@ -14,6 +14,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.util.Log
+import io.github.linuxelitebr.alertaradar.core.Proximity
 import io.github.linuxelitebr.alertaradar.core.Sound
 import io.github.linuxelitebr.alertaradar.core.Tones
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,7 +45,8 @@ class AlertSpeaker private constructor(private val context: Context) {
     private val normalBeep = Beep(Tones.NORMAL)
     private val arrivalBeep = Beep(Tones.ARRIVAL)
     private val urgentBeep = Beep(Tones.URGENT)
-    private val pulseBeeps = Tones.PULSES.map { Beep(it.sound) }
+    private val calmBeeps = Tones.CALM.map { Beep(it.sound) }
+    private val alarmBeeps = Tones.ALARM.map { Beep(it.sound) }
 
     private val queue = ArrayDeque<Item>()
     private var current: Item? = null
@@ -52,7 +54,7 @@ class AlertSpeaker private constructor(private val context: Context) {
     private var pending: Runnable? = null
     private var waitingVoice: Item? = null
     private var closed = false
-    private var pulse: Int? = null
+    private var pulse: Proximity? = null
     private var pulseUpdatedAt = 0L
     private var nextPulse: Runnable? = null
     val voice = MutableStateFlow(VoiceStatus.LOADING)
@@ -153,16 +155,16 @@ class AlertSpeaker private constructor(private val context: Context) {
     }
 
     /**
-     * Bipes repetidos na etapa [stage] (1 é a mais lenta), ou silêncio com null.
+     * Bipes repetidos conforme a proximidade, ou silêncio com null.
      * Precisa ser renovado a cada posição: sem notícia do GPS, os bipes param sozinhos.
      */
-    fun setPulse(stage: Int?) {
+    fun setPulse(new: Proximity?) {
         if (closed) return
         pulseUpdatedAt = SystemClock.elapsedRealtime()
-        if (stage == pulse) return
-        pulse = stage
+        if (new == pulse) return
+        pulse = new
         nextPulse?.let(handler::removeCallbacks)
-        if (stage == null) {
+        if (new == null) {
             releaseFocusIfIdle()
         } else {
             audioManager.requestAudioFocus(focus)
@@ -171,14 +173,15 @@ class AlertSpeaker private constructor(private val context: Context) {
     }
 
     private fun tickPulse() {
-        val stage = pulse ?: return
+        val (stage, alarm) = pulse ?: return
         if (SystemClock.elapsedRealtime() - pulseUpdatedAt > PULSE_TIMEOUT_MS) {
             setPulse(null)
             return
         }
         // A fala tem prioridade; os bipes voltam quando ela termina.
-        if (current == null) pulseBeeps[stage - 1].play()
-        nextPulse = Runnable(::tickPulse).also { handler.postDelayed(it, Tones.PULSES[stage - 1].intervalMs) }
+        if (current == null) (if (alarm) alarmBeeps else calmBeeps)[stage - 1].play()
+        val interval = (if (alarm) Tones.ALARM else Tones.CALM)[stage - 1].intervalMs
+        nextPulse = Runnable(::tickPulse).also { handler.postDelayed(it, interval) }
     }
 
     private fun releaseFocusIfIdle() {
@@ -246,7 +249,7 @@ class AlertSpeaker private constructor(private val context: Context) {
         normalBeep.release()
         arrivalBeep.release()
         urgentBeep.release()
-        pulseBeeps.forEach { it.release() }
+        (calmBeeps + alarmBeeps).forEach { it.release() }
     }
 
     private inner class Beep(sound: Sound) {

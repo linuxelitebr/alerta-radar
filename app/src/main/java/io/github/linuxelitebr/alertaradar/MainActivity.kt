@@ -31,6 +31,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.linuxelitebr.alertaradar.core.AlertEngine
+import io.github.linuxelitebr.alertaradar.core.Proximity
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -120,7 +121,8 @@ class MainActivity : ComponentActivity() {
         importFile = { open { picker.launch(arrayOf("*/*")) } },
         test = {
             volumeLow = MonitorService.isVolumeLow(this)
-            speaker.announce(getString(R.string.test_phrase))
+            demonstration?.cancel()
+            speaker.preview(getString(R.string.test_phrase))
             if (settings.current.value.alerts.progressiveBeeps) demonstrateBeeps()
         },
         previewVoice = { speaker.preview(getString(R.string.test_phrase)) },
@@ -140,15 +142,23 @@ class MainActivity : ComponentActivity() {
 
     private var demonstration: Job? = null
 
+    /** Uma aproximação dentro do limite e outra acima dele. */
     private fun demonstrateBeeps() {
         demonstration?.cancel()
         demonstration = lifecycleScope.launch {
             delay(4_000)
             try {
-                for (stage in 1..AlertEngine.PROXIMITY_STAGES) {
-                    if (Monitor.state.value.running) break
-                    speaker.setPulse(stage)
-                    delay(1_800)
+                for (alarm in listOf(false, true)) {
+                    if (alarm) {
+                        speaker.setPulse(null)
+                        speaker.announce(getString(R.string.test_reduce), urgent = true)
+                        delay(3_000)
+                    }
+                    for (stage in 1..AlertEngine.PROXIMITY_STAGES) {
+                        if (Monitor.state.value.running) return@launch
+                        speaker.setPulse(Proximity(stage, alarm))
+                        delay(1_800)
+                    }
                 }
             } finally {
                 if (!Monitor.state.value.running) speaker.setPulse(null)
