@@ -25,7 +25,7 @@ class AlertData(val index: AlertIndex, val importedAt: Long?) {
 }
 
 sealed interface ImportResult {
-    data class Success(val points: Int, val skipped: Int) : ImportResult
+    data class Success(val points: Int, val skipped: Int, val missing: List<AlertType>) : ImportResult
     data object NoValidPoints : ImportResult
     data object TooLarge : ImportResult
     data object Unreadable : ImportResult
@@ -54,7 +54,7 @@ class AlertRepository private constructor(private val context: Context) {
                 if (result.points.isEmpty()) return@withContext ImportResult.NoValidPoints
                 if (!temporary.renameTo(file)) return@withContext ImportResult.Unreadable
                 state.value = AlertData(AlertIndex(result.points), importDate())
-                ImportResult.Success(result.points.size, result.skippedLines)
+                ImportResult.Success(result.points.size, result.skippedLines, missingTypes(result.points))
             } catch (_: IOException) {
                 ImportResult.Unreadable
             } catch (e: RuntimeException) {
@@ -65,6 +65,11 @@ class AlertRepository private constructor(private val context: Context) {
                 temporary.delete()
             }
         }
+    }
+
+    private fun missingTypes(points: List<AlertPoint>): List<AlertType> {
+        val present = points.mapTo(HashSet()) { it.type }
+        return AlertType.entries.filter { it != AlertType.OTHER && it !in present }
     }
 
     private fun importDate(): Long? = if (file.isFile) file.lastModified() else null
@@ -90,7 +95,8 @@ class AlertRepository private constructor(private val context: Context) {
             val points = parse { file.inputStream() }
             if (points.isNotEmpty()) return AlertData(AlertIndex(points), importDate())
         }
-        return AlertData(AlertIndex(parse { context.assets.open("alertas.csv") }), null)
+        val bundled = BUNDLED_NAMES.firstNotNullOfOrNull { name -> parse { context.assets.open(name) }.ifEmpty { null } }
+        return AlertData(AlertIndex(bundled.orEmpty()), null)
     }
 
     private fun parse(open: () -> InputStream): List<AlertPoint> = try {
@@ -104,6 +110,8 @@ class AlertRepository private constructor(private val context: Context) {
 
     companion object {
         private const val TAG = "AlertaRadar"
+        /** Nomes aceitos em dados-locais/, num build pessoal. O segundo é o do arquivo baixado do MapaRadar. */
+        private val BUNDLED_NAMES = listOf("alertas.csv", "maparadar.csv.xls", "maparadar.csv")
         private const val MAX_IMPORT_BYTES = 20L * 1024 * 1024
 
         @Volatile private var instance: AlertRepository? = null

@@ -27,7 +27,21 @@ No Linux, se o aparelho não aparecer, instale as regras de USB (`android-sdk-pl
 
 ## 4. Base de pontos
 
-Importe um CSV pelo app ou salve-o como `dados-locais/alertas.csv` antes de compilar. O Git ignora esse arquivo.
+O jeito mais simples é importar o CSV pelo próprio app, uma vez. Ele permanece nas atualizações.
+
+Para um APK **de uso pessoal** já com a base, copie o arquivo do MapaRadar para `dados-locais/`, com o nome original (`maparadar.csv.xls`) ou como `alertas.csv`, e compile:
+
+```bash
+cp ~/Downloads/maparadar.csv.xls dados-locais/
+./gradlew :app:assembleDebug
+```
+
+```powershell
+copy "$HOME\Downloads\maparadar.csv.xls" dados-locais\
+.\gradlew.bat :app:assembleDebug
+```
+
+O APK sai em `app/build/outputs/apk/debug` e instala ao lado da versão oficial. O Git ignora a pasta `dados-locais/`. **Não distribua esse APK:** a licença do MapaRadar não permite. Veja [DADOS.md](DADOS.md).
 
 ## 5. Onde mexer
 

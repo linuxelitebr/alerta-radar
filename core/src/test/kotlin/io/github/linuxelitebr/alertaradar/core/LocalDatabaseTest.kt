@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 import kotlin.random.Random
 
-/** Roda apenas quando existe uma base em `dados-locais/alertas.csv`. */
+/** Roda apenas quando existe uma base em `dados-locais/`. */
 class LocalDatabaseTest {
     @Test
     fun `todo ponto sorteado e anunciado antes da passagem`() {

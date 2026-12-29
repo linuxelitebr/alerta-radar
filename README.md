@@ -17,7 +17,7 @@ Requer Android 8.0 ou mais recente, com GPS.
 ## Uso
 
 1. Baixe e instale o APK em [Releases](https://github.com/linuxelitebr/alerta-radar/releases).
-2. O app não vem com pontos. Baixe o CSV gratuito no site do [MapaRadar](https://www.maparadar.com) e toque em **Importar arquivo**. Outras fontes também servem, no [formato descrito aqui](docs/DADOS.md).
+2. O app não vem com pontos. No [MapaRadar](https://www.maparadar.com), entre com a sua conta, escolha **CSV** em Formato do GPS, marque **todos** em Tipo de Alerta e exporte. No app, toque em **Importar arquivo**. Outras fontes também servem, no [formato descrito aqui](docs/DADOS.md).
 3. Toque em **Iniciar alertas** e permita a localização **precisa**, "durante o uso do app".
 4. Em **Como avisar**, use **Testar som e voz** antes de dirigir. Os avisos usam o volume de mídia.
 5. Para encerrar, segure o botão **Segure para parar**.
@@ -47,7 +47,7 @@ Você precisa do JDK 17 ou mais recente e do Android SDK 37.2. O passo a passo c
 ./gradlew test :app:lintDebug     # testes e análise estática
 ```
 
-Para embutir a sua base no APK de uso pessoal, salve-a como `dados-locais/alertas.csv` antes de compilar. O Git ignora essa pasta.
+Para um APK de uso pessoal com a base embutida, veja [Base de pontos](docs/DESENVOLVIMENTO.md#4-base-de-pontos).
 
 ## Projeto
 

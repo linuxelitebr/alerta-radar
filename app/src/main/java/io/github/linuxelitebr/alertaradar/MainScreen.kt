@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +32,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
@@ -62,7 +64,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertConfig
@@ -100,7 +104,7 @@ class ScreenActions(
     val openUrl: (Int) -> Unit = {},
 )
 
-private enum class Page { HOME, TYPES, HOW, ABOUT }
+private enum class Page { HOME, TYPES, HOW, ABOUT, DATA }
 
 @Composable
 fun AppScreen(state: ScreenState, actions: ScreenActions) {
@@ -116,10 +120,20 @@ fun AppScreen(state: ScreenState, actions: ScreenActions) {
             Page.HOME -> Home(state, actions) { page = it }
             Page.TYPES -> Types(state, actions, back)
             Page.HOW -> How(state, actions, back)
-            Page.ABOUT -> About(state, actions, back)
+            Page.ABOUT -> About(state, actions, back) { page = Page.DATA }
+            Page.DATA -> DataPage(state, actions, back)
         }
     }
 }
+
+/** Diálogo, e não Toast: o Android 12 corta mensagens com mais de duas linhas. */
+@Composable
+fun MessageDialog(message: String, onDismiss: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.ok), fontWeight = FontWeight.SemiBold) } },
+    text = { Text(message, color = Palette.Ink) },
+    containerColor = Palette.Raised,
+)
 
 @Composable
 private fun Scrollable(content: @Composable ColumnScope.() -> Unit) {
@@ -191,16 +205,13 @@ private fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Uni
         )
         Spacer(Modifier.height(32.dp))
         if (empty) {
-            Text(stringResource(R.string.data_empty_help), Modifier.padding(bottom = 16.dp))
-            PrimaryButton(stringResource(R.string.import_file), actions.importFile)
-            SecondaryButton(stringResource(R.string.open_maparadar), Modifier.padding(top = 12.dp)) {
-                actions.openUrl(R.string.url_maparadar)
-            }
+            Text(stringResource(R.string.data_empty_help), Modifier.padding(bottom = 20.dp))
+            ImportSteps(state, actions)
         } else {
             StartButton(enabled = total > 0, actions.start, Modifier.align(Alignment.CenterHorizontally))
         }
         Problems(state, actions)
-        if (state.dataOld && total > 0) OldDataNotice(actions)
+        if (state.dataOld && total > 0) OldDataNotice { open(Page.DATA) }
         Spacer(Modifier.height(32.dp))
         Spacer(Modifier.weight(1f))
         val alerts = state.settings.alerts
@@ -264,30 +275,46 @@ private fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick
     }
 }
 
-/** Uma linha discreta; o toque abre a explicação e os botões. */
 @Composable
-private fun OldDataNotice(actions: ScreenActions) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    Column(
+private fun OldDataNotice(onClick: () -> Unit) {
+    Row(
         Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Raised)
-            .clickable(role = Role.Button) { open = !open }.padding(horizontal = 16.dp),
+            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(Modifier.size(10.dp).background(Palette.Amber, CircleShape))
-            Text(stringResource(R.string.data_old), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-            Text(stringResource(if (open) R.string.close else R.string.see), color = Palette.Amber)
-        }
-        if (open) {
-            Text(stringResource(R.string.data_old_detail), color = Palette.Muted, style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.align(Alignment.End).padding(vertical = 4.dp)) {
-                TextButton({ actions.openUrl(R.string.url_maparadar) }) { Text(stringResource(R.string.open_maparadar)) }
-                TextButton(actions.importFile) { Text(stringResource(R.string.import_short)) }
+        Box(Modifier.size(10.dp).background(Palette.Amber, CircleShape))
+        Text(stringResource(R.string.data_old), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.see), color = Palette.Amber)
+    }
+}
+
+/** O site exporta vários formatos e, sem marcar todos os tipos, a base vem incompleta. */
+@Composable
+private fun ImportSteps(state: ScreenState, actions: ScreenActions) {
+    listOf(R.string.step_open, R.string.step_format, R.string.step_types, R.string.step_import)
+        .forEachIndexed { index, step ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("${index + 1}", Modifier.width(14.dp), color = Palette.Amber, fontWeight = FontWeight.Bold)
+                Text(AnnotatedString.fromHtml(stringResource(step)), Modifier.weight(1f))
             }
         }
-    }
+    Spacer(Modifier.height(10.dp))
+    PrimaryButton(stringResource(R.string.open_maparadar)) { actions.openUrl(R.string.url_maparadar) }
+    SecondaryButton(
+        stringResource(if (state.loading) R.string.data_loading else R.string.import_file),
+        Modifier.padding(top = 12.dp), actions.importFile,
+    )
+}
+
+@Composable
+private fun DataPage(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {
+    Title(stringResource(R.string.data_title), back)
+    Text(
+        stringResource(if (state.dataOld) R.string.data_old_detail else R.string.data_detail),
+        Modifier.padding(top = 16.dp, bottom = 24.dp), color = Palette.Muted,
+    )
+    ImportSteps(state, actions)
 }
 
 /** "Outros" só aparece quando a base tem pontos de tipo desconhecido. */
@@ -373,7 +400,12 @@ private fun How(state: ScreenState, actions: ScreenActions, back: () -> Unit) = 
 }
 
 @Composable
-private fun About(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {
+private fun About(
+    state: ScreenState,
+    actions: ScreenActions,
+    back: () -> Unit,
+    openData: () -> Unit,
+) = Scrollable {
     val total = state.countByType.values.sum()
     val small = MaterialTheme.typography.bodySmall
     Title(stringResource(R.string.about_title), back)
@@ -408,15 +440,14 @@ private fun About(state: ScreenState, actions: ScreenActions, back: () -> Unit) 
             if (date == null) stringResource(R.string.data_bundled) else stringResource(R.string.data_imported, date),
         )
     }
-    TextButton(actions.importFile, Modifier.offset(x = (-12).dp).padding(bottom = 6.dp), enabled = !state.loading) {
-        Text(stringResource(if (total == 0) R.string.import_file else R.string.import_other), fontWeight = FontWeight.SemiBold)
-    }
-    LinkRow(stringResource(R.string.open_maparadar)) { actions.openUrl(R.string.url_maparadar) }
+    Spacer(Modifier.height(14.dp))
+    LinkRow(stringResource(R.string.data_title), onClick = openData)
     LinkRow(stringResource(R.string.source_code)) { actions.openUrl(R.string.url_source) }
     LinkRow(stringResource(R.string.privacy)) { actions.openUrl(R.string.url_privacy) }
     LinkRow(stringResource(R.string.license), stringResource(R.string.license_name)) { actions.openUrl(R.string.url_license) }
     Spacer(Modifier.height(16.dp))
     Spacer(Modifier.weight(1f))
+    Text(stringResource(R.string.works_offline), Modifier.padding(bottom = 12.dp), style = small)
     Text(stringResource(R.string.disclaimer), color = Palette.Muted, style = small)
     Text(stringResource(R.string.made_in_brazil), Modifier.padding(top = 12.dp), style = small)
 }

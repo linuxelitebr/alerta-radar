@@ -2,6 +2,16 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.1] - 2026-12-28
+
+### Mudado
+
+- Passo a passo para baixar a base no MapaRadar: formato CSV e todos os tipos de alerta.
+- Tela "Atualizar base", aberta pelo aviso de base antiga e pela tela Sobre.
+- A importação avisa quais tipos de alerta faltam no arquivo.
+- "Sem internet" saiu da tela inicial, onde parecia um erro de conexão, e virou uma frase na tela Sobre.
+- O build pessoal aceita o arquivo com o nome original, `maparadar.csv.xls`.
+
 ## [0.4.0] - 2026-12-28
 
 ### Adicionado

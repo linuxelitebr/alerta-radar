@@ -59,6 +59,7 @@
     <string name="privacy">Privacidade</string>
     <string name="license">Licença</string>
     <string name="license_name" translatable="false">Apache 2.0</string>
+    <string name="works_offline">Os alertas funcionam sem internet.</string>
     <string name="made_in_brazil">Feito no Brasil 🇧🇷</string>
     <string name="url_releases" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases</string>
     <string name="url_source" translatable="false">https://github.com/linuxelitebr/alerta-radar</string>
@@ -68,22 +69,27 @@
 
     <string name="data_loading">Carregando pontos…</string>
     <string name="data_empty">Nenhuma base carregada</string>
-    <string name="data_empty_help">Baixe o CSV gratuito no site do MapaRadar e importe aqui para começar.</string>
     <string name="data_old">Base com mais de um mês</string>
     <string name="data_old_detail">Já deve existir uma mais recente no MapaRadar. Baixe o novo CSV e importe para incluir os radares novos.</string>
+    <string name="data_empty_help">O app precisa dos pontos do MapaRadar, gratuitos para uso pessoal.</string>
+    <string name="data_title">Atualizar base</string>
+    <string name="data_detail">Os pontos vêm do MapaRadar, gratuitos para uso pessoal. Importar substitui a base atual.</string>
+    <string name="step_open">Abra o MapaRadar e entre com a sua conta.</string>
+    <string name="step_format">Em Formato do GPS, escolha &lt;b>CSV&lt;/b>.</string>
+    <string name="step_types">Em Tipo de Alerta, marque &lt;b>todos&lt;/b> os tipos.</string>
+    <string name="step_import">Exporte, volte aqui e importe o arquivo.</string>
+    <string name="import_missing">A base não tem: %1$s. Se quiser esses avisos, exporte de novo com todos os tipos marcados.</string>
+    <string name="ok">Entendi</string>
     <string name="see">Ver</string>
-    <string name="close">Fechar</string>
     <string name="open_maparadar">Abrir MapaRadar</string>
-    <string name="import_short">Importar</string>
     <string name="url_maparadar" translatable="false">https://www.maparadar.com</string>
-    <string name="data_ready">%1$s pontos prontos, sem internet</string>
+    <string name="data_ready">%1$s pontos de alerta prontos</string>
     <string name="data_row">Base de pontos</string>
     <string name="data_points">%1$s pontos</string>
     <string name="data_origin">Origem</string>
     <string name="data_bundled">Incluída no app</string>
     <string name="data_imported">Importada em %1$s</string>
     <string name="import_file">Importar arquivo</string>
-    <string name="import_other">Importar outro arquivo</string>
     <string name="import_ok">Base atualizada: %1$s pontos (%2$s linhas ignoradas).</string>
     <string name="import_invalid">O arquivo não tem nenhum ponto válido. A base anterior foi mantida.</string>
     <string name="import_too_large">O arquivo passa de 20 MB. A base anterior foi mantida.</string>

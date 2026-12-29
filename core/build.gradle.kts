@@ -19,7 +19,9 @@ dependencies {
 
 tasks.test {
     // Teste opcional com a base completa, que não faz parte do repositório.
-    systemProperty("baseLocal", rootProject.file("dados-locais/alertas.csv").path)
+    val base = listOf("alertas.csv", "maparadar.csv.xls", "maparadar.csv")
+        .map { rootProject.file("dados-locais/$it") }.firstOrNull { it.isFile }
+    systemProperty("baseLocal", base?.path.orEmpty())
     inputs.dir(rootProject.file("dados-locais")).optional().withPropertyName("dadosLocais")
     testLogging { showStandardStreams = true }
 }
