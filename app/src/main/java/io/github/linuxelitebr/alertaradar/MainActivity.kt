@@ -30,6 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import io.github.linuxelitebr.alertaradar.core.AlertEngine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
@@ -61,7 +64,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(bars, bars)
         speaker = AlertSpeaker.acquire(this)
         lifecycleScope.launch { repository.load() }
-        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        val installed = packageManager.getPackageInfo(packageName, 0)
+        val version = installed.versionName.orEmpty()
 
         setContent {
             val monitor by Monitor.state.collectAsStateWithLifecycle()
@@ -91,6 +95,7 @@ class MainActivity : ComponentActivity() {
                             loading = data == null || importing,
                             countByType = data?.countByType.orEmpty(),
                             importedAt = data?.importedAt,
+                            dataOld = isOld(data?.importedAt ?: installed.lastUpdateTime),
                             version = version,
                             locationDenied = locationDenied,
                             batteryRestricted = batteryRestricted,
@@ -112,6 +117,7 @@ class MainActivity : ComponentActivity() {
         test = {
             volumeLow = MonitorService.isVolumeLow(this)
             speaker.announce(getString(R.string.test_phrase))
+            if (settings.current.value.alerts.progressiveBeeps) demonstrateBeeps()
         },
         raiseVolume = {
             MonitorService.raiseVolume(this)
@@ -126,6 +132,24 @@ class MainActivity : ComponentActivity() {
         installVoice = { open { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) } },
         openUrl = { url -> open { startActivity(Intent(Intent.ACTION_VIEW, getString(url).toUri())) } },
     )
+
+    private var demonstration: Job? = null
+
+    private fun demonstrateBeeps() {
+        demonstration?.cancel()
+        demonstration = lifecycleScope.launch {
+            delay(4_000)
+            try {
+                for (stage in 1..AlertEngine.PROXIMITY_STAGES) {
+                    if (Monitor.state.value.running) break
+                    speaker.setPulse(stage)
+                    delay(1_800)
+                }
+            } finally {
+                if (!Monitor.state.value.running) speaker.setPulse(null)
+            }
+        }
+    }
 
     override fun onResume() {
         super.onResume()
@@ -145,6 +169,8 @@ class MainActivity : ComponentActivity() {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         mini = isInPictureInPictureMode
     }
+
+    private fun isOld(date: Long) = System.currentTimeMillis() - date > DATA_MAX_AGE_MS
 
     private fun supportsMini() = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
@@ -209,5 +235,10 @@ class MainActivity : ComponentActivity() {
     private fun failedToOpen() {
         openingOtherScreen = false
         Toast.makeText(this, R.string.no_app, Toast.LENGTH_LONG).show()
+    }
+
+    private companion object {
+        /** A base gratuita do MapaRadar sai uma vez por mês; a folga evita avisar antes da nova. */
+        const val DATA_MAX_AGE_MS = 35L * 24 * 60 * 60 * 1000
     }
 }

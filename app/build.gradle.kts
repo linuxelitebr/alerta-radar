@@ -23,11 +23,11 @@ android {
         applicationId = "io.github.linuxelitebr.alertaradar"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.4.0"
     }
 
-    // Se existir dados-locais/alertas.csv, a base entra no APK. Ela nunca vai para o repositório.
+    // Se existir dados-locais/alertas.csv, a base entra no APK, só para uso pessoal. Veja docs/DADOS.md.
     sourceSets["main"].assets.directories.add(rootProject.file("dados-locais").path)
 
     signingConfigs {

@@ -21,6 +21,8 @@ data class AlertConfig(
     val overspeedWarning: Boolean = true,
     /** Bipe curto ao chegar num ponto de fiscalização dentro do limite. */
     val arrivalBeep: Boolean = true,
+    /** Bipes cada vez mais rápidos e agudos até a fiscalização. Substitui o bipe de chegada. */
+    val progressiveBeeps: Boolean = false,
 )
 
 /** [announced] indica que o aviso sonoro deste ponto já foi dado. */
@@ -49,6 +51,8 @@ data class EngineResult(
     val ahead: List<Upcoming> = emptyList(),
     /** Ponto já anunciado cujo limite está sendo excedido agora. */
     val overLimit: AlertPoint? = null,
+    /** Etapa dos bipes progressivos, de 1 (longe) a [AlertEngine.PROXIMITY_STAGES] (em cima), ou null sem bipes. */
+    val proximity: Int? = null,
 )
 
 /**
@@ -93,8 +97,22 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         }
         val ahead = ahead(fix, heading, nearby)
         val overLimit = ahead.firstOrNull { it.announced && isOverLimit(fix, it.point) }?.point
-        return EngineResult(events, ahead, overLimit)
+        return EngineResult(events, ahead, overLimit, proximity(fix, nearby))
     }
+
+    /** Usa o tempo até o ponto, e não a distância, para a urgência ser a mesma em qualquer velocidade. */
+    private fun proximity(fix: Fix, nearby: List<Upcoming>): Int? {
+        if (!beepsProgressively(fix)) return null
+        val target = nearby.firstOrNull {
+            val state = tracked[it.point]
+            it.point.type.group == AlertGroup.ENFORCEMENT && state != null && !state.silent && !state.passed
+        } ?: return null
+        val seconds = target.distance / fix.speedMps
+        return 1 + STAGE_SECONDS.count { seconds <= it }
+    }
+
+    /** Em trânsito lento o ponto demora a passar, e os bipes só cansariam. */
+    private fun beepsProgressively(fix: Fix) = config.progressiveBeeps && fix.speedMps >= PROGRESSIVE_MIN_MPS
 
     /** A tela olha mais longe que o aviso sonoro, com um corredor de largura limitada. */
     private fun ahead(fix: Fix, heading: Double, nearby: List<Upcoming>): List<Upcoming> {
@@ -140,7 +158,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             state.slowDownDone = true
             return AlertEvent.SlowDown(item.point, item.distance)
         }
-        if (!config.arrivalBeep || state.arrivalDone || item.point.type.group != AlertGroup.ENFORCEMENT) return null
+        if (!config.arrivalBeep || beepsProgressively(fix) || state.arrivalDone || item.point.type.group != AlertGroup.ENFORCEMENT) return null
         state.arrivalDone = true
         return AlertEvent.Arriving(item.point, item.distance)
     }
@@ -184,6 +202,9 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     companion object {
         /** Alcance do que aparece na tela. */
         const val VISIBLE_METERS = 2000.0
+        const val PROXIMITY_STAGES = 4
+        private val STAGE_SECONDS = listOf(9.0, 6.0, 3.0)
+        private const val PROGRESSIVE_MIN_MPS = 5.5
         private const val MAX_ACCURACY_METERS = 100.0
         private const val MIN_SPEED_MPS = 2.8
         private const val MERGE_METERS = 80.0

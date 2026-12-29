@@ -4,9 +4,7 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 
 ## Próxima versão
 
-- **Aviso de base antiga.** Sinal na tela quando a base tiver mais de 35 dias, com orientação para baixar e importar a mais nova. Funciona sem internet, pela data da base.
-- **Bipes progressivos (opcional).** Bipes mais frequentes e mais agudos conforme o radar se aproxima. Desligado de início.
-- **Publicação automática.** Criar o release com os APKs a partir da tag. Depende dos segredos descritos em [PUBLICACAO.md](PUBLICACAO.md).
+- **Base aberta da ANTT, se a qualidade for boa.** Pontos das rodovias federais concedidas já na instalação. Importar outra base a substitui por inteiro. Precisa deixar claro que não cobre cidades nem as demais rodovias.
 
 ## Depois
 
@@ -17,7 +15,6 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 
 ## Em avaliação
 
-- **Base aberta da ANTT.** Radares das rodovias federais concedidas, em licença Creative Commons Atribuição, com o sentido da via. Pode reduzir avisos da pista contrária. Não cobre cidades nem as demais rodovias.
 - **Previsão de chuva no caminho.** Útil para motociclistas, mas exige a permissão de internet e o envio da localização a um serviço externo. Só entraria desligada de início, com a posição arredondada e sem uso quando o usuário não ativar.
 
 ## Descartado por enquanto

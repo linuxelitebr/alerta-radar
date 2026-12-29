@@ -19,6 +19,7 @@ GPS → MonitorService ─────────┘        └→ Monitor.stat
 | Excesso na tela | só depois do aviso do ponto, se mais de 2 km/h acima do limite |
 | Pontos vizinhos | mesmo grupo a até 80 m gera um só aviso, salvo se o limite for menor |
 | Segundo aviso | a 6 s do ponto (mínimo de 80 m): "Reduza" se mais de 2 km/h acima do limite; senão, um bipe, só em radares e semáforos |
+| Bipes progressivos | opcionais, a mais de 20 km/h; mudam a 9, 6 e 3 s do ponto |
 | Repetição | liberada 200 m depois de passar, ou ao se afastar do ponto |
 | Sem avisos | abaixo de 10 km/h ou com precisão do GPS pior que 100 m |
 
