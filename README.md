@@ -23,6 +23,7 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar an
 
 - Liga e desliga cada tipo de alerta.
 - Ajusta a antecedência, o jeito de falar e a voz, entre as instaladas no aparelho.
+- Atalho para a previsão de chuva, no app de clima do aparelho ou no navegador.
 - Início rápido: botão nas Configurações rápidas do Android e lembrete quando o Bluetooth do carro ou do capacete conecta.
 
 **Seus pontos**

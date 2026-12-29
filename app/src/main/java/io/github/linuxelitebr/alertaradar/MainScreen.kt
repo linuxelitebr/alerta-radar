@@ -113,6 +113,7 @@ class ScreenActions(
     val openLocationSettings: () -> Unit = {},
     val installVoice: () -> Unit = {},
     val openUrl: (Int) -> Unit = {},
+    val openWeather: () -> Unit = {},
     val addPoint: (Position, AlertType, Int?) -> Unit = { _, _, _ -> },
     /** Por que não dá para marcar agora: em movimento ou com GPS impreciso. */
     val explainAdd: (Boolean) -> Unit = {},
@@ -289,6 +290,7 @@ private fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Uni
         ) { open(Page.HOW) }
         LinkRow(stringResource(R.string.quick_title)) { open(Page.QUICK) }
         LinkRow(stringResource(R.string.mine_title), formatNumber(state.personal.size)) { open(Page.MINE) }
+        LinkRow(stringResource(R.string.weather), onClick = actions.openWeather)
         LinkRow(
             stringResource(R.string.battery),
             stringResource(if (state.batteryRestricted) R.string.battery_restricted else R.string.battery_ok),

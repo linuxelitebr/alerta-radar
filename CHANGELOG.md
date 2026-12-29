@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.8.0] - 2026-12-29
+
+### Adicionado
+
+- Atalho "Previsão de chuva" na tela inicial, para consultar antes de sair. Abre o app de clima do aparelho ou, se não houver, uma busca no Google. O Alerta Radar continua sem acesso à internet.
+
 ## [0.7.1] - 2026-12-29
 
 ### Corrigido
