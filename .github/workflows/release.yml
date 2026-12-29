@@ -22,6 +22,11 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           grep -q "versionName = \"$version\"" app/build.gradle.kts || { echo "A tag não corresponde ao versionName do app"; exit 1; }
+      - name: Separar as notas da versão
+        run: |
+          awk -v v="## [${GITHUB_REF_NAME#v}]" 'index($0, "## [") == 1 { on = index($0, v) == 1; next } on' CHANGELOG.md > notas.md
+          grep -q '[^[:space:]]' notas.md || { echo "Falta a seção desta versão no CHANGELOG.md"; exit 1; }
+          printf '\n---\n\nO APK não inclui base de pontos. Baixe o CSV no [MapaRadar](https://www.maparadar.com) e importe no app.\n' >> notas.md
       - name: Testar
         run: ./gradlew test
       - name: Compilar e assinar
@@ -37,12 +42,14 @@ jobs:
           trap 'rm -f "$KEYSTORE_FILE"' EXIT
           ./gradlew :app:assembleRelease
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify app/build/outputs/apk/release/app-release.apk
-      - name: Criar rascunho da release
+      - name: Publicar a release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          apk="alerta-radar-${TAG#v}-publico.apk"
+          version="${TAG#v}"
+          apk="alerta-radar-$version-publico.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
+          if unzip -l "$apk" | grep -E 'assets/.*\.(csv|xls)'; then echo "O APK contém uma base de pontos"; exit 1; fi
           sha256sum "$apk" > SHA256SUMS
-          gh release create "$TAG" "$apk" SHA256SUMS --draft --title "${TAG#v}" --generate-notes
+          gh release create "$TAG" "$apk" SHA256SUMS --verify-tag --title "$version" --notes-file notas.md

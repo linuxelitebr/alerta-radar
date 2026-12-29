@@ -2,7 +2,9 @@
 
 1. Aumente `versionCode` e `versionName` em `app/build.gradle.kts` e atualize o `CHANGELOG.md`.
 2. Crie e envie a tag: `git tag v0.1.0 && git push origin v0.1.0`.
-3. O fluxo `release.yml` testa, assina e anexa o APK a um rascunho de release. Revise e publique.
+3. O fluxo `release.yml` testa, assina e **publica** o release, com o APK e o texto da versão no `CHANGELOG.md`. Leva alguns minutos; acompanhe na aba Actions.
+
+Não há etapa de revisão: confira o CHANGELOG antes de enviar a tag.
 
 O fluxo compila a partir de uma cópia limpa do repositório, então gera só o APK sem base, `alerta-radar-X.Y.Z-publico.apk`.
 
