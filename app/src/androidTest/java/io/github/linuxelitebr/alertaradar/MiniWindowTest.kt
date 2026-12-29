@@ -60,4 +60,29 @@ class MiniWindowTest {
         Thread.sleep(3_000)
         assertFalse(phone.isMini())
     }
+
+    @Test
+    fun abreComOGestoDeInicio() = withGestures {
+        phone.startAlerts()
+        phone.swipeHome()
+        assertMini()
+    }
+
+    @Test
+    fun abreComOGestoDeInicioDepoisDoIcone() = withGestures {
+        phone.openFromLauncher()
+        phone.waitForButton(R.string.start_description).click()
+        phone.waitForButton(R.string.stop)
+        phone.swipeHome()
+        assertMini()
+    }
+
+    private fun withGestures(block: () -> Unit) {
+        phone.useGestures(true)
+        try {
+            block()
+        } finally {
+            phone.useGestures(false)
+        }
+    }
 }

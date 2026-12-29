@@ -114,6 +114,18 @@ class Phone {
         return found
     }
 
+    /** Navegação por gestos, em que o caminho até o início é outro. Só vale do Android 10 em diante. */
+    fun useGestures(on: Boolean) {
+        val overlay = if (on) "gestural" else "threebutton"
+        shell("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.$overlay")
+        Thread.sleep(3_000)
+        device.waitForIdle()
+    }
+
+    fun swipeHome() {
+        device.swipe(device.displayWidth / 2, device.displayHeight - 2, device.displayWidth / 2, device.displayHeight / 3, 12)
+    }
+
     fun isMini(): Boolean {
         var mini = false
         instrumentation.runOnMainSync { mini = activity()?.isInPictureInPictureMode == true }
