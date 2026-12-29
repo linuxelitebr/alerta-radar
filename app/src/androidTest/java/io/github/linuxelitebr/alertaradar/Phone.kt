@@ -96,7 +96,7 @@ class Phone {
     fun startAlerts() {
         context.startActivity(MainActivity.startIntent(context))
         waitFor("alertas ligados") { Monitor.state.value.running && Monitor.state.value.gps == GpsStatus.OK }
-        waitForText(R.string.hold_to_stop)
+        waitForButton(R.string.stop)
     }
 
     fun openFromLauncher() = context.startActivity(

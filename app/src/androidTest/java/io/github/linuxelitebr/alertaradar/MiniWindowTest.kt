@@ -2,6 +2,7 @@ package io.github.linuxelitebr.alertaradar
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +35,7 @@ class MiniWindowTest {
     fun abreQuandoOAppFoiAbertoPeloIcone() {
         phone.openFromLauncher()
         phone.waitForButton(R.string.start_description).click()
-        phone.waitForText(R.string.hold_to_stop)
+        phone.waitForButton(R.string.stop)
         phone.device.pressHome()
         assertMini()
     }
@@ -46,8 +47,17 @@ class MiniWindowTest {
         assertMini()
         phone.openFromLauncher()
         phone.waitFor("painel inteiro") { !phone.isMini() }
-        phone.waitForText(R.string.hold_to_stop)
+        phone.waitForButton(R.string.stop)
         phone.device.pressHome()
         assertMini()
+    }
+
+    @Test
+    fun naoAbreComOsAlertasParados() {
+        phone.openFromLauncher()
+        phone.waitForButton(R.string.start_description)
+        phone.device.pressHome()
+        Thread.sleep(3_000)
+        assertFalse(phone.isMini())
     }
 }
