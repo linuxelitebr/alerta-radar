@@ -94,6 +94,9 @@ data class ScreenState(
     val batteryRestricted: Boolean = false,
     val voiceMissing: Boolean = false,
     val voices: List<String> = emptyList(),
+    val bluetoothAllowed: Boolean = false,
+    val notificationsOff: Boolean = false,
+    val pairedDevices: List<PairedDevice> = emptyList(),
     val volumeLow: Boolean = false,
 )
 
@@ -115,9 +118,12 @@ class ScreenActions(
     val openMap: (AlertPoint) -> Unit = {},
     val exportPersonal: () -> Unit = {},
     val importPersonal: () -> Unit = {},
+    val addTile: () -> Unit = {},
+    val allowBluetooth: () -> Unit = {},
+    val openBluetoothSettings: () -> Unit = {},
 )
 
-private enum class Page { HOME, TYPES, HOW, ABOUT, DATA, MINE }
+private enum class Page { HOME, TYPES, HOW, ABOUT, DATA, MINE, QUICK }
 
 @Composable
 fun AppScreen(state: ScreenState, actions: ScreenActions) {
@@ -136,6 +142,7 @@ fun AppScreen(state: ScreenState, actions: ScreenActions) {
             Page.ABOUT -> About(state, actions, back) { page = Page.DATA }
             Page.DATA -> DataPage(state, actions, back)
             Page.MINE -> MyPoints(state, actions, back)
+            Page.QUICK -> QuickStart(state, actions, back)
         }
     }
 }
@@ -162,6 +169,16 @@ private fun Driving(state: ScreenState, actions: ScreenActions) {
 
 /** Em movimento, o painel volta a ocupar a tela. */
 private const val MOVING_KMH = 10
+
+/** Arquivo aberto por outro app: só substitui a base depois da confirmação. */
+@Composable
+fun ConfirmImport(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    confirmButton = { TextButton(onConfirm) { Text(stringResource(R.string.confirm_import_yes), fontWeight = FontWeight.SemiBold) } },
+    dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    text = { Text(stringResource(R.string.confirm_import, name), color = Palette.Ink) },
+    containerColor = Palette.Raised,
+)
 
 /** Diálogo, e não Toast: o Android 12 corta mensagens com mais de duas linhas. */
 @Composable
@@ -265,6 +282,7 @@ private fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Uni
             stringResource(R.string.how_title),
             leadTimes.firstOrNull { it.first == alerts.leadTimeSeconds }?.let { stringResource(it.second) }.orEmpty(),
         ) { open(Page.HOW) }
+        LinkRow(stringResource(R.string.quick_title)) { open(Page.QUICK) }
         LinkRow(stringResource(R.string.mine_title), formatNumber(state.personal.size)) { open(Page.MINE) }
         LinkRow(
             stringResource(R.string.battery),
@@ -549,7 +567,7 @@ private fun Fact(name: String, value: String) = Row(Modifier.fillMaxWidth(), Arr
 }
 
 @Composable
-private fun SwitchRow(
+fun SwitchRow(
     title: String,
     checked: Boolean,
     subtitle: String? = null,
@@ -593,7 +611,7 @@ fun Problems(state: ScreenState, actions: ScreenActions) {
 }
 
 @Composable
-private fun Problem(message: Int, button: Int? = null, action: () -> Unit = {}) {
+fun Problem(message: Int, button: Int? = null, action: () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp)
             .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(14.dp))

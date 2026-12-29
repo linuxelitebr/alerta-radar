@@ -2,15 +2,22 @@ package io.github.linuxelitebr.alertaradar
 
 import android.Manifest
 import android.app.PictureInPictureParams
+import android.app.StatusBarManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.ContentResolver
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.provider.OpenableColumns
+import android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
 import android.speech.tts.TextToSpeech
@@ -26,7 +33,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -50,6 +60,10 @@ class MainActivity : ComponentActivity() {
     private var importing by mutableStateOf(false)
     private var importMessage by mutableStateOf<String?>(null)
     private var mini by mutableStateOf(false)
+    private var offered by mutableStateOf<Uri?>(null)
+    private var bluetoothAllowed by mutableStateOf(false)
+    private var notificationsOff by mutableStateOf(false)
+    private var pairedDevices by mutableStateOf(emptyList<PairedDevice>())
 
     /** Sair para as configurações ou para o navegador não deve abrir a janelinha. */
     private var openingOtherScreen = false
@@ -77,12 +91,78 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val bluetoothPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        refreshBluetooth()
+        if (!bluetoothAllowed) toast(R.string.need_bluetooth)
+    }
+
+    /** Vem do botão rápido, do lembrete ou de um arquivo aberto em outro app. */
+    private fun handle(intent: Intent) {
+        // Reaberto pela lista de recentes, o app recebe de novo o pedido antigo.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        when (intent.action) {
+            ACTION_START -> lifecycleScope.launch {
+                repository.load()
+                val hasPoints = repository.data.value?.let { it.base.isNotEmpty() || it.personal.isNotEmpty() } == true
+                if (hasPoints && !Monitor.state.value.running) start()
+            }
+            Intent.ACTION_VIEW -> offerImport(intent.data)
+            Intent.ACTION_SEND ->
+                offerImport(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+        }
+    }
+
+    private fun offerImport(uri: Uri?) {
+        if (uri?.scheme == ContentResolver.SCHEME_CONTENT) offered = uri
+    }
+
+    private fun fileName(uri: Uri): String = try {
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    } catch (_: RuntimeException) {
+        null // O nome é só informativo, e o outro app pode falhar de qualquer jeito.
+    } ?: getString(R.string.this_file)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handle(intent)
+    }
+
+    private fun refreshBluetooth() {
+        bluetoothAllowed = BluetoothReminder.isAllowed(this)
+        pairedDevices = BluetoothReminder.pairedDevices(this)
+        notificationsOff = !NotificationManagerCompat.from(this).areNotificationsEnabled()
+    }
+
+    private fun allowBluetooth() = bluetoothPermission.launch(
+        buildList {
+            if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.toTypedArray(),
+    )
+
+    private fun addTile() {
+        if (Build.VERSION.SDK_INT < 33) return
+        getSystemService(StatusBarManager::class.java).requestAddTileService(
+            ComponentName(this, StartTile::class.java), getString(R.string.app_name),
+            Icon.createWithResource(this, R.drawable.ic_notification), mainExecutor,
+        ) { result ->
+            when (result) {
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> toast(R.string.tile_added)
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> toast(R.string.tile_exists)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         speaker = AlertSpeaker.acquire(this)
         lifecycleScope.launch { repository.load() }
+        if (savedInstanceState == null) handle(intent)
         val installed = packageManager.getPackageInfo(packageName, 0)
         val version = installed.versionName.orEmpty()
 
@@ -124,10 +204,20 @@ class MainActivity : ComponentActivity() {
                             voiceMissing = voice == VoiceStatus.MISSING,
                             volumeLow = volumeLow,
                             voices = voices,
+                            bluetoothAllowed = bluetoothAllowed,
+                            notificationsOff = notificationsOff,
+                            pairedDevices = pairedDevices,
                         ),
                         actions = actions,
                     )
                     importMessage?.let { MessageDialog(it) { importMessage = null } }
+                    offered?.let { uri ->
+                        ConfirmImport(
+                            name = remember(uri) { fileName(uri) },
+                            onConfirm = { offered = null; importFile(uri) },
+                            onDismiss = { offered = null },
+                        )
+                    }
                 }
             }
         }
@@ -162,6 +252,9 @@ class MainActivity : ComponentActivity() {
         openMap = ::openMap,
         exportPersonal = { open { exporter.launch("meus-pontos.csv") } },
         importPersonal = { open { personalPicker.launch(arrayOf("*/*")) } },
+        addTile = ::addTile,
+        allowBluetooth = ::allowBluetooth,
+        openBluetoothSettings = { open { startActivity(Intent(ACTION_BLUETOOTH_SETTINGS)) } },
     )
 
     private fun addPoint(position: Position, type: AlertType, limit: Int?) {
@@ -210,6 +303,7 @@ class MainActivity : ComponentActivity() {
         if (MonitorService.hasPreciseLocation(this)) locationDenied = false
         batteryRestricted = !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         volumeLow = MonitorService.isVolumeLow(this)
+        refreshBluetooth()
     }
 
     override fun onUserLeaveHint() {
@@ -294,8 +388,14 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, R.string.no_app, Toast.LENGTH_LONG).show()
     }
 
-    private companion object {
+    companion object {
+        private const val ACTION_START = "io.github.linuxelitebr.alertaradar.START"
+
+        /** Abre o app e inicia os alertas. */
+        fun startIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .setAction(ACTION_START).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
         /** A base gratuita do MapaRadar sai uma vez por mês; a folga evita avisar antes da nova. */
-        const val DATA_MAX_AGE_MS = 35L * 24 * 60 * 60 * 1000
+        private const val DATA_MAX_AGE_MS = 35L * 24 * 60 * 60 * 1000
     }
 }

@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.linuxelitebr.alertaradar"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.6.0"
+        versionCode = 10
+        versionName = "0.7.0"
     }
 
     // Uma base em dados-locais/ entra no APK, só para uso pessoal. Veja docs/DADOS.md.

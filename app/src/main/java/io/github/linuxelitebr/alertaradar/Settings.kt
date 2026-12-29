@@ -21,6 +21,8 @@ data class UserSettings(
     val speechStyle: SpeechStyle = SpeechStyle.NORMAL,
     /** Nome da voz no sintetizador, ou null para a padrão do Android. */
     val voice: String? = null,
+    /** Endereços Bluetooth que disparam o lembrete de iniciar. */
+    val reminderDevices: Set<String> = emptySet(),
 )
 
 class Settings private constructor(context: Context) {
@@ -44,6 +46,7 @@ class Settings private constructor(context: Context) {
             putBoolean(GPS_LOSS, new.gpsLossWarning)
             putString(SPEECH_STYLE, new.speechStyle.name)
             putString(VOICE, new.voice)
+            putStringSet(REMINDER_DEVICES, new.reminderDevices)
         }
     }
 
@@ -64,6 +67,7 @@ class Settings private constructor(context: Context) {
             gpsLossWarning = prefs.getBoolean(GPS_LOSS, default.gpsLossWarning),
             speechStyle = SpeechStyle.entries.find { it.name == prefs.getString(SPEECH_STYLE, null) } ?: default.speechStyle,
             voice = prefs.getString(VOICE, null),
+            reminderDevices = prefs.getStringSet(REMINDER_DEVICES, emptySet()).orEmpty().toSet(),
         )
     }
 
@@ -79,6 +83,7 @@ class Settings private constructor(context: Context) {
         private const val GPS_LOSS = "gps_loss"
         private const val SPEECH_STYLE = "speech_style"
         private const val VOICE = "voice"
+        private const val REMINDER_DEVICES = "reminder_devices"
 
         @Volatile private var instance: Settings? = null
         fun get(context: Context) = instance ?: synchronized(this) {
