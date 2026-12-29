@@ -10,7 +10,7 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só, que é avisar do r
 
 **Na estrada**
 
-- Mostra o próximo ponto, a distância e o limite, a partir de 2 km.
+- Mostra o que vem nos próximos 2 km: o tipo do ponto, a distância e o limite de velocidade, quando a base informa.
 - Avisa mais cedo quanto mais rápido você estiver.
 - Os bipes aceleram perto do radar e chegam ao máximo 100 m antes, distância ajustável. Dentro do limite são discretos; acima, viram sirene e a voz manda reduzir.
 - Funciona com a tela apagada ou atrás de outro app, com uma janelinha opcional.
