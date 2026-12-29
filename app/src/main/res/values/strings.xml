@@ -87,7 +87,7 @@
     <string name="step_open">Abra o MapaRadar e entre com a sua conta.</string>
     <string name="step_format">Em Formato do GPS, escolha &lt;b>CSV&lt;/b>.</string>
     <string name="step_types">Em Tipo de Alerta, marque &lt;b>todos&lt;/b> os tipos.</string>
-    <string name="step_import">Exporte, volte aqui e importe o arquivo.</string>
+    <string name="step_import">Exporte e abra o arquivo baixado com o Alerta Radar, ou volte aqui e importe.</string>
     <string name="import_missing">A base não tem: %1$s. Se quiser esses avisos, exporte de novo com todos os tipos marcados.</string>
     <string name="ok">Entendi</string>
     <string name="see">Ver</string>
@@ -124,6 +124,31 @@
     <string name="remove">Remover</string>
     <string name="remove_confirm">Remover este ponto (%1$s)?</string>
     <string name="cancel">Cancelar</string>
+
+    <string name="quick_title">Início rápido</string>
+    <string name="tile_title">Botão nas Configurações rápidas</string>
+    <string name="tile_detail">Fica no menu que desce do topo da tela e inicia os alertas com um toque.</string>
+    <string name="tile_manual">Abra o menu que desce do topo da tela, toque no lápis e arraste o Alerta Radar para os botões ativos.</string>
+    <string name="tile_add">Adicionar o botão</string>
+    <string name="tile_added">Botão adicionado</string>
+    <string name="tile_exists">O botão já está lá</string>
+    <string name="tile_on">Ligado</string>
+    <string name="tile_off">Iniciar</string>
+    <string name="reminder_setting">Lembrete ao conectar o Bluetooth</string>
+    <string name="reminder_detail">Escolha o carro ou o intercomunicador do capacete. Quando ele conectar, uma notificação oferece iniciar os alertas.</string>
+    <string name="reminder_choose">Escolher aparelho</string>
+    <string name="reminder_empty">Nenhum aparelho encontrado. Ligue o Bluetooth e pareie o seu.</string>
+    <string name="open_bluetooth">Abrir Bluetooth</string>
+    <string name="reminder_title">Vai dirigir?</string>
+    <string name="reminder_text">Toque para iniciar os alertas</string>
+    <string name="channel_reminder">Lembrete de iniciar</string>
+    <string name="need_bluetooth">Para escolher o aparelho, libere em Permissões > Dispositivos próximos.</string>
+    <string name="need_notifications">As notificações estão bloqueadas, e o lembrete não vai aparecer.</string>
+
+    <string name="open_with">Importar no Alerta Radar</string>
+    <string name="confirm_import">Importar %1$s? Ele substitui a base atual. Os seus pontos continuam.</string>
+    <string name="confirm_import_yes">Importar</string>
+    <string name="this_file">este arquivo</string>
 
     <string name="import_file">Importar arquivo</string>
     <string name="import_ok">Base atualizada: %1$s pontos (%2$s linhas ignoradas).</string>

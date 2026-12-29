@@ -2,6 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.7.0] - 2026-12-29
+
+### Adicionado
+
+- Botão nas Configurações rápidas do Android, que inicia os alertas com um toque.
+- Lembrete ao conectar o Bluetooth do carro ou do intercomunicador: uma notificação oferece iniciar os alertas.
+- O CSV do MapaRadar pode ser aberto ou compartilhado direto com o app, que pede confirmação antes de trocar a base.
+
 ## [0.6.0] - 2026-12-29
 
 ### Adicionado

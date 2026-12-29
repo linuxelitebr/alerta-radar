@@ -125,6 +125,7 @@ class MonitorService : Service(), LocationListener {
             stopSelf()
             return
         }
+        BluetoothReminder.cancel(this)
         scope = MainScope()
         speaker = AlertSpeaker.acquire(this)
         locationManager = applicationContext.getSystemService(LocationManager::class.java)

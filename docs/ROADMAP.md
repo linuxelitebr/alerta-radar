@@ -8,7 +8,7 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 
 ## Depois
 
-- Botão nas Configurações rápidas do Android.
+- **Sentido nos pontos marcados pelo usuário.** Evitaria avisos da pista contrária. Falta um jeito confiável de saber a direção: quem para a moto de lado marcaria o sentido errado.
 - Testes automáticos de tela, som e GPS.
 - Play Store.
 
