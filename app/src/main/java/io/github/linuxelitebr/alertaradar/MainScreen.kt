@@ -327,7 +327,7 @@ private fun StartButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun PrimaryButton(text: String, onClick: () -> Unit) {
+fun PrimaryButton(text: String, onClick: () -> Unit) {
     Button(onClick, Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
         Text(text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
     }

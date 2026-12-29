@@ -240,7 +240,7 @@ class MainActivity : ComponentActivity() {
         },
         openAppSettings = ::openAppSettings,
         openBatterySettings = {
-            Toast.makeText(this, R.string.battery_help, Toast.LENGTH_LONG).show()
+            toast(R.string.battery_help)
             openAppSettings()
         },
         openLocationSettings = { open { startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS)) } },
@@ -261,7 +261,13 @@ class MainActivity : ComponentActivity() {
         // Seis casas, como no arquivo: assim o ponto exportado e reimportado é o mesmo.
         fun rounded(degrees: Double) = (degrees * 1e6).roundToLong() / 1e6
         val point = AlertPoint(rounded(position.latitude), rounded(position.longitude), type, limit)
-        lifecycleScope.launch { toast(if (repository.addPersonal(point)) R.string.add_saved else R.string.add_exists) }
+        lifecycleScope.launch {
+            val saved = repository.addPersonal(point)
+            val message = getString(if (saved) R.string.add_saved else R.string.add_exists, type.label)
+            toast(message)
+            // Falado também: com capacete ou celular no suporte, o aviso no rodapé passa batido.
+            speaker.announce(message)
+        }
     }
 
     private fun openMap(point: AlertPoint) {
@@ -269,7 +275,15 @@ class MainActivity : ComponentActivity() {
         open { startActivity(Intent(Intent.ACTION_VIEW, "geo:$place?q=$place".toUri())) }
     }
 
-    private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    private fun toast(message: Int) = toast(getString(message))
+
+    /** O Android enfileira os avisos; sem cancelar o anterior, toques repetidos os exibiriam um a um. */
+    private fun toast(message: String) {
+        lastToast?.cancel()
+        lastToast = Toast.makeText(this, message, Toast.LENGTH_LONG).also { it.show() }
+    }
+
+    private var lastToast: Toast? = null
 
     private var demonstration: Job? = null
 
@@ -381,7 +395,7 @@ class MainActivity : ComponentActivity() {
 
     private fun failedToOpen() {
         openingOtherScreen = false
-        Toast.makeText(this, R.string.no_app, Toast.LENGTH_LONG).show()
+        toast(R.string.no_app)
     }
 
     companion object {

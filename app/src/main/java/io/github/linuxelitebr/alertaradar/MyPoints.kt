@@ -66,34 +66,58 @@ fun AddButton(ready: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Um toque para o tipo e, se ele fiscaliza velocidade, outro para o limite. */
+/** Tipo, limite se ele fiscaliza velocidade, e confirmação: de luva, é fácil tocar na linha errada. */
 @Composable
 fun AddPoint(onSave: (AlertType, Int?) -> Unit, onCancel: () -> Unit) {
     var type by remember { mutableStateOf<AlertType?>(null) }
-    val back = { if (type == null) onCancel() else type = null }
+    var limit by remember { mutableStateOf<Int?>(null) }
+    var confirming by remember { mutableStateOf(false) }
+    val back = {
+        when {
+            confirming && type?.enforcesSpeed == true -> confirming = false
+            type != null -> { type = null; confirming = false }
+            else -> onCancel()
+        }
+    }
     BackHandler(onBack = back)
     Scrollable {
         val chosen = type
-        if (chosen == null) {
-            Title(stringResource(R.string.add_title), back)
-            Text(stringResource(R.string.add_detail), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
-            markable.forEach { option ->
-                LinkRow(option.label) { if (option.enforcesSpeed) type = option else onSave(option, null) }
-            }
-        } else {
-            Title(chosen.label, back)
-            Text(stringResource(R.string.add_limit), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
-            limits.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { limit ->
-                        SecondaryButton(limit.toString(), Modifier.weight(1f)) { onSave(chosen, limit) }
+        when {
+            chosen == null -> {
+                Title(stringResource(R.string.add_title), back)
+                Text(stringResource(R.string.add_detail), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
+                markable.forEach { option ->
+                    LinkRow(option.label) {
+                        type = option
+                        limit = null
+                        confirming = !option.enforcesSpeed
                     }
                 }
             }
-            SecondaryButton(stringResource(R.string.add_unknown)) { onSave(chosen, null) }
+            !confirming -> {
+                val choose = { value: Int? -> limit = value; confirming = true }
+                Title(chosen.label, back)
+                Text(stringResource(R.string.add_limit), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
+                limits.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+                        pair.forEach { value -> SecondaryButton(value.toString(), Modifier.weight(1f)) { choose(value) } }
+                    }
+                }
+                SecondaryButton(stringResource(R.string.add_unknown)) { choose(null) }
+            }
+            else -> {
+                Title(stringResource(R.string.add_confirm), back)
+                Text(describe(chosen, limit), Modifier.padding(top = 24.dp), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.add_detail), Modifier.padding(top = 8.dp, bottom = 32.dp), color = Palette.Muted)
+                PrimaryButton(stringResource(R.string.save)) { onSave(chosen, limit) }
+                Spacer(Modifier.height(12.dp))
+                SecondaryButton(stringResource(R.string.cancel), onClick = onCancel)
+            }
         }
     }
 }
+
+private fun describe(type: AlertType, limit: Int?) = if (limit == null) type.label else "${type.label}, $limit km/h"
 
 @Composable
 fun MyPoints(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {
@@ -108,7 +132,7 @@ fun MyPoints(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scr
                 Modifier.weight(1f).clickable(role = Role.Button) { actions.openMap(point) }
                     .heightIn(min = 64.dp).padding(vertical = 10.dp),
             ) {
-                Text(point.speedLimit?.let { "${point.type.label}, $it km/h" } ?: point.type.label)
+                Text(describe(point.type, point.speedLimit))
                 Text(
                     String.format(Locale.ROOT, "%.5f, %.5f", point.latitude, point.longitude),
                     color = Palette.Muted, style = MaterialTheme.typography.bodySmall,

@@ -25,6 +25,9 @@ class PanelTest {
         phone.waitFor("posição para marcar") { Monitor.state.value.stoppedAt?.latitude == -22.4 }
         phone.waitForButton(R.string.add_point).click()
         phone.waitForText(AlertType.SPEED_BUMP.label).click()
+        val save = phone.waitForText(phone.context.getString(R.string.save))
+        assertTrue("salvou sem confirmar", points.none { it.type == AlertType.SPEED_BUMP })
+        save.click()
         phone.waitFor("ponto salvo") { points.any { it.type == AlertType.SPEED_BUMP && it.latitude == -22.4 } }
     }
 
