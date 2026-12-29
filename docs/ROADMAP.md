@@ -21,5 +21,5 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 - **Silenciar um ponto.** Quem cala o radar da pista contrária fica sem aviso no dia em que passar no outro sentido.
 - **Encerrar sozinho quando parado.** Num engarrafamento longo, o motorista ficaria sem alertas. Encerrar é sempre manual.
 - **Frase "reduza ou poderá ser multado".** O aviso "Reduza! Limite 60." já diz o que fazer em menos tempo, o que importa perto do radar.
-- **Radares enviados por usuários.** Exigem servidor, moderação e internet.
+- **Envio de radares pelo app.** Exige servidor, moderação e internet. Quem quiser colaborar exporta os seus pontos e abre um pull request.
 - **Android Auto.** Restrito para apps instalados fora da loja.

@@ -9,6 +9,7 @@ App Android que avisa por bipe e voz quando você se aproxima de radares, lombad
 - A distância do aviso acompanha a sua velocidade.
 - Os bipes aceleram conforme o radar se aproxima e chegam ao máximo 100 m antes, distância ajustável. Acima do limite, viram sirene e o app fala para reduzir.
 - Painel escuro, em pé ou deitado, e janelinha sobre outros apps.
+- Faltou uma lombada na base? Pare no local e marque no "+". Os seus pontos podem ser exportados e [enviados para a comunidade](docs/DADOS.md#enviar-pontos-para-a-comunidade).
 - Cada tipo de alerta pode ser ligado ou desligado.
 - Não coleta dados: o app nem pede permissão de internet. Veja [Privacidade](docs/PRIVACIDADE.md).
 

@@ -19,8 +19,18 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 
-/** [importedAt] é null quando a base veio no APK. */
-class AlertData(val index: AlertIndex, val importedAt: Long?) {
+/**
+ * [base] é a importada ou a que veio no APK; [importedAt] é null nesse segundo caso.
+ * [community] vem do repositório, em dados/comunidade.csv, e [personal] foi marcada pelo usuário.
+ */
+class AlertData(
+    val base: List<AlertPoint>,
+    val importedAt: Long?,
+    val community: List<AlertPoint>,
+    val personal: List<AlertPoint>,
+) {
+    /** Um ponto pessoal enviado ao repositório volta na base da comunidade; distinct() tira a repetição. */
+    val index = AlertIndex((base + community + personal).distinct())
     val countByType: Map<AlertType, Int> = index.points.groupingBy { it.type }.eachCount()
 }
 
@@ -31,9 +41,10 @@ sealed interface ImportResult {
     data object Unreadable : ImportResult
 }
 
-/** Base em uso: o arquivo importado pelo usuário ou, na falta dele, o que veio no APK. */
+/** Reúne as três origens de pontos. Importar uma base nova não mexe nos pontos do usuário. */
 class AlertRepository private constructor(private val context: Context) {
     private val file = File(context.filesDir, "alertas.csv")
+    private val personalFile = File(context.filesDir, "meus-pontos.csv")
     private val mutex = Mutex()
     private val state = MutableStateFlow<AlertData?>(null)
 
@@ -53,7 +64,8 @@ class AlertRepository private constructor(private val context: Context) {
                 val result = temporary.reader().use(CsvParser::parse)
                 if (result.points.isEmpty()) return@withContext ImportResult.NoValidPoints
                 if (!temporary.renameTo(file)) return@withContext ImportResult.Unreadable
-                state.value = AlertData(AlertIndex(result.points), importDate())
+                val current = state.value ?: readStored()
+                state.value = AlertData(result.points, importDate(), current.community, current.personal)
                 ImportResult.Success(result.points.size, result.skippedLines, missingTypes(result.points))
             } catch (_: IOException) {
                 ImportResult.Unreadable
@@ -64,6 +76,74 @@ class AlertRepository private constructor(private val context: Context) {
             } finally {
                 temporary.delete()
             }
+        }
+    }
+
+    /** Devolve false se já existe um ponto desse tipo no local ou se não foi possível gravar. */
+    suspend fun addPersonal(point: AlertPoint): Boolean = changePersonal { data ->
+        if (data.index.hasSame(point)) null else data.personal + point
+    }
+
+    suspend fun removePersonal(point: AlertPoint): Boolean = changePersonal { it.personal - point }
+
+    /** Soma os pontos do arquivo aos que já existem. Devolve quantos entraram, ou null se o arquivo não serve. */
+    suspend fun importPersonal(uri: Uri): Int? {
+        val points = withContext(Dispatchers.IO) {
+            val temporary = File(context.cacheDir, "importando-pontos.csv")
+            try {
+                val input = context.contentResolver.openInputStream(uri) ?: return@withContext null
+                if (input.use { copyLimited(it, temporary) }) temporary.reader().use(CsvParser::parse).points else null
+            } catch (e: IOException) {
+                Log.w(TAG, "Pontos ilegíveis", e)
+                null
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Pontos ilegíveis", e)
+                null
+            } finally {
+                temporary.delete()
+            }
+        }
+        // Uma base inteira aqui seria engano, e exportá-la depois poderia violar a licença dela.
+        if (points.isNullOrEmpty() || points.size > MAX_PERSONAL) return null
+        var added = 0
+        val saved = changePersonal { data ->
+            val new = points.filterNot(data.index::hasSame)
+            added = new.size
+            data.personal + new
+        }
+        return if (saved) added else null
+    }
+
+    suspend fun exportPersonal(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        val points = state.value?.personal.orEmpty()
+        try {
+            val output = context.contentResolver.openOutputStream(uri, "wt") ?: return@withContext false
+            output.use { it.write(CsvParser.format(points).toByteArray()) }
+            true
+        } catch (e: IOException) {
+            Log.w(TAG, "Exportação falhou", e)
+            false
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Exportação falhou", e)
+            false
+        }
+    }
+
+    /** Grava num arquivo temporário e troca: uma falha no meio não pode apagar os pontos do usuário. */
+    private suspend fun changePersonal(change: (AlertData) -> List<AlertPoint>?): Boolean = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val current = state.value ?: readStored()
+            val personal = change(current) ?: return@withContext false
+            try {
+                val temporary = File(context.filesDir, "meus-pontos.tmp")
+                temporary.writeText(CsvParser.format(personal))
+                if (!temporary.renameTo(personalFile)) return@withContext false
+            } catch (e: IOException) {
+                Log.w(TAG, "Não gravou os pontos", e)
+                return@withContext false
+            }
+            state.value = AlertData(current.base, current.importedAt, current.community, personal)
+            true
         }
     }
 
@@ -91,12 +171,22 @@ class AlertRepository private constructor(private val context: Context) {
 
     /** Uma base importada ilegível ou sem pontos não pode esconder a que veio no APK. */
     private fun readStored(): AlertData {
+        val community = parse { context.assets.open(COMMUNITY_NAME) }
+        val personal = if (personalFile.isFile) parse { personalFile.inputStream() } else emptyList()
+        // Ilegível: guarda uma cópia, porque o próximo ponto marcado regravaria o arquivo.
+        if (personal.isEmpty() && personalFile.length() > 0) {
+            try {
+                personalFile.copyTo(File(context.filesDir, "meus-pontos.bak"), overwrite = true)
+            } catch (e: IOException) {
+                Log.w(TAG, "Cópia dos pontos falhou", e)
+            }
+        }
         if (file.isFile) {
             val points = parse { file.inputStream() }
-            if (points.isNotEmpty()) return AlertData(AlertIndex(points), importDate())
+            if (points.isNotEmpty()) return AlertData(points, importDate(), community, personal)
         }
         val bundled = BUNDLED_NAMES.firstNotNullOfOrNull { name -> parse { context.assets.open(name) }.ifEmpty { null } }
-        return AlertData(AlertIndex(bundled.orEmpty()), null)
+        return AlertData(bundled.orEmpty(), null, community, personal)
     }
 
     private fun parse(open: () -> InputStream): List<AlertPoint> = try {
@@ -112,6 +202,8 @@ class AlertRepository private constructor(private val context: Context) {
         private const val TAG = "AlertaRadar"
         /** Nomes aceitos em dados-locais/, num build pessoal. O segundo é o do arquivo baixado do MapaRadar. */
         private val BUNDLED_NAMES = listOf("alertas.csv", "maparadar.csv.xls", "maparadar.csv")
+        private const val COMMUNITY_NAME = "comunidade.csv"
+        private const val MAX_PERSONAL = 5_000
         private const val MAX_IMPORT_BYTES = 20L * 1024 * 1024
 
         @Volatile private var instance: AlertRepository? = null

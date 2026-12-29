@@ -28,7 +28,7 @@ jobs:
         run: |
           apk=app/build/outputs/apk/release/app-release-unsigned.apk
           ./gradlew :app:assembleRelease
-          if unzip -l "$apk" | grep -E 'assets/.*\.(csv|xls)'; then echo "APK sem base contém uma base"; exit 1; fi
+          if unzip -l "$apk" | grep -v assets/comunidade.csv | grep -E 'assets/.*\.(csv|xls)'; then echo "APK sem base contém uma base"; exit 1; fi
           cp samples/exemplo.csv dados-locais/maparadar.csv.xls
           ./gradlew :app:assembleRelease
           unzip -l "$apk" | grep assets/maparadar.csv.xls

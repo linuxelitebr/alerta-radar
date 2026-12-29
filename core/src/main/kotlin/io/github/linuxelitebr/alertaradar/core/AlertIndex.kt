@@ -22,6 +22,10 @@ class AlertIndex(val points: List<AlertPoint>) {
         return found
     }
 
+    /** Já há um ponto igual aqui? A folga cobre o erro do GPS entre duas marcações. */
+    fun hasSame(point: AlertPoint, radius: Double = 30.0) =
+        near(point.latitude, point.longitude, radius).any { it.type == point.type }
+
     private fun cell(degrees: Double) = floor(degrees / CELL_DEGREES).toInt()
     private fun key(y: Int, x: Int) = (y.toLong() shl 32) or (x.toLong() and 0xFFFFFFFFL)
 

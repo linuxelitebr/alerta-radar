@@ -21,6 +21,8 @@ tasks.test {
     // Teste opcional com a base completa, que não faz parte do repositório.
     val base = listOf("alertas.csv", "maparadar.csv.xls", "maparadar.csv")
         .map { rootProject.file("dados-locais/$it") }.firstOrNull { it.isFile }
+    systemProperty("baseComunidade", rootProject.file("dados/comunidade.csv").path)
+    inputs.file(rootProject.file("dados/comunidade.csv"))
     systemProperty("baseLocal", base?.path.orEmpty())
     inputs.dir(rootProject.file("dados-locais")).optional().withPropertyName("dadosLocais")
     testLogging { showStandardStreams = true }

@@ -44,8 +44,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,6 +72,7 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertConfig
+import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import java.text.NumberFormat
 import java.util.Date
@@ -81,6 +84,9 @@ data class ScreenState(
     val loading: Boolean = false,
     val countByType: Map<AlertType, Int> = emptyMap(),
     val importedAt: Long? = null,
+    /** Só os pontos da base principal, sem os da comunidade e os do usuário. */
+    val baseCount: Int = 0,
+    val personal: List<AlertPoint> = emptyList(),
     /** A base tem mais de um mês, contado da importação ou da instalação do app. */
     val dataOld: Boolean = false,
     val version: String = "",
@@ -104,15 +110,20 @@ class ScreenActions(
     val openLocationSettings: () -> Unit = {},
     val installVoice: () -> Unit = {},
     val openUrl: (Int) -> Unit = {},
+    val addPoint: (Position, AlertType, Int?) -> Unit = { _, _, _ -> },
+    val removePoint: (AlertPoint) -> Unit = {},
+    val openMap: (AlertPoint) -> Unit = {},
+    val exportPersonal: () -> Unit = {},
+    val importPersonal: () -> Unit = {},
 )
 
-private enum class Page { HOME, TYPES, HOW, ABOUT, DATA }
+private enum class Page { HOME, TYPES, HOW, ABOUT, DATA, MINE }
 
 @Composable
 fun AppScreen(state: ScreenState, actions: ScreenActions) {
     Surface(Modifier.fillMaxSize(), color = Palette.Black, contentColor = Palette.Ink) {
         if (state.monitor.running) {
-            DrivingPanel(state, actions)
+            Driving(state, actions)
             return@Surface
         }
         var page by rememberSaveable { mutableStateOf(Page.HOME) }
@@ -124,9 +135,33 @@ fun AppScreen(state: ScreenState, actions: ScreenActions) {
             Page.HOW -> How(state, actions, back)
             Page.ABOUT -> About(state, actions, back) { page = Page.DATA }
             Page.DATA -> DataPage(state, actions, back)
+            Page.MINE -> MyPoints(state, actions, back)
         }
     }
 }
+
+@Composable
+private fun Driving(state: ScreenState, actions: ScreenActions) {
+    // A posição é a do toque no "+": escolher o tipo com o veículo já saindo não desloca o ponto.
+    var adding by remember { mutableStateOf<Position?>(null) }
+    val moving = state.monitor.speedKmh > MOVING_KMH
+    LaunchedEffect(moving) { if (moving) adding = null }
+    val position = adding
+    if (position == null) {
+        DrivingPanel(state, actions) { adding = state.monitor.stoppedAt }
+    } else {
+        AddPoint(
+            onSave = { type, limit ->
+                actions.addPoint(position, type, limit)
+                adding = null
+            },
+            onCancel = { adding = null },
+        )
+    }
+}
+
+/** Em movimento, o painel volta a ocupar a tela. */
+private const val MOVING_KMH = 10
 
 /** Diálogo, e não Toast: o Android 12 corta mensagens com mais de duas linhas. */
 @Composable
@@ -138,7 +173,7 @@ fun MessageDialog(message: String, onDismiss: () -> Unit) = AlertDialog(
 )
 
 @Composable
-private fun Scrollable(content: @Composable ColumnScope.() -> Unit) {
+fun Scrollable(content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(rememberScrollState())
@@ -149,7 +184,7 @@ private fun Scrollable(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Title(text: String, back: (() -> Unit)? = null) {
+fun Title(text: String, back: (() -> Unit)? = null) {
     Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         if (back != null) {
             val description = stringResource(R.string.back)
@@ -178,7 +213,7 @@ private fun Chevron(left: Boolean = false) {
 }
 
 @Composable
-private fun LinkRow(title: String, value: String = "", valueColor: Color = Palette.Muted, onClick: () -> Unit) {
+fun LinkRow(title: String, value: String = "", valueColor: Color = Palette.Muted, onClick: () -> Unit) {
     HorizontalDivider()
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(vertical = 8.dp),
@@ -194,7 +229,7 @@ private fun LinkRow(title: String, value: String = "", valueColor: Color = Palet
 @Composable
 private fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
     val total = state.countByType.values.sum()
-    val empty = !state.loading && total == 0
+    val empty = !state.loading && state.baseCount == 0 && state.personal.isEmpty()
     Scrollable {
         Title(stringResource(R.string.app_name))
         Text(
@@ -213,7 +248,11 @@ private fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Uni
             StartButton(enabled = total > 0, actions.start, Modifier.align(Alignment.CenterHorizontally))
         }
         Problems(state, actions)
-        if (state.dataOld && total > 0) OldDataNotice { open(Page.DATA) }
+        when {
+            state.loading || empty -> Unit
+            state.baseCount == 0 -> DataNotice(R.string.base_missing) { open(Page.DATA) }
+            state.dataOld -> DataNotice(R.string.data_old) { open(Page.DATA) }
+        }
         Spacer(Modifier.height(32.dp))
         Spacer(Modifier.weight(1f))
         val alerts = state.settings.alerts
@@ -226,6 +265,7 @@ private fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Uni
             stringResource(R.string.how_title),
             leadTimes.firstOrNull { it.first == alerts.leadTimeSeconds }?.let { stringResource(it.second) }.orEmpty(),
         ) { open(Page.HOW) }
+        LinkRow(stringResource(R.string.mine_title), formatNumber(state.personal.size)) { open(Page.MINE) }
         LinkRow(
             stringResource(R.string.battery),
             stringResource(if (state.batteryRestricted) R.string.battery_restricted else R.string.battery_ok),
@@ -271,14 +311,14 @@ private fun PrimaryButton(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(onClick, modifier.fillMaxWidth().heightIn(min = 60.dp)) {
         Text(text, color = Palette.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
-private fun OldDataNotice(onClick: () -> Unit) {
+private fun DataNotice(message: Int, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Raised)
             .clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp),
@@ -286,7 +326,7 @@ private fun OldDataNotice(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(10.dp).background(Palette.Amber, CircleShape))
-        Text(stringResource(R.string.data_old), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+        Text(stringResource(message), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
         Text(stringResource(R.string.see), color = Palette.Amber)
     }
 }
@@ -483,7 +523,7 @@ private fun About(
     HorizontalDivider()
     Spacer(Modifier.height(14.dp))
     Fact(stringResource(R.string.data_row), stringResource(R.string.data_points, formatNumber(total)))
-    if (total > 0) {
+    if (state.baseCount > 0) {
         val date = state.importedAt?.let { DateFormat.getDateFormat(LocalContext.current).format(Date(it)) }
         Fact(
             stringResource(R.string.data_origin),

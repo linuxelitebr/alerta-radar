@@ -25,6 +25,6 @@ O veículo segue para o norte e passa pelo ponto informado. Teste também com a 
 
 ## Dados
 
-Não envie bases de radares de terceiros nem trajetos reais seus. Veja [docs/DADOS.md](docs/DADOS.md).
+Pontos que você marcou no local são bem-vindos em `dados/comunidade.csv`. Não envie bases de terceiros nem trajetos seus. Veja como em [docs/DADOS.md](docs/DADOS.md#enviar-pontos-para-a-comunidade).
 
 Ao contribuir, você concorda em licenciar seu código sob a [Apache 2.0](LICENSE). Trate todos com respeito.

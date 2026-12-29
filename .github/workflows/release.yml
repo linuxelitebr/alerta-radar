@@ -50,6 +50,6 @@ jobs:
           version="${TAG#v}"
           apk="alerta-radar-$version-publico.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
-          if unzip -l "$apk" | grep -E 'assets/.*\.(csv|xls)'; then echo "O APK contém uma base de pontos"; exit 1; fi
+          if unzip -l "$apk" | grep -v assets/comunidade.csv | grep -E 'assets/.*\.(csv|xls)'; then echo "O APK contém uma base de pontos"; exit 1; fi
           sha256sum "$apk" > SHA256SUMS
           gh release create "$TAG" "$apk" SHA256SUMS --verify-tag --title "$version" --notes-file notas.md

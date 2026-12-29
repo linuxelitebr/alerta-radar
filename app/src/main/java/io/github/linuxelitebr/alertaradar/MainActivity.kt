@@ -31,11 +31,14 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.linuxelitebr.alertaradar.core.AlertEngine
+import io.github.linuxelitebr.alertaradar.core.AlertPoint
+import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.Proximity
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
+import kotlin.math.roundToLong
 
 class MainActivity : ComponentActivity() {
     private val settings by lazy { Settings.get(this) }
@@ -58,6 +61,20 @@ class MainActivity : ComponentActivity() {
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importFile(uri)
+    }
+
+    private val personalPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) lifecycleScope.launch {
+            val added = repository.importPersonal(uri)
+            importMessage = if (added == null) getString(R.string.mine_import_failed)
+            else resources.getQuantityString(R.plurals.mine_imported, added, added)
+        }
+    }
+
+    private val exporter = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) lifecycleScope.launch {
+            toast(if (repository.exportPersonal(uri)) R.string.mine_exported else R.string.mine_export_failed)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -98,6 +115,8 @@ class MainActivity : ComponentActivity() {
                             loading = data == null || importing,
                             countByType = data?.countByType.orEmpty(),
                             importedAt = data?.importedAt,
+                            baseCount = data?.base?.size ?: 0,
+                            personal = data?.personal.orEmpty(),
                             dataOld = isOld(data?.importedAt ?: installed.lastUpdateTime),
                             version = version,
                             locationDenied = locationDenied,
@@ -138,7 +157,26 @@ class MainActivity : ComponentActivity() {
         openLocationSettings = { open { startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS)) } },
         installVoice = { open { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) } },
         openUrl = { url -> open { startActivity(Intent(Intent.ACTION_VIEW, getString(url).toUri())) } },
+        addPoint = ::addPoint,
+        removePoint = { point -> lifecycleScope.launch { repository.removePersonal(point) } },
+        openMap = ::openMap,
+        exportPersonal = { open { exporter.launch("meus-pontos.csv") } },
+        importPersonal = { open { personalPicker.launch(arrayOf("*/*")) } },
     )
+
+    private fun addPoint(position: Position, type: AlertType, limit: Int?) {
+        // Seis casas, como no arquivo: assim o ponto exportado e reimportado é o mesmo.
+        fun rounded(degrees: Double) = (degrees * 1e6).roundToLong() / 1e6
+        val point = AlertPoint(rounded(position.latitude), rounded(position.longitude), type, limit)
+        lifecycleScope.launch { toast(if (repository.addPersonal(point)) R.string.add_saved else R.string.add_exists) }
+    }
+
+    private fun openMap(point: AlertPoint) {
+        val place = "${point.latitude},${point.longitude}"
+        open { startActivity(Intent(Intent.ACTION_VIEW, "geo:$place?q=$place".toUri())) }
+    }
+
+    private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     private var demonstration: Job? = null
 

@@ -52,4 +52,34 @@ class CsvParserTest {
         assertEquals(2, result.points.size)
         assertEquals(60, result.points[0].speedLimit)
     }
+
+    @Test
+    fun `o que foi exportado volta igual`() {
+        val points = AlertType.entries.mapIndexed { i, type ->
+            AlertPoint(-23.123456 - i, -46.654321, type, if (type.enforcesSpeed) 60 else null)
+        }
+        val result = CsvParser.parse(CsvParser.format(points).reader())
+        assertEquals(points, result.points)
+        assertEquals(0, result.skippedLines)
+    }
+
+    @Test
+    fun `reconhece o mesmo ponto marcado de novo`() {
+        val point = AlertPoint(-23.0, -46.0, AlertType.SPEED_BUMP, null)
+        val index = AlertIndex(listOf(point))
+        assertEquals(true, index.hasSame(point.copy(latitude = -23.0002)))
+        assertEquals(false, index.hasSame(point.copy(latitude = -23.0005)))
+        assertEquals(false, index.hasSame(point.copy(type = AlertType.TOLL)))
+    }
+
+    /** Valida o que chega por pull request. */
+    @Test
+    fun `a base da comunidade e valida`() {
+        val result = java.io.File(System.getProperty("baseComunidade")!!).reader().use(CsvParser::parse)
+        assertEquals("Linhas inválidas", 0, result.skippedLines)
+        for (point in result.points) {
+            assertEquals("Tipo desconhecido: $point", false, point.type == AlertType.OTHER)
+            assertEquals("Fora do Brasil: $point", true, point.latitude in -34.0..5.5 && point.longitude in -74.0..-28.0)
+        }
+    }
 }

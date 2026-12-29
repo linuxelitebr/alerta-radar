@@ -1,0 +1,147 @@
+package io.github.linuxelitebr.alertaradar
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.dp
+import io.github.linuxelitebr.alertaradar.core.AlertPoint
+import io.github.linuxelitebr.alertaradar.core.AlertType
+import java.util.Locale
+
+/** Lombada primeiro: é o que mais falta nas bases. */
+private val markable = AlertType.entries.filter { it != AlertType.OTHER }.sortedByDescending { it == AlertType.SPEED_BUMP }
+private val limits = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110)
+
+@Composable
+fun AddButton(onClick: () -> Unit) {
+    val description = stringResource(R.string.add_point)
+    Box(
+        Modifier.size(60.dp).clip(CircleShape).border(2.dp, Palette.Amber, CircleShape).clickable(onClick = onClick)
+            .clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = description
+                onClick { onClick(); true }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(22.dp)) {
+            val width = 3.dp.toPx()
+            drawLine(Palette.Amber, Offset(0f, center.y), Offset(size.width, center.y), width, StrokeCap.Round)
+            drawLine(Palette.Amber, Offset(center.x, 0f), Offset(center.x, size.height), width, StrokeCap.Round)
+        }
+    }
+}
+
+/** Um toque para o tipo e, se ele fiscaliza velocidade, outro para o limite. */
+@Composable
+fun AddPoint(onSave: (AlertType, Int?) -> Unit, onCancel: () -> Unit) {
+    var type by remember { mutableStateOf<AlertType?>(null) }
+    val back = { if (type == null) onCancel() else type = null }
+    BackHandler(onBack = back)
+    Scrollable {
+        val chosen = type
+        if (chosen == null) {
+            Title(stringResource(R.string.add_title), back)
+            Text(stringResource(R.string.add_detail), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
+            markable.forEach { option ->
+                LinkRow(option.label) { if (option.enforcesSpeed) type = option else onSave(option, null) }
+            }
+        } else {
+            Title(chosen.label, back)
+            Text(stringResource(R.string.add_limit), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
+            limits.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+                    pair.forEach { limit ->
+                        SecondaryButton(limit.toString(), Modifier.weight(1f)) { onSave(chosen, limit) }
+                    }
+                }
+            }
+            SecondaryButton(stringResource(R.string.add_unknown)) { onSave(chosen, null) }
+        }
+    }
+}
+
+@Composable
+fun MyPoints(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {
+    var removing by remember { mutableStateOf<AlertPoint?>(null) }
+    Title(stringResource(R.string.mine_title), back)
+    Text(stringResource(R.string.mine_help), Modifier.padding(top = 16.dp, bottom = 20.dp), color = Palette.Muted)
+    // Os mais novos primeiro. O arquivo tem poucos pontos: não precisa de lista preguiçosa.
+    state.personal.asReversed().take(MAX_SHOWN).forEach { point ->
+        HorizontalDivider()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.weight(1f).clickable(role = Role.Button) { actions.openMap(point) }
+                    .heightIn(min = 64.dp).padding(vertical = 10.dp),
+            ) {
+                Text(point.speedLimit?.let { "${point.type.label}, $it km/h" } ?: point.type.label)
+                Text(
+                    String.format(Locale.ROOT, "%.5f, %.5f", point.latitude, point.longitude),
+                    color = Palette.Muted, style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            TextButton({ removing = point }) { Text(stringResource(R.string.remove), color = Palette.Amber) }
+        }
+    }
+    if (state.personal.size > MAX_SHOWN) {
+        Text(stringResource(R.string.mine_more, state.personal.size - MAX_SHOWN), color = Palette.Muted)
+    }
+    Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.weight(1f))
+    if (state.personal.isNotEmpty()) {
+        Text(
+            stringResource(R.string.mine_privacy), Modifier.padding(bottom = 16.dp),
+            color = Palette.Muted, style = MaterialTheme.typography.bodySmall,
+        )
+        SecondaryButton(stringResource(R.string.mine_export), onClick = actions.exportPersonal)
+        Spacer(Modifier.height(12.dp))
+    }
+    SecondaryButton(stringResource(R.string.mine_import), onClick = actions.importPersonal)
+
+    removing?.let { point ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            confirmButton = {
+                TextButton({ actions.removePoint(point); removing = null }) { Text(stringResource(R.string.remove)) }
+            },
+            dismissButton = { TextButton({ removing = null }) { Text(stringResource(R.string.cancel)) } },
+            text = { Text(stringResource(R.string.remove_confirm, point.type.label), color = Palette.Ink) },
+            containerColor = Palette.Raised,
+        )
+    }
+}
+
+private const val MAX_SHOWN = 200
