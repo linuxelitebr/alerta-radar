@@ -62,19 +62,45 @@ class MiniWindowTest {
     }
 
     @Test
-    fun abreComOGestoDeInicio() = withGestures {
-        phone.startAlerts()
-        phone.swipeHome()
-        assertMini()
-    }
+    fun gestoAtalho1() = withGestures { phone.startAlerts(); phone.swipeHome(); assertGesture() }
 
     @Test
-    fun abreComOGestoDeInicioDepoisDoIcone() = withGestures {
+    fun gestoIcone1() = withGestures {
         phone.openFromLauncher()
         phone.waitForButton(R.string.start_description).click()
         phone.waitForButton(R.string.stop)
         phone.swipeHome()
-        assertMini()
+        assertGesture()
+    }
+
+    @Test
+    fun gestoAtalho2() = withGestures { phone.startAlerts(); phone.swipeHome(); assertGesture() }
+
+    @Test
+    fun gestoIcone2() = withGestures {
+        phone.openFromLauncher()
+        phone.waitForButton(R.string.start_description).click()
+        phone.waitForButton(R.string.stop)
+        phone.swipeHome()
+        assertGesture()
+    }
+
+    @Test
+    fun gestoAtalho3() = withGestures { phone.startAlerts(); phone.swipeHome(); assertGesture() }
+
+    @Test
+    fun gestoIcone3() = withGestures {
+        phone.openFromLauncher()
+        phone.waitForButton(R.string.start_description).click()
+        phone.waitForButton(R.string.stop)
+        phone.swipeHome()
+        assertGesture()
+    }
+
+    private fun assertGesture() {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (!phone.isMini() && System.currentTimeMillis() < deadline) Thread.sleep(200)
+        org.junit.Assert.assertTrue("na frente: ${phone.device.currentPackageName}", phone.isMini())
     }
 
     private fun withGestures(block: () -> Unit) {

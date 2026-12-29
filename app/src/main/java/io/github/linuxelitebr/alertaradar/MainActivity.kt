@@ -309,7 +309,7 @@ class MainActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // A partir do Android 12, o próprio sistema abre a janelinha (setAutoEnterEnabled).
-        if (Build.VERSION.SDK_INT < 31 && !openingOtherScreen) enterMini()
+        if ((Build.VERSION.SDK_INT < 31 || PIP == "B") && !openingOtherScreen) enterMini()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -323,7 +323,12 @@ class MainActivity : ComponentActivity() {
 
     private fun miniParams(autoEnter: Boolean): PictureInPictureParams {
         val builder = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
-        if (Build.VERSION.SDK_INT >= 31) builder.setAutoEnterEnabled(autoEnter)
+        if (Build.VERSION.SDK_INT >= 31) builder.setAutoEnterEnabled(autoEnter && PIP != "B")
+        if (Build.VERSION.SDK_INT >= 31 && PIP == "C") {
+            val r = android.graphics.Rect(); window.decorView.getGlobalVisibleRect(r)
+            val h = r.width() * 9 / 16; val top = r.centerY() - h / 2
+            builder.setSeamlessResizeEnabled(false).setSourceRectHint(android.graphics.Rect(r.left, top, r.right, top + h))
+        }
         return builder.build()
     }
 
@@ -389,6 +394,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val PIP = "A"
         private const val ACTION_START = "io.github.linuxelitebr.alertaradar.START"
 
         /** Abre o app e inicia os alertas. */
