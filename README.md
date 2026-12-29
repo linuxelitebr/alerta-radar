@@ -12,7 +12,8 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar an
 
 - Mostra o que vem nos próximos 2 km: o tipo do ponto, a distância e o limite de velocidade, quando a base informa.
 - Quanto mais rápido você estiver, mais cedo ele avisa.
-- Os bipes aceleram perto do radar e chegam ao máximo cerca de 100 m antes, distância ajustável. Dentro do limite, são discretos. Acima dele, viram sirene e a voz manda reduzir.
+- Conforme o radar se aproxima, os bipes ficam mais rápidos. O ritmo mais rápido começa cerca de 100 m antes do radar, e você pode mudar essa distância.
+- Se você estiver dentro do limite de velocidade, os bipes são discretos. Se estiver acima, eles viram sirene e a voz manda reduzir.
 - Funciona com a tela apagada ou atrás de outro app, com uma janelinha opcional.
 - Tem painel escuro, em pé ou deitado, com opção de manter a tela acesa.
 - Avisa quando o GPS perde o sinal, em vez de ficar calado como se estivesse tudo bem.
