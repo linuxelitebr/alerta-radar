@@ -55,6 +55,8 @@
     <string name="test_reduce">Reduza! Limite 60.</string>
     <string name="test_phrase">Radar fixo a 300 metros. Limite 60.</string>
 
+    <string name="weather">Previsão de chuva</string>
+    <string name="url_weather" translatable="false">https://www.google.com/search?q=previs%C3%A3o+de+chuva+por+hora</string>
     <string name="battery">Bateria</string>
     <string name="battery_ok">Sem restrições</string>
     <string name="battery_restricted">Ajustar</string>

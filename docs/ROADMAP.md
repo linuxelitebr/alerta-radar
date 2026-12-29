@@ -12,12 +12,9 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 - Testes automáticos de som.
 - Play Store.
 
-## Em avaliação
-
-- **Previsão de chuva no caminho.** Útil para motociclistas, mas exige a permissão de internet e o envio da localização a um serviço externo. Só entraria desligada de início, com a posição arredondada e sem uso quando o usuário não ativar.
-
 ## Descartado por enquanto
 
+- **Aviso de chuva no caminho.** Exigiria internet e o envio da posição, e a previsão gratuita para o Brasil é por hora e por região, sem precisão para dizer onde vai chover na estrada. No lugar, há um atalho para consultar antes de sair.
 - **Silenciar um ponto.** Quem cala o radar da pista contrária fica sem aviso no dia em que passar no outro sentido.
 - **Encerrar sozinho quando parado.** Num engarrafamento longo, o motorista ficaria sem alertas. Encerrar é sempre manual.
 - **Frase "reduza ou poderá ser multado".** O aviso "Reduza! Limite 60." já diz o que fazer em menos tempo, o que importa perto do radar.

@@ -246,6 +246,7 @@ class MainActivity : ComponentActivity() {
         openLocationSettings = { open { startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS)) } },
         installVoice = { open { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) } },
         openUrl = { url -> open { startActivity(Intent(Intent.ACTION_VIEW, getString(url).toUri())) } },
+        openWeather = ::openWeather,
         addPoint = ::addPoint,
         explainAdd = { moving -> toast(if (moving) R.string.add_moving else R.string.add_imprecise) },
         removePoint = { point -> lifecycleScope.launch { repository.removePersonal(point) } },
@@ -268,6 +269,25 @@ class MainActivity : ComponentActivity() {
             // Falado também: com capacete ou celular no suporte, o aviso no rodapé passa batido.
             speaker.announce(message)
         }
+    }
+
+    /**
+     * O app de clima do aparelho ou, na falta dele, uma busca na web.
+     * Sem a posição no endereço: quem abrir decide se informa onde está.
+     */
+    private fun openWeather() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                openingOtherScreen = true
+                startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_WEATHER))
+                return
+            } catch (_: ActivityNotFoundException) {
+                // Nem todo fabricante declara o app de clima.
+            } catch (_: SecurityException) {
+                // Declarado, mas fechado para outros apps.
+            }
+        }
+        open { startActivity(Intent(Intent.ACTION_VIEW, getString(R.string.url_weather).toUri())) }
     }
 
     private fun openMap(point: AlertPoint) {

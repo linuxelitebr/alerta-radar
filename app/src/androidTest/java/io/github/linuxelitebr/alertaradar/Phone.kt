@@ -120,6 +120,12 @@ class Phone {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
     )
 
+    fun scrollToEnd() {
+        val x = device.displayWidth / 2
+        shell("input swipe $x ${device.displayHeight * 3 / 4} $x ${device.displayHeight / 4} 300")
+        Thread.sleep(1_000)
+    }
+
     fun waitForText(text: String): UiObject2 = find(By.text(text), text)
     fun waitForButton(id: Int): UiObject2 = find(By.desc(context.getString(id)), context.getString(id))
 
