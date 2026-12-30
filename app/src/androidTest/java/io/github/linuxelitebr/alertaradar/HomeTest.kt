@@ -11,6 +11,7 @@ class HomeTest {
     private val phone = Phone()
 
     @Before fun setUp() = phone.turnOn()
+
     @After fun tearDown() = phone.turnOff()
 
     @Test

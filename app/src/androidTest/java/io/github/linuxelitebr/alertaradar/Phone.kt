@@ -28,6 +28,7 @@ class Phone {
     private val location = context.getSystemService(LocationManager::class.java)
 
     @Volatile private var fix = Location(LocationManager.GPS_PROVIDER)
+
     @Volatile private var driving = true
     private val gps = thread(start = false, isDaemon = true) {
         while (driving) {
@@ -131,7 +132,8 @@ class Phone {
 
     private fun find(selector: androidx.test.uiautomator.BySelector, name: String): UiObject2 {
         val found = device.wait(Until.findObject(selector), TIMEOUT_MS)
-        assertNotNull("Não apareceu na tela: $name (janelinha: ${isMini()}, ligado: ${Monitor.state.value.running}, tela: ${screenTexts()})", found)
+        val situation = "janelinha: ${isMini()}, ligado: ${Monitor.state.value.running}, tela: ${screenTexts()}"
+        assertNotNull("Não apareceu na tela: $name ($situation)", found)
         return found
     }
 

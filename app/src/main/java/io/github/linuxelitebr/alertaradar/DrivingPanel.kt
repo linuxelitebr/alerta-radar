@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -254,7 +254,9 @@ private fun NextPoint(reading: Reading, modifier: Modifier, others: Int) {
         Box(
             Modifier.fillMaxWidth().padding(top = 4.dp).height(10.dp).clip(CircleShape).background(Palette.Track)
                 .drawBehind {
-                    drawRoundRect(accent, size = Size(size.width * progress, size.height), cornerRadius = CornerRadius(size.height / 2))
+                    drawRoundRect(
+                        accent, size = Size(size.width * progress, size.height), cornerRadius = CornerRadius(size.height / 2),
+                    )
                 },
         )
         Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -311,7 +313,10 @@ private fun HoldToStop(onStop: () -> Unit, modifier: Modifier = Modifier) {
             .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = description
-                onClick { stop(); true }
+                onClick {
+                    stop()
+                    true
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -354,7 +359,8 @@ fun MiniPanel(monitor: MonitorState) {
                 )
                 reading.next?.let {
                     Text(
-                        formatDistance(it.distance), color = Palette.Ink, fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
+                        formatDistance(it.distance), color = Palette.Ink,
+                        fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
                         fontSize = (unit * 36f).asText(), lineHeight = (unit * 38f).asText(), maxLines = 1,
                     )
                 }

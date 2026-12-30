@@ -55,4 +55,4 @@ O APK sai em `app/build/outputs/apk/debug` e instala ao lado da versão oficial.
 | Bipe e voz | `app/.../AlertSpeaker.kt` |
 | GPS e segundo plano | `app/.../MonitorService.kt` |
 
-Antes de cada commit, rode `./gradlew test :app:lintDebug`. No Windows, use `gradlew.bat`.
+Antes de cada commit, rode `./gradlew ktlintCheck test :app:lintDebug`. Se a formatação falhar, `./gradlew ktlintFormat` corrige quase tudo. No Windows, use `gradlew.bat`.

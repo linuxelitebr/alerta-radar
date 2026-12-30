@@ -113,6 +113,7 @@
     <string name="add_confirm">Salvar este ponto?</string>
     <string name="save">Salvar</string>
     <string name="add_saved">Ponto salvo: %1$s.</string>
+    <string name="add_failed">Não foi possível salvar (%1$s). Verifique o espaço no aparelho.</string>
     <string name="add_exists">Não salvo. Já existe um ponto igual aqui: %1$s.</string>
     <string name="mine_title">Meus pontos de alerta</string>
     <string name="mine_help">Para marcar, inicie os alertas, pare no local e toque no + do painel. Eles continuam aqui quando você atualiza a base.</string>

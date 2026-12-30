@@ -1,0 +1,159 @@
+package io.github.linuxelitebr.alertaradar
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
+    val total = state.countByType.values.sum()
+    val empty = !state.loading && state.baseCount == 0 && state.personal.isEmpty()
+    Scrollable {
+        Title(stringResource(R.string.app_name))
+        Text(
+            when {
+                state.loading -> stringResource(R.string.data_loading)
+                empty -> stringResource(R.string.data_empty)
+                else -> stringResource(R.string.data_ready, formatNumber(total))
+            },
+            color = Palette.Muted,
+        )
+        Spacer(Modifier.height(32.dp))
+        if (empty) {
+            Text(stringResource(R.string.data_empty_help), Modifier.padding(bottom = 20.dp))
+            ImportSteps(state, actions)
+        } else {
+            StartButton(enabled = total > 0, actions.start, Modifier.align(Alignment.CenterHorizontally))
+        }
+        Problems(state, actions)
+        when {
+            state.loading || empty -> Unit
+            state.baseCount == 0 -> DataNotice(R.string.base_missing) { open(Page.DATA) }
+            state.dataOld -> DataNotice(R.string.data_old) { open(Page.DATA) }
+        }
+        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.weight(1f))
+        val alerts = state.settings.alerts
+        val shown = shownTypes(state)
+        LinkRow(
+            stringResource(R.string.types_title),
+            stringResource(R.string.types_count, shown.count { it in alerts.enabledTypes }, shown.size),
+        ) { open(Page.TYPES) }
+        LinkRow(
+            stringResource(R.string.how_title),
+            leadTimes.firstOrNull { it.first == alerts.leadTimeSeconds }?.let { stringResource(it.second) }.orEmpty(),
+        ) { open(Page.HOW) }
+        LinkRow(stringResource(R.string.quick_title)) { open(Page.QUICK) }
+        LinkRow(stringResource(R.string.mine_title), formatNumber(state.personal.size)) { open(Page.MINE) }
+        LinkRow(stringResource(R.string.weather), onClick = actions.openWeather)
+        LinkRow(
+            stringResource(R.string.battery),
+            stringResource(if (state.batteryRestricted) R.string.battery_restricted else R.string.battery_ok),
+            if (state.batteryRestricted) Palette.Amber else Palette.Muted,
+            actions.openBatterySettings,
+        )
+        LinkRow(stringResource(R.string.about_row), state.version) { open(Page.ABOUT) }
+    }
+}
+
+@Composable
+private fun StartButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val description = stringResource(R.string.start_description)
+    Box(modifier.size(290.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val inset = 6.dp.toPx()
+            drawArc(
+                Color(0xFF4A3A17), 135f, 270f, false, Offset(inset, inset),
+                Size(size.width - 2 * inset, size.height - 2 * inset),
+                style = Stroke(12.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+        Box(
+            Modifier.size(218.dp).clip(CircleShape).background(if (enabled) Palette.Amber else Palette.Line)
+                .clickable(enabled, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = description },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(R.string.start),
+                color = if (enabled) Palette.OnAmber else Palette.Muted,
+                fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold, fontSize = 54.sp, lineHeight = 60.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DataNotice(message: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Raised)
+            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(10.dp).background(Palette.Amber, CircleShape))
+        Text(stringResource(message), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.see), color = Palette.Amber)
+    }
+}
+
+/** O site exporta vários formatos e, sem marcar todos os tipos, a base vem incompleta. */
+@Composable
+private fun ImportSteps(state: ScreenState, actions: ScreenActions) {
+    listOf(R.string.step_open, R.string.step_format, R.string.step_types, R.string.step_import)
+        .forEachIndexed { index, step ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("${index + 1}", Modifier.width(14.dp), color = Palette.Amber, fontWeight = FontWeight.Bold)
+                Text(AnnotatedString.fromHtml(stringResource(step)), Modifier.weight(1f))
+            }
+        }
+    Spacer(Modifier.height(10.dp))
+    PrimaryButton(stringResource(R.string.open_maparadar)) { actions.openUrl(R.string.url_maparadar) }
+    SecondaryButton(
+        stringResource(if (state.loading) R.string.data_loading else R.string.import_file),
+        Modifier.padding(top = 12.dp), actions.importFile,
+    )
+}
+
+@Composable
+fun DataPage(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {
+    Title(stringResource(R.string.data_title), back)
+    Text(
+        stringResource(if (state.dataOld) R.string.data_old_detail else R.string.data_detail),
+        Modifier.padding(top = 16.dp, bottom = 24.dp), color = Palette.Muted,
+    )
+    ImportSteps(state, actions)
+}

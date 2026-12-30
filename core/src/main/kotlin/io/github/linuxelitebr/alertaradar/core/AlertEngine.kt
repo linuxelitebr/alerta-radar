@@ -178,7 +178,8 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             state.slowDownDone = true
             return AlertEvent.SlowDown(item.point, item.distance)
         }
-        if (!config.arrivalBeep || beepsProgressively(fix) || state.arrivalDone || item.point.type.group != AlertGroup.ENFORCEMENT) return null
+        if (!config.arrivalBeep || beepsProgressively(fix) || state.arrivalDone) return null
+        if (item.point.type.group != AlertGroup.ENFORCEMENT) return null
         state.arrivalDone = true
         return AlertEvent.Arriving(item.point, item.distance)
     }

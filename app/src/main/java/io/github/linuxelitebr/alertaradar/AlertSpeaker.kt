@@ -9,7 +9,6 @@ import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.Settings.Secure as SystemSettings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
@@ -19,6 +18,7 @@ import io.github.linuxelitebr.alertaradar.core.Sound
 import io.github.linuxelitebr.alertaradar.core.Tones
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Locale
+import android.provider.Settings.Secure as SystemSettings
 
 enum class VoiceStatus { LOADING, READY, MISSING }
 
@@ -92,6 +92,7 @@ class AlertSpeaker private constructor(private val context: Context) {
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String) = Unit
                 override fun onDone(id: String) = finished(id)
+
                 @Suppress("OVERRIDE_DEPRECATION")
                 override fun onError(id: String) = finished(id)
                 override fun onError(id: String, errorCode: Int) = finished(id)

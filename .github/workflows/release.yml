@@ -8,7 +8,12 @@ permissions:
   contents: write
 
 jobs:
+  tela:
+    uses: ./.github/workflows/tela.yml
+    permissions:
+      contents: read
   release:
+    needs: tela
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,7 +33,7 @@ jobs:
           grep -q '[^[:space:]]' notas.md || { echo "Falta a seção desta versão no CHANGELOG.md"; exit 1; }
           printf '\n---\n\nO APK não inclui base de pontos. Baixe o CSV no [MapaRadar](https://www.maparadar.com) e importe no app.\n' >> notas.md
       - name: Testar
-        run: ./gradlew test
+        run: ./gradlew ktlintCheck test :app:lintDebug
       - name: Compilar e assinar
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

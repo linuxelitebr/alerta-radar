@@ -13,6 +13,7 @@ class MiniWindowTest {
     private val phone = Phone()
 
     @Before fun setUp() = phone.turnOn()
+
     @After fun tearDown() = phone.turnOff()
 
     private fun assertMini() = phone.waitFor("janelinha aberta") { phone.isMini() }
