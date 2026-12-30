@@ -16,6 +16,7 @@ class PanelTest {
     private val points get() = AlertRepository.get(phone.context).data.value!!.personal
 
     @Before fun setUp() = phone.turnOn()
+
     @After fun tearDown() = phone.turnOff()
 
     @Test

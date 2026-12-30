@@ -2,6 +2,19 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.8.1] - 2026-12-29
+
+### Corrigido
+
+- Importar um arquivo de pontos com linhas repetidas duplicava os pontos.
+- Uma falha ao gravar um ponto era informada como "já existe um ponto igual".
+
+### Interno
+
+- Testes da gravação dos pontos do usuário.
+- O release só sai se os testes de tela passarem.
+- Formatação conferida no CI com ktlint, e arquivos grandes divididos por tela.
+
 ## [0.8.0] - 2026-12-29
 
 ### Adicionado

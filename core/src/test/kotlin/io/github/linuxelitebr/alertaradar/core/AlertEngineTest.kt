@@ -79,11 +79,14 @@ class AlertEngineTest {
 
     @Test
     fun `pico dos bipes chega na distancia escolhida`() {
-        for (peak in listOf(50, 100, 200)) for (kmh in listOf(40.0, 60.0, 110.0)) {
-            val step = kmh / 3.6
-            val index = stages(kmh, AlertConfig(progressiveBeeps = true, peakMeters = peak)).indexOf(AlertEngine.PROXIMITY_STAGES)
-            val distance = 600.0 - index * step
-            assertTrue("$peak m a $kmh km/h: $distance", distance >= peak && distance <= peak + 1.1 * step)
+        for (peak in listOf(50, 100, 200)) {
+            for (kmh in listOf(40.0, 60.0, 110.0)) {
+                val step = kmh / 3.6
+                val config = AlertConfig(progressiveBeeps = true, peakMeters = peak)
+                val index = stages(kmh, config).indexOf(AlertEngine.PROXIMITY_STAGES)
+                val distance = 600.0 - index * step
+                assertTrue("$peak m a $kmh km/h: $distance", distance >= peak && distance <= peak + 1.1 * step)
+            }
         }
     }
 

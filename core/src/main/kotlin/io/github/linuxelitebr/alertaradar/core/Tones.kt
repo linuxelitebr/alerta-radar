@@ -33,9 +33,11 @@ class Sound(val notes: List<List<Int>>, val noteMs: Int, val volume: Double, val
 }
 
 object Tones {
+    private val SIREN = listOf(listOf(1480, 1865), listOf(1976, 2489))
     val NORMAL = Sound(listOf(listOf(880), listOf(1175)), 110, 0.8)
     val ARRIVAL = Sound(listOf(listOf(1175)), 110, 0.8)
-    val URGENT = Sound(listOf(listOf(1400, 1760), listOf(), listOf(1400, 1760), listOf(), listOf(1400, 1760)), 110, 0.95, rich = true)
+    val URGENT =
+        Sound(listOf(listOf(1400, 1760), listOf(), listOf(1400, 1760), listOf(), listOf(1400, 1760)), 110, 0.95, rich = true)
 
     class Pulse(val sound: Sound, val intervalMs: Long)
 
@@ -47,6 +49,6 @@ object Tones {
         Pulse(Sound(listOf(listOf(784, 988)), 100, 0.6), 1_300),
         Pulse(Sound(listOf(listOf(880, 1109), listOf(1047, 1319)), 90, 0.7, rich = true), 800),
         Pulse(Sound(listOf(listOf(988, 1245), listOf(1245, 1568), listOf(1568, 1976)), 75, 0.85, rich = true), 480),
-        Pulse(Sound(listOf(listOf(1480, 1865), listOf(1976, 2489), listOf(1480, 1865), listOf(1976, 2489)), 65, 0.95, rich = true), 300),
+        Pulse(Sound(SIREN + SIREN, 65, 0.95, rich = true), 300),
     )
 }

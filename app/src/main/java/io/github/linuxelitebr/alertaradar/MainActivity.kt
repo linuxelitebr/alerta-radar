@@ -3,7 +3,6 @@ package io.github.linuxelitebr.alertaradar
 import android.Manifest
 import android.app.PictureInPictureParams
 import android.app.StatusBarManager
-import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
@@ -17,10 +16,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.OpenableColumns
-import android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
-import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
-import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
-import android.speech.tts.TextToSpeech
 import android.util.Rational
 import android.view.WindowManager
 import android.widget.Toast
@@ -37,15 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.IntentCompat
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import io.github.linuxelitebr.alertaradar.core.AlertEngine
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
-import io.github.linuxelitebr.alertaradar.core.Proximity
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import kotlin.math.roundToLong
@@ -65,8 +55,8 @@ class MainActivity : ComponentActivity() {
     private var notificationsOff by mutableStateOf(false)
     private var pairedDevices by mutableStateOf(emptyList<PairedDevice>())
 
-    /** Sair para as configurações ou para o navegador não deve abrir a janelinha. */
-    private var openingOtherScreen = false
+    private val screens = OtherScreens(this) { toast(R.string.no_app) }
+    private val demo by lazy { BeepDemo(this, speaker, lifecycleScope) }
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         locationDenied = !MonitorService.hasPreciseLocation(this)
@@ -213,7 +203,10 @@ class MainActivity : ComponentActivity() {
                     offered?.let { uri ->
                         ConfirmImport(
                             name = remember(uri) { fileName(uri) },
-                            onConfirm = { offered = null; importFile(uri) },
+                            onConfirm = {
+                                offered = null
+                                importFile(uri)
+                            },
                             onDismiss = { offered = null },
                         )
                     }
@@ -226,36 +219,34 @@ class MainActivity : ComponentActivity() {
         start = ::start,
         stop = { startService(MonitorService.intent(this, MonitorService.ACTION_STOP)) },
         update = { settings.update(it) },
-        importFile = { open { picker.launch(arrayOf("*/*")) } },
+        importFile = { screens.open { picker.launch(arrayOf("*/*")) } },
         test = {
             volumeLow = MonitorService.isVolumeLow(this)
-            demonstration?.cancel()
-            speaker.preview(getString(R.string.test_phrase))
-            if (settings.current.value.alerts.progressiveBeeps) demonstrateBeeps()
+            demo.play(progressive = settings.current.value.alerts.progressiveBeeps)
         },
         previewVoice = { speaker.preview(getString(R.string.test_phrase)) },
         raiseVolume = {
             MonitorService.raiseVolume(this)
             volumeLow = MonitorService.isVolumeLow(this)
         },
-        openAppSettings = ::openAppSettings,
+        openAppSettings = screens::appSettings,
         openBatterySettings = {
             toast(R.string.battery_help)
-            openAppSettings()
+            screens.appSettings()
         },
-        openLocationSettings = { open { startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS)) } },
-        installVoice = { open { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) } },
-        openUrl = { url -> open { startActivity(Intent(Intent.ACTION_VIEW, getString(url).toUri())) } },
-        openWeather = ::openWeather,
+        openLocationSettings = screens::locationSettings,
+        installVoice = screens::installVoice,
+        openUrl = screens::url,
+        openWeather = screens::weather,
         addPoint = ::addPoint,
         explainAdd = { moving -> toast(if (moving) R.string.add_moving else R.string.add_imprecise) },
         removePoint = { point -> lifecycleScope.launch { repository.removePersonal(point) } },
-        openMap = ::openMap,
-        exportPersonal = { open { exporter.launch("meus-pontos.csv") } },
-        importPersonal = { open { personalPicker.launch(arrayOf("*/*")) } },
+        openMap = screens::map,
+        exportPersonal = { screens.open { exporter.launch("meus-pontos.csv") } },
+        importPersonal = { screens.open { personalPicker.launch(arrayOf("*/*")) } },
         addTile = ::addTile,
         allowBluetooth = ::allowBluetooth,
-        openBluetoothSettings = { open { startActivity(Intent(ACTION_BLUETOOTH_SETTINGS)) } },
+        openBluetoothSettings = screens::bluetoothSettings,
     )
 
     private fun addPoint(position: Position, type: AlertType, limit: Int?) {
@@ -263,36 +254,16 @@ class MainActivity : ComponentActivity() {
         fun rounded(degrees: Double) = (degrees * 1e6).roundToLong() / 1e6
         val point = AlertPoint(rounded(position.latitude), rounded(position.longitude), type, limit)
         lifecycleScope.launch {
-            val saved = repository.addPersonal(point)
-            val message = getString(if (saved) R.string.add_saved else R.string.add_exists, type.label)
+            val text = when (repository.addPersonal(point)) {
+                AddResult.SAVED -> R.string.add_saved
+                AddResult.DUPLICATE -> R.string.add_exists
+                AddResult.FAILED -> R.string.add_failed
+            }
+            val message = getString(text, type.label)
             toast(message)
             // Falado também: com capacete ou celular no suporte, o aviso no rodapé passa batido.
             speaker.announce(message)
         }
-    }
-
-    /**
-     * O app de clima do aparelho ou, na falta dele, uma busca na web.
-     * Sem a posição no endereço: quem abrir decide se informa onde está.
-     */
-    private fun openWeather() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            try {
-                openingOtherScreen = true
-                startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_WEATHER))
-                return
-            } catch (_: ActivityNotFoundException) {
-                // Nem todo fabricante declara o app de clima.
-            } catch (_: SecurityException) {
-                // Declarado, mas fechado para outros apps.
-            }
-        }
-        open { startActivity(Intent(Intent.ACTION_VIEW, getString(R.string.url_weather).toUri())) }
-    }
-
-    private fun openMap(point: AlertPoint) {
-        val place = "${point.latitude},${point.longitude}"
-        open { startActivity(Intent(Intent.ACTION_VIEW, "geo:$place?q=$place".toUri())) }
     }
 
     private fun toast(message: Int) = toast(getString(message))
@@ -305,35 +276,9 @@ class MainActivity : ComponentActivity() {
 
     private var lastToast: Toast? = null
 
-    private var demonstration: Job? = null
-
-    /** Uma aproximação dentro do limite e outra acima dele. */
-    private fun demonstrateBeeps() {
-        demonstration?.cancel()
-        demonstration = lifecycleScope.launch {
-            delay(4_000)
-            try {
-                for (alarm in listOf(false, true)) {
-                    if (alarm) {
-                        speaker.setPulse(null)
-                        speaker.announce(getString(R.string.test_reduce), urgent = true)
-                        delay(3_000)
-                    }
-                    for (stage in 1..AlertEngine.PROXIMITY_STAGES) {
-                        if (Monitor.state.value.running) return@launch
-                        speaker.setPulse(Proximity(stage, alarm))
-                        delay(1_800)
-                    }
-                }
-            } finally {
-                if (!Monitor.state.value.running) speaker.setPulse(null)
-            }
-        }
-    }
-
     override fun onResume() {
         super.onResume()
-        openingOtherScreen = false
+        screens.opening = false
         // O aviso de saída da janelinha pode se perder; sem isto, ela ocuparia a tela inteira.
         mini = isInPictureInPictureMode
         if (MonitorService.hasPreciseLocation(this)) locationDenied = false
@@ -345,7 +290,7 @@ class MainActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // Não usa setAutoEnterEnabled: com navegação por gestos, ele depende da tela inicial de cada fabricante.
-        if (!openingOtherScreen) enterMini()
+        if (!screens.opening) enterMini()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -380,10 +325,6 @@ class MainActivity : ComponentActivity() {
         }.toTypedArray(),
     )
 
-    private fun openAppSettings() = open {
-        startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-    }
-
     private fun importFile(uri: Uri) {
         importing = true
         lifecycleScope.launch {
@@ -402,20 +343,6 @@ class MainActivity : ComponentActivity() {
             importing = false
             importMessage = message
         }
-    }
-
-    private fun open(action: () -> Unit) = try {
-        openingOtherScreen = true
-        action()
-    } catch (_: ActivityNotFoundException) {
-        failedToOpen()
-    } catch (_: SecurityException) {
-        failedToOpen()
-    }
-
-    private fun failedToOpen() {
-        openingOtherScreen = false
-        toast(R.string.no_app)
     }
 
     companion object {

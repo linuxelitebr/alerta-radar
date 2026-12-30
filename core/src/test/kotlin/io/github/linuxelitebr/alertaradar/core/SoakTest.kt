@@ -24,7 +24,10 @@ class SoakTest {
             heading = (heading + random.nextDouble(-15.0, 15.0)).mod(360.0)
             if (lat !in -23.0..-22.9 || lon !in -46.0..-45.9) heading = Geo.bearing(lat, lon, -22.95, -45.95)
             val speed = random.nextDouble(0.0, 33.0)
-            move(lat, lon, heading, speed).let { (y, x) -> lat = y; lon = x }
+            move(lat, lon, heading, speed).let { (y, x) ->
+                lat = y
+                lon = x
+            }
             engine.update(Fix(lat, lon, speed, heading.takeIf { random.nextInt(20) > 0 }, random.nextDouble(120.0)))
             largest = maxOf(largest, engine.trackedCount)
         }
@@ -36,8 +39,14 @@ class SoakTest {
     fun `posicoes absurdas nao causam erro`() {
         val engine = AlertEngine(AlertIndex(listOf(AlertPoint(-23.0, -46.0, AlertType.FIXED_CAMERA, 60))))
         val odd = listOf(0.0, -0.0, 90.0, -90.0, 180.0, -180.0, 1e9, -1e9, Double.NaN, Double.POSITIVE_INFINITY)
-        for (lat in odd) for (lon in odd) for (speed in odd) for (bearing in odd) {
-            engine.update(Fix(lat, lon, speed, bearing, 0.0))
+        for (lat in odd) {
+            for (lon in odd) {
+                for (speed in odd) {
+                    for (bearing in odd) {
+                        engine.update(Fix(lat, lon, speed, bearing, 0.0))
+                    }
+                }
+            }
         }
     }
 }

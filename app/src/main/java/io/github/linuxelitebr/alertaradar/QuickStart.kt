@@ -37,7 +37,9 @@ fun QuickStart(state: ScreenState, actions: ScreenActions, back: () -> Unit) = S
     }
     state.pairedDevices.forEach { device ->
         SwitchRow(device.name, device.address in chosen) { on ->
-            actions.update { it.copy(reminderDevices = if (on) it.reminderDevices + device.address else it.reminderDevices - device.address) }
+            actions.update {
+                it.copy(reminderDevices = if (on) it.reminderDevices + device.address else it.reminderDevices - device.address)
+            }
         }
     }
 }

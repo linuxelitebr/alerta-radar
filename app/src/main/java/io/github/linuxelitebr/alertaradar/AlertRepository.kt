@@ -3,6 +3,7 @@ package io.github.linuxelitebr.alertaradar
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import io.github.linuxelitebr.alertaradar.core.AlertIndex
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
@@ -41,8 +42,10 @@ sealed interface ImportResult {
     data object Unreadable : ImportResult
 }
 
+enum class AddResult { SAVED, DUPLICATE, FAILED }
+
 /** Reúne as três origens de pontos. Importar uma base nova não mexe nos pontos do usuário. */
-class AlertRepository private constructor(private val context: Context) {
+class AlertRepository @VisibleForTesting internal constructor(private val context: Context) {
     private val file = File(context.filesDir, "alertas.csv")
     private val personalFile = File(context.filesDir, "meus-pontos.csv")
     private val mutex = Mutex()
@@ -79,9 +82,17 @@ class AlertRepository private constructor(private val context: Context) {
         }
     }
 
-    /** Devolve false se já existe um ponto desse tipo no local ou se não foi possível gravar. */
-    suspend fun addPersonal(point: AlertPoint): Boolean = changePersonal { data ->
-        if (data.index.hasSame(point)) null else data.personal + point
+    suspend fun addPersonal(point: AlertPoint): AddResult {
+        var duplicate = false
+        val saved = changePersonal { data ->
+            duplicate = data.index.hasSame(point)
+            if (duplicate) null else data.personal + point
+        }
+        return when {
+            saved -> AddResult.SAVED
+            duplicate -> AddResult.DUPLICATE
+            else -> AddResult.FAILED
+        }
     }
 
     suspend fun removePersonal(point: AlertPoint): Boolean = changePersonal { it.personal - point }
@@ -107,7 +118,8 @@ class AlertRepository private constructor(private val context: Context) {
         if (points.isNullOrEmpty() || points.size > MAX_PERSONAL) return null
         var added = 0
         val saved = changePersonal { data ->
-            val new = points.filterNot(data.index::hasSame)
+            // distinct(): um arquivo montado à mão pode repetir linhas.
+            val new = points.distinct().filterNot(data.index::hasSame)
             added = new.size
             data.personal + new
         }
@@ -200,6 +212,7 @@ class AlertRepository private constructor(private val context: Context) {
 
     companion object {
         private const val TAG = "AlertaRadar"
+
         /** Nomes aceitos em dados-locais/, num build pessoal. O segundo é o do arquivo baixado do MapaRadar. */
         private val BUNDLED_NAMES = listOf("alertas.csv", "maparadar.csv.xls", "maparadar.csv")
         private const val COMMUNITY_NAME = "comunidade.csv"

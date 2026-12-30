@@ -43,7 +43,9 @@ import io.github.linuxelitebr.alertaradar.core.AlertType
 import java.util.Locale
 
 /** Lombada primeiro: é o que mais falta nas bases. */
-private val markable = AlertType.entries.filter { it != AlertType.OTHER }.sortedByDescending { it == AlertType.SPEED_BUMP }
+private val markable = AlertType.entries.filter {
+    it != AlertType.OTHER
+}.sortedByDescending { it == AlertType.SPEED_BUMP }
 private val limits = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110)
 
 @Composable
@@ -55,7 +57,10 @@ fun AddButton(ready: Boolean, onClick: () -> Unit) {
             .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = description
-                onClick { onClick(); true }
+                onClick {
+                    onClick()
+                    true
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -76,7 +81,10 @@ fun AddPoint(onSave: (AlertType, Int?) -> Unit, onCancel: () -> Unit) {
     val back = {
         when {
             confirming && type?.enforcesSpeed == true -> confirming = false
-            type != null -> { type = null; confirming = false }
+            type != null -> {
+                type = null
+                confirming = false
+            }
             else -> onCancel()
         }
     }
@@ -96,7 +104,10 @@ fun AddPoint(onSave: (AlertType, Int?) -> Unit, onCancel: () -> Unit) {
                 }
             }
             !confirming -> {
-                val choose = { value: Int? -> limit = value; confirming = true }
+                val choose = { value: Int? ->
+                    limit = value
+                    confirming = true
+                }
                 Title(chosen.label, back)
                 Text(stringResource(R.string.add_limit), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
                 limits.chunked(2).forEach { pair ->
@@ -161,7 +172,10 @@ fun MyPoints(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scr
         AlertDialog(
             onDismissRequest = { removing = null },
             confirmButton = {
-                TextButton({ actions.removePoint(point); removing = null }) { Text(stringResource(R.string.remove)) }
+                TextButton({
+                    actions.removePoint(point)
+                    removing = null
+                }) { Text(stringResource(R.string.remove)) }
             },
             dismissButton = { TextButton({ removing = null }) { Text(stringResource(R.string.cancel)) } },
             text = { Text(stringResource(R.string.remove_confirm, point.type.label), color = Palette.Ink) },

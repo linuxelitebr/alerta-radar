@@ -34,7 +34,8 @@ class LocalDatabaseTest {
                     Geo.distance(it.point.latitude, it.point.longitude, p.latitude, p.longitude) <= 80
             }
         }
-        println("Simulados: ${sample.size}; perdidos: ${missed.size}; ${(System.nanoTime() - start) / updates / 1000} µs por posição")
+        val micros = (System.nanoTime() - start) / updates / 1000
+        println("Simulados: ${sample.size}; perdidos: ${missed.size}; $micros µs por posição")
         assertTrue("Perdidos: ${missed.take(5)}", missed.isEmpty())
     }
 }
