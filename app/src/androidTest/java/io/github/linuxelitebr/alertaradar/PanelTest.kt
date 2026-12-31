@@ -1,5 +1,7 @@
 package io.github.linuxelitebr.alertaradar
 
+import android.os.Handler
+import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.Geo
@@ -127,6 +129,21 @@ class PanelTest {
             assertEquals("sem alerta de excesso em $latitude", next.point, state.overLimit)
         }
         assertTrue(seen.last().second.ahead.isEmpty())
+    }
+
+    /** A fala de encerramento segura o serviço por 3,5 s. O pedido de iniciar chega bem na hora em que ele ia sair. */
+    @Test
+    fun iniciarNoFimDoEncerramentoNaoSePerde() {
+        phone.startAlerts()
+        phone.stopAlerts()
+        Thread.sleep(2_500)
+        // Com a thread principal ocupada, o fim do serviço e o pedido ficam na fila, nesta ordem.
+        Handler(Looper.getMainLooper()).post { Thread.sleep(2_500) }
+        Thread.sleep(1_800)
+        MonitorService.start(phone.context)
+        phone.waitFor("alertas ligados de novo") { Monitor.state.value.running }
+        Thread.sleep(1_000)
+        assertTrue(Monitor.state.value.running)
     }
 
     @Test

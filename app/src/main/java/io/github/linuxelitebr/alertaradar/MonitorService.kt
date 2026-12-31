@@ -59,10 +59,12 @@ class MonitorService : Service(), LocationListener {
     private var hadFix = false
     private var confirmingStop = false
     private var stopping = false
+    private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         when (intent?.action) {
             ACTION_START -> if (!Monitor.state.value.running) start()
             ACTION_STOP -> stop()
@@ -94,7 +96,8 @@ class MonitorService : Service(), LocationListener {
         speaker.announce(getString(if (pending) R.string.spoken_stopped_pending else R.string.spoken_stopped))
         scope.launch {
             delay(if (pending) STOP_LONG_SPEECH_MS else STOP_SPEECH_MS)
-            stopSelf()
+            // Com o número, o Android não descarta um pedido de iniciar que chegou neste instante.
+            stopSelf(lastStartId)
         }
     }
 
