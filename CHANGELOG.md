@@ -2,6 +2,19 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.9.0] - 2026-12-31
+
+### Adicionado
+
+- O app já vem com mais de 10 mil radares, 94 mil lombadas e mil pontos de pedágio do OpenStreetMap (© colaboradores do OpenStreetMap, ODbL 1.0). Importar o MapaRadar soma as duas bases, e o mesmo radar nas duas gera um aviso só.
+- Aviso curto para radares e lombadas em sequência: "Outro radar à frente".
+- A tela inicial recomenda importar o MapaRadar, porque milhares de radares só existem lá.
+
+### Corrigido
+
+- O segundo de dois radares a até 80 m um do outro ficava sem bipe, sem "Reduza" e sem sirene. Agora os bipes seguem até o último.
+- Com radares colados de limites diferentes, a sirene passa a usar o menor.
+
 ## [0.8.1] - 2026-12-29
 
 ### Corrigido

@@ -106,7 +106,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         val events = ArrayList<AlertEvent>()
         if (moving) {
             for (item in nearby) {
-                if (item.point in tracked) secondWarning(fix, item)?.let(events::add)
+                if (item.point in tracked) secondWarning(fix, heading, item)?.let(events::add)
                 else approaching(fix, heading, item)?.let(events::add)
             }
         }
@@ -165,8 +165,9 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
 
     private fun areNeighbors(a: AlertPoint, b: AlertPoint) = distance(a, b) <= MERGE_METERS
 
-    /** Perto demais para o motorista distinguir um ponto do outro. */
-    private fun isSameSpot(a: AlertPoint, b: AlertPoint) = a.type.group == b.type.group && distance(a, b) <= SAME_SPOT_METERS
+    /** Perto demais para o motorista distinguir um ponto do outro, ou o mesmo ponto em duas bases. */
+    private fun isSameSpot(a: AlertPoint, b: AlertPoint) =
+        a.type.group == b.type.group && (distance(a, b) <= SAME_SPOT_METERS || index.twinOf(a) == b)
 
     private fun distance(a: AlertPoint, b: AlertPoint) = Geo.distance(a.latitude, a.longitude, b.latitude, b.longitude)
 
@@ -195,12 +196,14 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     }
 
     /** A fala repetida some, mas bipes, "Reduza" e sirene seguem até o último ponto da fila. */
-    private fun secondWarning(fix: Fix, item: Upcoming): AlertEvent? {
+    private fun secondWarning(fix: Fix, heading: Double, item: Upcoming): AlertEvent? {
         val state = tracked.getValue(item.point)
         if (state.passed) return null
         state.leader?.let { leader ->
             // Enquanto o anterior não passa, é ele que fala.
             if (tracked[leader]?.passed == false) return null
+            // Fora da faixa, em geral é o radar da pista contrária: bipa, mas não ganha a fala.
+            if (lateral(fix, heading, item) > SAME_ROAD_METERS) return@let
             state.leader = null
             state.arrivalDone = true
             val overLimit = config.overspeedWarning && isOverLimit(fix, item.point)
@@ -240,12 +243,11 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         }
     }
 
-    private fun isAhead(fix: Fix, heading: Double, item: Upcoming): Boolean {
-        val angle = angleTo(fix, heading, item.point)
-        val lateral = item.distance * sin(angle * PI / 180)
-        return angle <= MAX_ANGLE &&
-            lateral <= (LATERAL_BASE_METERS + LATERAL_SLOPE * item.distance).coerceAtMost(LATERAL_MAX_METERS)
-    }
+    private fun isAhead(fix: Fix, heading: Double, item: Upcoming) = angleTo(fix, heading, item.point) <= MAX_ANGLE &&
+        lateral(fix, heading, item) <= (LATERAL_BASE_METERS + LATERAL_SLOPE * item.distance).coerceAtMost(LATERAL_MAX_METERS)
+
+    private fun lateral(fix: Fix, heading: Double, item: Upcoming) =
+        item.distance * sin(angleTo(fix, heading, item.point) * PI / 180)
 
     private fun angleTo(fix: Fix, heading: Double, point: AlertPoint) = Geo.angleDifference(
         heading,
@@ -275,6 +277,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         private const val MIN_SPEED_MPS = 2.8
         private const val MERGE_METERS = 80.0
         private const val SAME_SPOT_METERS = 30.0
+        private const val SAME_ROAD_METERS = 15.0
         private const val PASSED_REARM_METERS = 200.0
         private const val CLOSE_SECONDS = 6.0
         private const val SPEECH_SECONDS = 4.5

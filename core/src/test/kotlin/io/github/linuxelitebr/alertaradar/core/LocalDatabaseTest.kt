@@ -18,7 +18,9 @@ class LocalDatabaseTest {
         println(result.points.groupingBy { it.type.label }.eachCount())
         assertEquals("Tipos não reconhecidos", 0, result.points.count { it.type == AlertType.OTHER })
 
-        val index = AlertIndex(result.points)
+        val open = File(System.getProperty("baseAberta")).reader().use(CsvParser::parse).points
+        val index = AlertIndex(Twins.merge(result.points, open))
+        println("Com a base aberta: ${index.points.size} pontos, ${index.points.count { index.twinOf(it) != null } / 2} pares")
         val random = Random(1)
         val sample = result.points.shuffled(random).take(5000)
         var updates = 0

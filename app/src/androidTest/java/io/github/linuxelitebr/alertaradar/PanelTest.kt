@@ -46,6 +46,22 @@ class PanelTest {
     }
 
     @Test
+    fun oSegundoRadarDaSequenciaContinuaAtivo() {
+        phone.at(kmh = 70, latitude = -23.105)
+        phone.startAlerts()
+        val seen = phone.drive(from = -23.104, to = -23.0985, kmh = 70)
+        val between = seen.filter { (latitude, _) -> latitude in -23.0997..-23.0995 }
+        assertTrue("$seen", between.isNotEmpty())
+        for ((latitude, state) in between) {
+            val next = state.ahead.first()
+            assertEquals("em $latitude", -23.09946, next.point.latitude, 1e-9)
+            assertTrue("sem aviso em $latitude", next.announced)
+            assertEquals("sem alerta de excesso em $latitude", next.point, state.overLimit)
+        }
+        assertTrue(seen.last().second.ahead.isEmpty())
+    }
+
+    @Test
     fun soParaComToqueLongo() {
         phone.startAlerts()
         val stop = phone.waitForButton(R.string.stop).visibleCenter

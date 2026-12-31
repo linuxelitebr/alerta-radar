@@ -18,13 +18,36 @@ Descrições reconhecidas: `Radar Fixo`, `Radar Movel`, `Semaforo com Radar`, `S
 
 ## Origens
 
-O app soma três origens. Pontos do mesmo grupo a até 80 m geram um só aviso.
+O app soma quatro origens, sem apagar pontos.
 
 | Origem | Onde fica | Quem muda |
 |---|---|---|
-| Base principal | arquivo importado, em geral do MapaRadar | cada importação a substitui |
+| OpenStreetMap | [`dados/openstreetmap.csv`](../dados/openstreetmap.csv), dentro do APK | `scripts/atualizar_osm.py`, a cada versão |
+| Arquivo importado | só no aparelho; em geral, do MapaRadar | cada importação o substitui |
 | Comunidade | [`dados/comunidade.csv`](../dados/comunidade.csv), dentro do APK | pull request |
 | Meus pontos de alerta | só no aparelho | botão "+" do painel |
+
+## Como as bases se juntam
+
+O mesmo radar costuma estar nas duas bases, com alguns metros de diferença. O app forma um par com um ponto de cada base quando os dois são o mais próximo um do outro, do mesmo grupo e estão a até 50 m (30 m para lombadas).
+
+- O par gera **uma fala**, dada pelo ponto que vier primeiro. Os bipes e a sirene seguem até o último.
+- Nenhuma base tem prioridade. Com limites diferentes, só pontos a até 15 m formam par, e vale o menor limite.
+- Pontos da mesma base nunca formam par, e radar móvel não forma par com fixo.
+
+As distâncias saíram de uma comparação entre bases reais. As regras completas estão em [ARQUITETURA.md](ARQUITETURA.md#regras-de-alerta-alertengine).
+
+## OpenStreetMap
+
+`dados/openstreetmap.csv` é © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Quem redistribuir o arquivo, mesmo alterado, precisa manter o crédito e a licença. Não acrescente a ele pontos de outras fontes.
+
+Para atualizar:
+
+```bash
+python3 scripts/atualizar_osm.py
+```
+
+Um radar errado ou faltando se corrige no próprio [OpenStreetMap](https://www.openstreetmap.org), e a correção chega na versão seguinte.
 
 ## Enviar pontos para a comunidade
 

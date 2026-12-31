@@ -93,8 +93,7 @@ class MainActivity : ComponentActivity() {
         when (intent.action) {
             ACTION_START -> lifecycleScope.launch {
                 repository.load()
-                val hasPoints = repository.data.value?.let { it.base.isNotEmpty() || it.personal.isNotEmpty() } == true
-                if (hasPoints && !Monitor.state.value.running) start()
+                if (repository.data.value?.index?.points?.isNotEmpty() == true && !Monitor.state.value.running) start()
             }
             Intent.ACTION_VIEW -> offerImport(intent.data)
             Intent.ACTION_SEND ->
@@ -185,6 +184,7 @@ class MainActivity : ComponentActivity() {
                             countByType = data?.countByType.orEmpty(),
                             importedAt = data?.importedAt,
                             baseCount = data?.base?.size ?: 0,
+                            openCount = data?.open?.size ?: 0,
                             personal = data?.personal.orEmpty(),
                             dataOld = isOld(data?.importedAt ?: installed.lastUpdateTime),
                             version = version,

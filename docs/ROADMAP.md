@@ -4,7 +4,8 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 
 ## Próxima versão
 
-- **Base aberta da ANTT, se a qualidade for boa.** Pontos das rodovias federais concedidas já na instalação. Importar outra base a substitui por inteiro. Precisa deixar claro que não cobre cidades nem as demais rodovias.
+- **Sentido da via nos radares do OpenStreetMap.** O mapa permite saber o sentido de cerca de 70% deles. Reduziria os avisos da pista contrária.
+- **Base aberta da ANTT, se a qualidade for boa.** Mais pontos das rodovias federais concedidas, somados aos do OpenStreetMap.
 
 ## Depois
 

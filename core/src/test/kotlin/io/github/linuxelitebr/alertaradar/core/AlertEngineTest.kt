@@ -166,6 +166,14 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `radar da pista contraria nao ganha aviso curto, mas bipa`() {
+        val other = point(forward = 60.0, right = -25.0)
+        assertEquals(1, engine(point(), other).drive(lat, lon, 0.0, 50.0).size)
+        val after = beeps(50.0, point(), other).filter { (at, _) -> at in 1.0..45.0 }
+        assertTrue(after.isNotEmpty() && after.all { (_, proximity) -> proximity != null })
+    }
+
+    @Test
     fun `aviso curto manda reduzir uma vez so`() {
         val events = engine(point(), point(forward = 60.0)).drive(lat, lon, 0.0, 90.0)
         assertEquals(3, events.size)

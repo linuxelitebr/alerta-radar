@@ -83,9 +83,9 @@
     <string name="data_empty">Nenhuma base carregada</string>
     <string name="data_old">Base com mais de um mês</string>
     <string name="data_old_detail">Já deve existir uma mais recente no MapaRadar. Baixe o novo CSV e importe para incluir os radares novos.</string>
-    <string name="data_empty_help">O app precisa dos pontos do MapaRadar, gratuitos para uso pessoal.</string>
-    <string name="data_title">Atualizar base</string>
-    <string name="data_detail">Os pontos vêm do MapaRadar, gratuitos para uso pessoal. Importar substitui a base atual.</string>
+    <string name="data_empty_help">Importe os pontos do MapaRadar, gratuitos para uso pessoal.</string>
+    <string name="data_title">Atualizar base do MapaRadar</string>
+    <string name="data_detail">O app já traz os pontos do OpenStreetMap. No Brasil, recomendamos muito somar os do MapaRadar, gratuitos para uso pessoal: há milhares de radares que só existem lá. O app junta as duas bases sem repetir o aviso.</string>
     <string name="step_open">Abra o MapaRadar e entre com a sua conta.</string>
     <string name="step_format">Em Formato do GPS, escolha &lt;b>CSV&lt;/b>.</string>
     <string name="step_types">Em Tipo de Alerta, marque &lt;b>todos&lt;/b> os tipos.</string>
@@ -98,10 +98,15 @@
     <string name="data_ready">%1$s pontos de alerta prontos</string>
     <string name="data_row">Base de pontos</string>
     <string name="data_points">%1$s pontos</string>
-    <string name="data_origin">Origem</string>
+    <string name="data_open">Do OpenStreetMap</string>
+    <string name="data_mine">Do MapaRadar</string>
+    <string name="open_credit">© colaboradores do OpenStreetMap</string>
+    <string name="open_license" translatable="false">ODbL 1.0</string>
+    <string name="url_open_credit" translatable="false">https://www.openstreetmap.org/copyright</string>
     <string name="data_bundled">Incluída no app</string>
     <string name="data_imported">Importada em %1$s</string>
-    <string name="base_missing">Base do MapaRadar não importada</string>
+    <string name="base_missing">Importe também o MapaRadar</string>
+    <string name="base_missing_detail">Muito recomendado no Brasil: sem ele, faltam milhares de radares.</string>
 
     <string name="add_point">Marcar um ponto aqui</string>
     <string name="add_moving">Pare o veículo para marcar um ponto</string>
@@ -123,7 +128,7 @@
     <string name="mine_import">Importar pontos</string>
     <string name="mine_exported">Arquivo exportado</string>
     <string name="mine_export_failed">Não foi possível exportar</string>
-    <string name="mine_import_failed">Nada importado. O arquivo está vazio, ilegível ou tem mais de 5.000 pontos. Para a base completa, use Atualizar base.</string>
+    <string name="mine_import_failed">Nada importado. O arquivo está vazio, ilegível ou tem mais de 5.000 pontos. Para a base completa, use Atualizar base do MapaRadar.</string>
     <plurals name="mine_imported">
         <item quantity="one">%1$d ponto novo adicionado.</item>
         <item quantity="other">%1$d pontos novos adicionados.</item>
@@ -155,7 +160,7 @@
     <string name="need_notifications">As notificações estão bloqueadas, e o lembrete não vai aparecer.</string>
 
     <string name="open_with">Importar no Alerta Radar</string>
-    <string name="confirm_import">Importar %1$s? Ele substitui a base atual. Os seus pontos continuam.</string>
+    <string name="confirm_import">Importar %1$s? Ele substitui o arquivo importado antes. Os pontos do OpenStreetMap e os seus continuam.</string>
     <string name="confirm_import_yes">Importar</string>
     <string name="this_file">este arquivo</string>
 

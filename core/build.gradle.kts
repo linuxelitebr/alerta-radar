@@ -23,6 +23,8 @@ tasks.test {
         .map { rootProject.file("dados-locais/$it") }.firstOrNull { it.isFile }
     systemProperty("baseComunidade", rootProject.file("dados/comunidade.csv").path)
     inputs.file(rootProject.file("dados/comunidade.csv"))
+    systemProperty("baseAberta", rootProject.file("dados/openstreetmap.csv").path)
+    inputs.file(rootProject.file("dados/openstreetmap.csv"))
     systemProperty("baseLocal", base?.path.orEmpty())
     inputs.dir(rootProject.file("dados-locais")).optional().withPropertyName("dadosLocais")
     testLogging { showStandardStreams = true }

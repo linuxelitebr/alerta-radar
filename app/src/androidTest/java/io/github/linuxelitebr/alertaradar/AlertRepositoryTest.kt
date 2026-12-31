@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
+import io.github.linuxelitebr.alertaradar.core.CsvParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -90,6 +91,28 @@ class AlertRepositoryTest {
         assertEquals(listOf(bump), repository.personal)
         assertEquals(listOf(bump), reopen().personal)
         assertEquals(1, reopen().data.value!!.base.size)
+    }
+
+    @Test
+    fun importarSomaABaseAbertaEUneSoOMesmoRadar() = runBlocking {
+        val repository = reopen()
+        val open = repository.data.value!!
+        assertTrue("${open.open.size}", open.open.size > 90_000)
+        assertEquals(0, open.base.size)
+        val known = open.open.first { it.type == AlertType.FIXED_CAMERA && it.speedLimit != null }
+        val same = known.copy(latitude = known.latitude + 0.0001)
+        val new = AlertPoint(-22.0, -35.0, AlertType.FIXED_CAMERA, 60)
+        assertTrue(repository.import(file("base.csv", CsvParser.format(listOf(same, new)))) is ImportResult.Success)
+        for (data in listOf(repository.data.value!!, reopen().data.value!!)) {
+            assertEquals(2, data.base.size)
+            assertEquals(open.index.points.size + 2, data.index.points.size)
+            assertEquals(known, data.index.twinOf(data.index.points.first { it.latitude == same.latitude }))
+            assertEquals(open.countByType.getValue(AlertType.FIXED_CAMERA) + 1, data.countByType[AlertType.FIXED_CAMERA])
+        }
+        // Marcar um ponto não desfaz os pares.
+        repository.addPersonal(bump)
+        assertEquals(1, repository.data.value!!.index.points.count { it == same })
+        assertEquals(known, repository.data.value!!.index.twinOf(same))
     }
 
     @Test

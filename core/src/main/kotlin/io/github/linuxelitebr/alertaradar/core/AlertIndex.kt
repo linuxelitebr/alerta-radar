@@ -5,7 +5,18 @@ import kotlin.math.cos
 import kotlin.math.floor
 
 /** Grade de células de cerca de 1 km, para não percorrer a base inteira a cada posição do GPS. */
-class AlertIndex(val points: List<AlertPoint>) {
+class AlertIndex(val points: List<AlertPoint>, private val twins: Map<AlertPoint, AlertPoint> = emptyMap()) {
+    constructor(merged: Merged) : this(merged.points, merged.twins)
+
+    /** O mesmo lugar visto pela outra base. */
+    fun twinOf(point: AlertPoint): AlertPoint? = twins[point]
+
+    /** Quantos lugares há de cada tipo, contando cada par uma vez. */
+    fun countByType(): Map<AlertType, Int> {
+        val counted = HashSet<AlertPoint>()
+        return points.filter { point -> twins[point] !in counted && counted.add(point) }.groupingBy { it.type }.eachCount()
+    }
+
     private val cells: Map<Long, List<AlertPoint>> = points.groupBy { key(cell(it.latitude), cell(it.longitude)) }
 
     fun near(latitude: Double, longitude: Double, radius: Double): List<AlertPoint> {
