@@ -10,6 +10,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Sem sinal de GPS, a faixa do painel e o texto da janelinha ficam em âmbar e dizem "Sem GPS: alertas suspensos". Antes pareciam a faixa de "Nada nos próximos 2 km".
 - Com a bateria restrita, a tela inicial mostra um aviso logo abaixo do botão Iniciar. A linha "Bateria" continua no menu.
 - O botão "+" apagado, com o veículo em movimento, ficou mais visível.
+- O botão da tela inicial agora diz "INICIAR", em maiúsculas.
 
 ## [0.9.0] - 2026-12-31
 
