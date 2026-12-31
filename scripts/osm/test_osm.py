@@ -159,7 +159,7 @@ case "$*" in
   *check-runs*) printf 'build\\tsuccess\\noutro\\tfailure\\nemulador (30)\\t%s\\n' "$TESTES" ;;
   *commits/main*) if [ -n "$MUDOU" ]; then echo outro; else git -C "$REMOTE" rev-parse main; fi ;;
   *"PUT repos/a/b/pulls/7/merge"*)
-    sha=$(git -C "$REMOTE" commit-tree -p main -m merge "base-osm/atualizar^{tree}")
+    sha=$(git -C "$REMOTE" -c user.name=a -c user.email=a@example.com commit-tree -p main -m merge "base-osm/atualizar^{tree}")
     git -C "$REMOTE" update-ref refs/heads/main "$sha"; echo "$sha" ;;
   *"POST repos/a/b/pulls"*) echo 7 ;;
   *releases/tags*) if [ -n "$FALHOU" ]; then exit 1; fi; echo url ;;
