@@ -12,6 +12,7 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar an
 
 - Mostra o que vem nos próximos 2 km: o tipo do ponto, a distância e o limite de velocidade, quando a base informa.
 - Quanto mais rápido você estiver, mais cedo ele avisa.
+- Radares em sequência não passam em branco: ao passar o primeiro, ele fala "outro radar à frente", e os bipes seguem até o último.
 - Conforme o radar se aproxima, os bipes ficam mais rápidos. O ritmo mais rápido começa cerca de 100 m antes do radar, e você pode mudar essa distância.
 - Se você estiver dentro do limite de velocidade, os bipes são discretos. Se estiver acima, eles viram sirene e a voz manda reduzir.
 - Funciona com a tela apagada ou atrás de outro app, com uma janelinha opcional.
@@ -43,13 +44,15 @@ Requer Android 8.0 ou mais recente, com GPS. Para os avisos falados, o aparelho 
 ## Uso
 
 1. Baixe e instale o APK em [Releases](https://github.com/linuxelitebr/alerta-radar/releases).
-2. O app não traz a base de radares, porque a licença dela não permite. No [MapaRadar](https://www.maparadar.com), entre com a sua conta gratuita, escolha **CSV** em Formato do GPS, marque **todos** em Tipo de Alerta e exporte. O plano gratuito permite um download nacional por mês, com dados do mês anterior.
+2. O app já vem com os radares, as lombadas e os pedágios do OpenStreetMap. **No Brasil, é muito recomendado importar também a base do MapaRadar**: há milhares de radares que só existem lá. Ela não vem no app porque a licença não permite. No [MapaRadar](https://www.maparadar.com), entre com a sua conta gratuita, escolha **CSV** em Formato do GPS, marque **todos** em Tipo de Alerta e exporte. O plano gratuito permite um download nacional por mês, com dados do mês anterior.
 3. Abra o arquivo baixado com o Alerta Radar, ou use **Importar arquivo** no app. Dados de outra fonte também servem, no [formato descrito aqui](docs/DADOS.md).
 4. Toque em **Iniciar** e permita a localização **precisa**, "durante o uso do app".
 5. Em **Como avisar**, use **Testar som e voz** antes de dirigir. Os avisos usam o volume de mídia.
 6. Para encerrar, segure o botão **Segure para parar**.
 
-Depois de um mês, a tela inicial avisa que a base está velha. É só repetir os passos 2 e 3.
+O app junta as duas bases no aparelho: o mesmo radar nas duas gera um aviso só, e nenhum ponto é apagado.
+
+Depois de um mês, a tela inicial avisa que a base do MapaRadar está velha. É só repetir os passos 2 e 3. A do OpenStreetMap se atualiza com o app.
 
 ### Instalação fora da Play Store
 
@@ -61,8 +64,8 @@ Desde 30 de setembro de 2026, o Android exige no Brasil a [verificação do dese
 
 ## Limitações
 
-- A base não informa o sentido da via. O app filtra pelo seu rumo, mas pode avisar sobre um radar da pista contrária ou de uma rua paralela próxima.
-- Os avisos são tão bons quanto a base: radar novo só aparece quando você importa um arquivo atualizado ou marca o ponto.
+- As bases não informam o sentido da via. O app filtra pelo seu rumo, mas pode avisar sobre um radar da pista contrária ou de uma rua paralela próxima.
+- Os avisos são tão bons quanto a base: radar novo só aparece quando você atualiza o app, importa um arquivo mais recente ou marca o ponto. A cobertura do OpenStreetMap varia muito de uma cidade para outra.
 - O app não inicia sozinho. Para isso, o Android exigiria a permissão de localização o tempo todo. O máximo que ele faz é lembrar, se você ativar o lembrete do Bluetooth.
 - Alguns fabricantes encerram apps em segundo plano. Em **Configurações > Apps > Alerta Radar > Bateria**, escolha **Sem restrições**. O caminho pode variar conforme o aparelho.
 
@@ -77,7 +80,7 @@ Você precisa do JDK 17 ou mais recente e do Android SDK 37.2. O passo a passo c
 ./gradlew test :app:lintDebug     # testes e análise estática
 ```
 
-Para um APK de uso pessoal com a base embutida, veja [Base de pontos](docs/DESENVOLVIMENTO.md#4-base-de-pontos).
+Para um APK de uso pessoal com a base do MapaRadar embutida, veja [Base de pontos](docs/DESENVOLVIMENTO.md#4-base-de-pontos).
 
 ## Projeto
 
@@ -85,11 +88,11 @@ Para um APK de uso pessoal com a base embutida, veja [Base de pontos](docs/DESEN
 |---|---|
 | `core/` | Leitura do CSV, busca por proximidade e regras de alerta. Kotlin puro, sem Android. |
 | `app/` | GPS, som, armazenamento, Bluetooth e telas. |
-| `dados/` | Pontos da comunidade, incluídos no APK. |
+| `dados/` | Pontos do OpenStreetMap e da comunidade, incluídos no APK. |
 | `docs/` | [Arquitetura](docs/ARQUITETURA.md), [dados](docs/DADOS.md), [privacidade](docs/PRIVACIDADE.md) e [publicação](docs/PUBLICACAO.md). |
 
 Quer contribuir? Comece por [CONTRIBUTING.md](CONTRIBUTING.md). O que vem a seguir está no [roadmap](docs/ROADMAP.md).
 
 ## Licença
 
-[Apache 2.0](LICENSE). A licença cobre o código, não as bases de terceiros. Os pontos em `dados/comunidade.csv` são de domínio público (CC0). A fonte Barlow usa a [SIL Open Font License](docs/licencas/Barlow-OFL.txt).
+[Apache 2.0](LICENSE). A licença cobre o código, não as bases de pontos. Os dados em `dados/openstreetmap.csv` são © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Os pontos em `dados/comunidade.csv` são de domínio público (CC0). A fonte Barlow usa a [SIL Open Font License](docs/licencas/Barlow-OFL.txt).

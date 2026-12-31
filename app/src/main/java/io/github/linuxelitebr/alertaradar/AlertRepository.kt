@@ -8,7 +8,11 @@ import io.github.linuxelitebr.alertaradar.core.AlertIndex
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.CsvParser
+import io.github.linuxelitebr.alertaradar.core.Merged
+import io.github.linuxelitebr.alertaradar.core.Twins
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,18 +25,32 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * [base] é a importada ou a que veio no APK; [importedAt] é null nesse segundo caso.
+ * [base] é a importada ou a que veio num APK pessoal; [importedAt] é null nesse segundo caso.
+ * [open] é a do OpenStreetMap, que vem em todo APK. As duas se somam: importar não substitui a aberta.
  * [community] vem do repositório, em dados/comunidade.csv, e [personal] foi marcada pelo usuário.
  */
-class AlertData(
+class AlertData private constructor(
     val base: List<AlertPoint>,
     val importedAt: Long?,
+    val open: List<AlertPoint>,
     val community: List<AlertPoint>,
     val personal: List<AlertPoint>,
+    private val merged: Merged,
 ) {
+    constructor(
+        base: List<AlertPoint>,
+        importedAt: Long?,
+        open: List<AlertPoint>,
+        community: List<AlertPoint>,
+        personal: List<AlertPoint>,
+    ) : this(base, importedAt, open, community, personal, Twins.merge(base, open))
+
     /** Um ponto pessoal enviado ao repositório volta na base da comunidade; distinct() tira a repetição. */
-    val index = AlertIndex((base + community + personal).distinct())
-    val countByType: Map<AlertType, Int> = index.points.groupingBy { it.type }.eachCount()
+    val index = AlertIndex(Merged((merged.points + community + personal).distinct(), merged.twins))
+    val countByType: Map<AlertType, Int> = index.countByType()
+
+    /** Procurar os pares custa mais que o resto, e marcar um ponto não os muda. */
+    fun withPersonal(points: List<AlertPoint>) = AlertData(base, importedAt, open, community, points, merged)
 }
 
 sealed interface ImportResult {
@@ -44,7 +62,7 @@ sealed interface ImportResult {
 
 enum class AddResult { SAVED, DUPLICATE, FAILED }
 
-/** Reúne as três origens de pontos. Importar uma base nova não mexe nos pontos do usuário. */
+/** Reúne as quatro origens de pontos. Importar uma base nova não mexe nos pontos do usuário. */
 class AlertRepository @VisibleForTesting internal constructor(private val context: Context) {
     private val file = File(context.filesDir, "alertas.csv")
     private val personalFile = File(context.filesDir, "meus-pontos.csv")
@@ -68,7 +86,7 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
                 if (result.points.isEmpty()) return@withContext ImportResult.NoValidPoints
                 if (!temporary.renameTo(file)) return@withContext ImportResult.Unreadable
                 val current = state.value ?: readStored()
-                state.value = AlertData(result.points, importDate(), current.community, current.personal)
+                state.value = AlertData(result.points, importDate(), current.open, current.community, current.personal)
                 ImportResult.Success(result.points.size, result.skippedLines, missingTypes(result.points))
             } catch (_: IOException) {
                 ImportResult.Unreadable
@@ -154,7 +172,7 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
                 Log.w(TAG, "Não gravou os pontos", e)
                 return@withContext false
             }
-            state.value = AlertData(current.base, current.importedAt, current.community, personal)
+            state.value = current.withPersonal(personal)
             true
         }
     }
@@ -182,7 +200,9 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
     }
 
     /** Uma base importada ilegível ou sem pontos não pode esconder a que veio no APK. */
-    private fun readStored(): AlertData {
+    private suspend fun readStored(): AlertData = coroutineScope {
+        // As duas bases são grandes: lê uma em cada núcleo.
+        val open = async(Dispatchers.Default) { parse { context.assets.open(OPEN_NAME) } }
         val community = parse { context.assets.open(COMMUNITY_NAME) }
         val personal = if (personalFile.isFile) parse { personalFile.inputStream() } else emptyList()
         // Ilegível: guarda uma cópia, porque o próximo ponto marcado regravaria o arquivo.
@@ -195,16 +215,16 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
         }
         if (file.isFile) {
             val points = parse { file.inputStream() }
-            if (points.isNotEmpty()) return AlertData(points, importDate(), community, personal)
+            if (points.isNotEmpty()) return@coroutineScope AlertData(points, importDate(), open.await(), community, personal)
         }
         val bundled = BUNDLED_NAMES.firstNotNullOfOrNull { name -> parse { context.assets.open(name) }.ifEmpty { null } }
-        return AlertData(bundled.orEmpty(), null, community, personal)
+        AlertData(bundled.orEmpty(), null, open.await(), community, personal)
     }
 
     private fun parse(open: () -> InputStream): List<AlertPoint> = try {
         open().reader().use(CsvParser::parse).points
     } catch (_: FileNotFoundException) {
-        emptyList() // O APK público não traz base.
+        emptyList() // O APK público não traz a base do MapaRadar.
     } catch (e: IOException) {
         Log.w(TAG, "Base ilegível", e)
         emptyList()
@@ -215,6 +235,7 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
 
         /** Nomes aceitos em dados-locais/, num build pessoal. O segundo é o do arquivo baixado do MapaRadar. */
         private val BUNDLED_NAMES = listOf("alertas.csv", "maparadar.csv.xls", "maparadar.csv")
+        private const val OPEN_NAME = "openstreetmap.csv"
         private const val COMMUNITY_NAME = "comunidade.csv"
         private const val MAX_PERSONAL = 5_000
         private const val MAX_IMPORT_BYTES = 20L * 1024 * 1024

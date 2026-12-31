@@ -20,8 +20,10 @@ data class ScreenState(
     val loading: Boolean = false,
     val countByType: Map<AlertType, Int> = emptyMap(),
     val importedAt: Long? = null,
-    /** Só os pontos da base principal, sem os da comunidade e os do usuário. */
+    /** Só os pontos da base do MapaRadar, ou de outro arquivo importado. */
     val baseCount: Int = 0,
+    /** Só os do OpenStreetMap. */
+    val openCount: Int = 0,
     val personal: List<AlertPoint> = emptyList(),
     /** A base tem mais de um mês, contado da importação ou da instalação do app. */
     val dataOld: Boolean = false,

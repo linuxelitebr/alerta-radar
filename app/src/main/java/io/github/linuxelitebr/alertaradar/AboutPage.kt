@@ -66,15 +66,19 @@ fun About(
     HorizontalDivider()
     Spacer(Modifier.height(14.dp))
     Fact(stringResource(R.string.data_row), stringResource(R.string.data_points, formatNumber(total)))
+    Fact(stringResource(R.string.data_open), stringResource(R.string.data_points, formatNumber(state.openCount)))
     if (state.baseCount > 0) {
         val date = state.importedAt?.let { DateFormat.getDateFormat(LocalContext.current).format(Date(it)) }
         Fact(
-            stringResource(R.string.data_origin),
+            stringResource(R.string.data_mine),
             if (date == null) stringResource(R.string.data_bundled) else stringResource(R.string.data_imported, date),
         )
     }
     Spacer(Modifier.height(14.dp))
     LinkRow(stringResource(R.string.data_title), onClick = openData)
+    LinkRow(stringResource(R.string.open_credit), stringResource(R.string.open_license)) {
+        actions.openUrl(R.string.url_open_credit)
+    }
     LinkRow(stringResource(R.string.source_code)) { actions.openUrl(R.string.url_source) }
     LinkRow(stringResource(R.string.privacy)) { actions.openUrl(R.string.url_privacy) }
     LinkRow(stringResource(R.string.license), stringResource(R.string.license_name)) {

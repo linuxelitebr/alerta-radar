@@ -31,7 +31,7 @@ jobs:
         run: |
           awk -v v="## [${GITHUB_REF_NAME#v}]" 'index($0, "## [") == 1 { on = index($0, v) == 1; next } on' CHANGELOG.md > notas.md
           grep -q '[^[:space:]]' notas.md || { echo "Falta a seção desta versão no CHANGELOG.md"; exit 1; }
-          printf '\n---\n\nO APK não inclui base de pontos. Baixe o CSV no [MapaRadar](https://www.maparadar.com) e importe no app.\n' >> notas.md
+          printf '\n---\n\nO APK traz os pontos do [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores, ODbL 1.0). No Brasil, é muito recomendado importar também o CSV do [MapaRadar](https://www.maparadar.com), que não vem no app.\n' >> notas.md
       - name: Testar
         run: ./gradlew ktlintCheck test :app:lintDebug
       - name: Compilar e assinar
@@ -55,6 +55,6 @@ jobs:
           version="${TAG#v}"
           apk="alerta-radar-$version-publico.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
-          if unzip -l "$apk" | grep -v assets/comunidade.csv | grep -E 'assets/.*\.(csv|xls)'; then echo "O APK contém uma base de pontos"; exit 1; fi
+          if unzip -l "$apk" | grep -vE 'assets/(comunidade|openstreetmap).csv' | grep -E 'assets/.*\.(csv|xls)'; then echo "O APK contém uma base de terceiros"; exit 1; fi
           sha256sum "$apk" > SHA256SUMS
           gh release create "$TAG" "$apk" SHA256SUMS --verify-tag --title "$version" --notes-file notas.md

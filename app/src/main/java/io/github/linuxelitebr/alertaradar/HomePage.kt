@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,7 +42,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
     val total = state.countByType.values.sum()
-    val empty = !state.loading && state.baseCount == 0 && state.personal.isEmpty()
+    val empty = !state.loading && total == 0
     Scrollable {
         Title(stringResource(R.string.app_name))
         Text(
@@ -61,7 +63,7 @@ fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
         Problems(state, actions)
         when {
             state.loading || empty -> Unit
-            state.baseCount == 0 -> DataNotice(R.string.base_missing) { open(Page.DATA) }
+            state.baseCount == 0 -> DataNotice(R.string.base_missing, R.string.base_missing_detail) { open(Page.DATA) }
             state.dataOld -> DataNotice(R.string.data_old) { open(Page.DATA) }
         }
         Spacer(Modifier.height(32.dp))
@@ -117,15 +119,20 @@ private fun StartButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun DataNotice(message: Int, onClick: () -> Unit) {
+private fun DataNotice(message: Int, detail: Int? = null, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Raised)
-            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp),
+            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(10.dp).background(Palette.Amber, CircleShape))
-        Text(stringResource(message), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(message), fontWeight = FontWeight.SemiBold)
+            if (detail != null) {
+                Text(stringResource(detail), color = Palette.Muted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         Text(stringResource(R.string.see), color = Palette.Amber)
     }
 }

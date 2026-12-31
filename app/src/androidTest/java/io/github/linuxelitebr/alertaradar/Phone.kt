@@ -15,6 +15,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import io.github.linuxelitebr.alertaradar.core.Geo
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import java.io.File
@@ -39,7 +40,11 @@ class Phone {
 
     fun turnOn() {
         // Antes da primeira leitura: o repositório carrega a base uma vez por processo.
-        File(context.filesDir, "meus-pontos.csv").writeText("-46.000000,-23.000000,Radar fixo - 60 kmh@60\n")
+        File(context.filesDir, "meus-pontos.csv").writeText(
+            "-46.000000,-23.000000,Radar fixo - 60 kmh@60\n" +
+                // Dois em sequência, a uns 60 m um do outro.
+                "-46.000000,-23.100000,Radar fixo - 60 kmh@60\n-46.000000,-23.099460,Radar fixo - 60 kmh@60\n",
+        )
         val permissions = buildList {
             add(Manifest.permission.ACCESS_FINE_LOCATION)
             add(Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -76,7 +81,7 @@ class Phone {
         Thread.sleep(4_000)
     }
 
-    /** Longe do único ponto da base, para nenhum aviso atrapalhar. */
+    /** Longe de qualquer ponto, para nenhum aviso atrapalhar. */
     fun at(kmh: Int, accuracy: Float = 5f, latitude: Double = -22.5) {
         fix = Location(LocationManager.GPS_PROVIDER).apply {
             this.latitude = latitude
@@ -86,6 +91,16 @@ class Phone {
             speed = kmh / 3.6f
             bearing = 0f
         }
+    }
+
+    /** Segue para o norte em tempo real e devolve o que o painel mostrou a cada meio segundo. */
+    fun drive(from: Double, to: Double, kmh: Int): List<Pair<Double, MonitorState>> {
+        val step = kmh / 3.6 / 2 / Geo.METERS_PER_DEGREE
+        return generateSequence(from) { it + step }.takeWhile { it <= to }.map {
+            at(kmh, latitude = it)
+            Thread.sleep(500)
+            it to Monitor.state.value
+        }.toList()
     }
 
     private fun push() {

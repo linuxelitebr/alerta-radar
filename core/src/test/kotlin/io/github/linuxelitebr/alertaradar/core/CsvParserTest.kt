@@ -82,4 +82,19 @@ class CsvParserTest {
             assertEquals("Fora do Brasil: $point", true, point.latitude in -34.0..5.5 && point.longitude in -74.0..-28.0)
         }
     }
+
+    @Test
+    fun `leitura rapida de numeros da o mesmo resultado`() {
+        val random = kotlin.random.Random(1)
+        val common = (1..20_000).map {
+            val decimals = random.nextInt(9)
+            String.format(java.util.Locale.ROOT, "%.${decimals}f", random.nextDouble(-180.0, 180.0))
+        }
+        val odd = listOf("", "-", ".", "-.", "1.", ".5", "-0.0", "0", "+1", "1e2", " 1.5 ", "1.2.3", "abc") +
+            listOf("NaN", "1".repeat(30), "--1", "1,5")
+        for (text in common + odd) {
+            val expected = text.trim().toDoubleOrNull()
+            assertEquals(text, expected, CsvParser.parseDegrees(text))
+        }
+    }
 }

@@ -27,9 +27,9 @@ No Linux, se o aparelho não aparecer, instale as regras de USB (`android-sdk-pl
 
 ## 4. Base de pontos
 
-O jeito mais simples é importar o CSV pelo próprio app, uma vez. Ele permanece nas atualizações.
+O APK já traz os pontos do OpenStreetMap. Para somar os do MapaRadar, o jeito mais simples é importar o CSV pelo próprio app, uma vez. Ele permanece nas atualizações.
 
-Para um APK **de uso pessoal** já com a base, copie o arquivo do MapaRadar para `dados-locais/`, com o nome original (`maparadar.csv.xls`) ou como `alertas.csv`, e compile:
+Para um APK **de uso pessoal** já com a base do MapaRadar, copie o arquivo do MapaRadar para `dados-locais/`, com o nome original (`maparadar.csv.xls`) ou como `alertas.csv`, e compile:
 
 ```bash
 cp ~/Downloads/maparadar.csv.xls dados-locais/

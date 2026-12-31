@@ -24,13 +24,13 @@ android {
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 13
-        versionName = "0.8.1"
+        versionCode = 14
+        versionName = "0.9.0"
     }
 
     // Uma base em dados-locais/ entra no APK, só para uso pessoal. Veja docs/DADOS.md.
     sourceSets["main"].assets.directories.add(rootProject.file("dados-locais").path)
-    // Pontos da comunidade, com licença aberta: entram em todos os APKs.
+    // Pontos do OpenStreetMap e da comunidade, com licença aberta: entram em todos os APKs.
     sourceSets["main"].assets.directories.add(rootProject.file("dados").path)
 
     signingConfigs {
