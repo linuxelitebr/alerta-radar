@@ -9,10 +9,14 @@ import datetime
 import json
 import pathlib
 import re
+import sys
+import time
 import urllib.request
 
 OUTPUT = pathlib.Path(__file__).resolve().parent.parent / "dados" / "openstreetmap.csv"
-SERVER = "https://overpass-api.de/api/interpreter"
+# O principal às vezes recusa as máquinas do GitHub Actions; o segundo é mais lento, com os mesmos dados.
+SERVERS = ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter")
+MAX_DELAY = datetime.timedelta(days=3)
 QUERY = """[out:json][timeout:600];
 area["ISO3166-1"="BR"]["boundary"="administrative"]->.br;
 (node(area.br)["highway"~"^(speed_camera|toll_gantry)$"];
@@ -39,14 +43,29 @@ def from_geojson(path):
             yield longitude, latitude, feature["properties"]
 
 
-def from_overpass():
-    request = urllib.request.Request(SERVER, QUERY.encode(), {"User-Agent": "alerta-radar"})
+def ask(server, query):
+    request = urllib.request.Request(server, query.encode(), {"User-Agent": "alerta-radar"})
     with urllib.request.urlopen(request, timeout=900) as response:
         answer = json.load(response)
     # O Overpass responde 200 mesmo quando desiste no meio.
     if "remark" in answer:
-        raise SystemExit(f"Resposta incompleta: {answer['remark']}")
+        raise ValueError(f"resposta incompleta: {answer['remark']}")
+    updated = datetime.datetime.fromisoformat(answer["osm3s"]["timestamp_osm_base"])
+    if datetime.datetime.now(datetime.timezone.utc) - updated > MAX_DELAY:
+        raise ValueError(f"dados parados em {updated}")
     return [(node["lon"], node["lat"], node.get("tags", {})) for node in answer["elements"]]
+
+
+def from_overpass(query=QUERY, attempts=2, pause=60):
+    for attempt in range(attempts):
+        for server in SERVERS:
+            try:
+                return ask(server, query)
+            except (OSError, ValueError, KeyError) as error:
+                print(f"{server}: {error}", file=sys.stderr, flush=True)
+        if attempt + 1 < attempts:
+            time.sleep(pause)
+    raise SystemExit("Nenhum servidor do OpenStreetMap respondeu. Nada gravado.")
 
 
 def collect(sources):

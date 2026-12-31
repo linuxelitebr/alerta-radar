@@ -22,7 +22,7 @@ O app soma quatro origens, sem apagar pontos.
 
 | Origem | Onde fica | Quem muda |
 |---|---|---|
-| OpenStreetMap | [`dados/openstreetmap.csv`](../dados/openstreetmap.csv), dentro do APK | `scripts/atualizar_osm.py`, a cada versão |
+| OpenStreetMap | [`dados/openstreetmap.csv`](../dados/openstreetmap.csv), dentro do APK | [automação mensal](PUBLICACAO.md#atualização-automática-do-openstreetmap) |
 | Arquivo importado | só no aparelho; em geral, do MapaRadar | cada importação o substitui |
 | Comunidade | [`dados/comunidade.csv`](../dados/comunidade.csv), dentro do APK | pull request |
 | Meus pontos de alerta | só no aparelho | botão "+" do painel |
@@ -41,7 +41,7 @@ As distâncias saíram de uma comparação entre bases reais. As regras completa
 
 `dados/openstreetmap.csv` é © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Quem redistribuir o arquivo, mesmo alterado, precisa manter o crédito e a licença. Não acrescente a ele pontos de outras fontes.
 
-Para atualizar:
+Uma automação atualiza o arquivo todo mês. Para atualizar à mão:
 
 ```bash
 python3 scripts/atualizar_osm.py

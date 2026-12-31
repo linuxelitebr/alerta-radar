@@ -2,7 +2,8 @@ name: Tela
 
 on:
   push:
-    branches: [main]
+    # base-osm: o branch que base-osm.yml testa antes de lançar.
+    branches: [main, base-osm/**]
   pull_request:
   # O release usa estes mesmos testes.
   workflow_call:
