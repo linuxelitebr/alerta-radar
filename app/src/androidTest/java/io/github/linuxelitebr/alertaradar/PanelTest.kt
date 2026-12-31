@@ -63,7 +63,7 @@ class PanelTest {
 
     @Test
     fun avisaNaTelaEnquantoEstaSemGps() {
-        val message = phone.context.getString(R.string.no_gps)
+        val message = phone.context.getString(R.string.searching_gps)
         phone.startAlerts()
         phone.loseSignal()
         phone.waitForText(message)

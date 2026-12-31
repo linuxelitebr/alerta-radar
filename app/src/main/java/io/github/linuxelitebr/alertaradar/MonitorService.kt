@@ -288,7 +288,7 @@ class MonitorService : Service(), LocationListener {
                     confirmingStop -> R.string.notification_confirm_stop
                     gps == GpsStatus.OK -> R.string.notification_running
                     gps == GpsStatus.SEARCHING -> R.string.notification_searching
-                    else -> R.string.notification_gps_off
+                    else -> R.string.gps_off
                 },
             ),
         )

@@ -11,7 +11,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Mudado
 
 - "Previsão de chuva" tenta a tela de clima do app Google antes de cair na busca do navegador.
-- Sem sinal de GPS, a faixa do painel e o texto da janelinha ficam em âmbar e dizem "Sem GPS: alertas suspensos". Antes pareciam a faixa de "Nada nos próximos 2 km".
+- Sem sinal de GPS, o painel e a janelinha mostram um ícone em âmbar. Antes pareciam o aviso de "Nada nos próximos 2 km". Com o GPS desligado no aparelho, eles dizem isso em vez de "Procurando sinal de GPS…".
+- As faixas do painel "CHEGANDO", "DENTRO DO LIMITE" e "REDUZA" ficam em maiúsculas. As duas primeiras trocam o fundo âmbar, que parecia um botão, por texto âmbar.
 - Com a bateria restrita, a tela inicial mostra um aviso logo abaixo do botão Iniciar. A linha "Bateria" continua no menu.
 - O botão "+" apagado, com o veículo em movimento, ficou mais visível.
 - O botão da tela inicial agora diz "INICIAR", em maiúsculas.

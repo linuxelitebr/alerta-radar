@@ -77,6 +77,9 @@ private class Reading(val monitor: MonitorState) {
     val next: Upcoming? = monitor.ahead.firstOrNull()
     val over = monitor.overLimit
     val lost = monitor.gps != GpsStatus.OK
+
+    /** Desligado no aparelho, o GPS não está procurando nada. */
+    val lostText = if (monitor.gps == GpsStatus.DISABLED) R.string.gps_off else R.string.searching_gps
     val near = next?.announced == true
     private val warned = monitor.ahead.firstOrNull {
         it.announced && it.point.type.enforcesSpeed && it.point.speedLimit != null
@@ -214,7 +217,7 @@ private fun Situation(reading: Reading) {
     val text = when {
         over?.speedLimit != null ->
             stringResource(R.string.over_by, (reading.monitor.speedKmh - over.speedLimit!!).coerceAtLeast(1))
-        reading.lost -> stringResource(R.string.no_gps)
+        reading.lost -> stringResource(reading.lostText)
         reading.withinLimit -> stringResource(R.string.within_limit)
         reading.near -> stringResource(R.string.near)
         reading.limit != null -> stringResource(R.string.limit_ahead, reading.limit)
@@ -223,7 +226,8 @@ private fun Situation(reading: Reading) {
     }
     val (fill, ink) = when {
         over != null -> Palette.OverFill to Color.White
-        reading.near || reading.lost -> Palette.Amber to Palette.OnAmber
+        // Texto colorido, e não fundo: âmbar cheio é cor de botão.
+        reading.near -> Palette.Raised to Palette.Amber
         else -> Palette.Raised to Palette.Ink
     }
     Box(
@@ -231,10 +235,13 @@ private fun Situation(reading: Reading) {
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text, color = ink, fontSize = 21.sp, lineHeight = 26.sp,
-            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (over == null && reading.lost) GpsLostIcon(24.dp, Palette.Amber)
+            Text(
+                text, color = ink, fontSize = 21.sp, lineHeight = 26.sp,
+                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -343,18 +350,20 @@ fun MiniPanel(monitor: MonitorState) {
                     reading.speed, color = Palette.Ink, fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
                     fontSize = (unit * 74f).asText(), lineHeight = (unit * 76f).asText(),
                 )
+                // Ao lado do texto, o ícone o quebraria em duas linhas.
+                if (reading.lost) GpsLostIcon(unit * 44f, Palette.Amber)
                 reading.limit?.let { LimitSign(it, unit * 58f) }
             }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(
                     when {
                         reading.over != null -> stringResource(R.string.over_short)
-                        reading.lost -> stringResource(R.string.no_gps)
+                        reading.lost -> stringResource(reading.lostText)
                         reading.next != null -> reading.next.point.type.label
                         else -> stringResource(R.string.nothing_ahead)
                     },
                     Modifier.weight(1f),
-                    color = if (reading.over != null || reading.near || reading.lost) reading.accent else Palette.Ink,
+                    color = if (reading.over != null || reading.near) reading.accent else Palette.Ink,
                     fontSize = (unit * 18f).asText(), lineHeight = (unit * 21f).asText(),
                     fontWeight = FontWeight.SemiBold, maxLines = 2,
                 )
