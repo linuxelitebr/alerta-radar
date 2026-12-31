@@ -10,6 +10,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Mudado
 
+- Pontos do OpenStreetMap atualizados (© colaboradores do OpenStreetMap, ODbL 1.0). Radares: 0 a mais e 0 a menos, 0 com limite corrigido; lombadas: 312 a mais e 5 a menos; pedágios: 9 a mais e 0 a menos.
 - "Previsão de chuva" tenta a tela de clima do app Google antes de cair na busca do navegador.
 - Sem sinal de GPS, a faixa do painel e o texto da janelinha ficam em âmbar e dizem "Sem GPS: alertas suspensos". Antes pareciam a faixa de "Nada nos próximos 2 km".
 - Com a bateria restrita, a tela inicial mostra um aviso logo abaixo do botão Iniciar. A linha "Bateria" continua no menu.
