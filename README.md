@@ -29,7 +29,8 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar an
 
 **Seus pontos**
 
-- Faltou uma lombada na base? Pare no local, toque no "+", escolha o tipo e confirme. Já vale na próxima passagem.
+- Faltou uma lombada na base? Toque no "+" do painel. Parado, você já escolhe o tipo. Andando, um toque guarda o lugar, e você diz o que era quando parar.
+- Só pare e mexa no celular em local permitido e seguro. No semáforo, manusear o aparelho pode dar multa.
 - Dá para ver cada um no mapa, remover, exportar e importar. Atualizar a base não apaga os seus pontos.
 - Quem quiser pode [enviar os seus para a comunidade](docs/DADOS.md#enviar-pontos-para-a-comunidade).
 

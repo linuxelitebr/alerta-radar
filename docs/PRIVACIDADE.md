@@ -1,6 +1,6 @@
 # Privacidade
 
-- A localização é usada somente na memória, enquanto os alertas estão ativos. O app não grava trajetos. A posição só é gravada quando você marca um ponto no "+".
+- A localização é usada somente na memória, enquanto os alertas estão ativos. O app não grava trajetos. A posição só é gravada quando você marca um ponto no "+". Com o carro andando, a direção e a hora vão junto, para você reconhecer o ponto depois, e são apagadas quando você o classifica ou descarta.
 - O app não declara a permissão `INTERNET`, então não consegue enviar dados.
 - O Bluetooth é opcional e serve só para o lembrete de iniciar. O app guarda o endereço dos aparelhos que você escolheu e não busca outros por perto.
 - O atalho de previsão de chuva só abre outro app ou o navegador, sem enviar a sua posição. A partir dali vale a política de quem abriu.

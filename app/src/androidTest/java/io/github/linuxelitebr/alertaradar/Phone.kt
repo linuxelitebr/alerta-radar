@@ -17,9 +17,11 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.linuxelitebr.alertaradar.core.Geo
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import java.io.File
+import java.util.regex.Pattern
 import kotlin.concurrent.thread
 
 /** O aparelho visto de fora: GPS simulado, toques e atalhos do sistema. */
@@ -66,6 +68,12 @@ class Phone {
         location.setTestProviderEnabled(LocationManager.GPS_PROVIDER, true)
         at(kmh = 0)
         gps.start()
+        // Sobras de um teste que falhou no meio.
+        runBlocking {
+            val pending = PendingPoints.get(context)
+            pending.load()
+            pending.points.value.forEach { pending.remove(it) }
+        }
         instrumentation.runOnMainSync { Settings.get(context).update { UserSettings() } }
     }
 
@@ -160,6 +168,13 @@ class Phone {
         shell("input swipe $x ${device.displayHeight * 3 / 4} $x ${device.displayHeight / 4} 300")
         Thread.sleep(1_000)
     }
+
+    /** A linha mostra só data e hora, no formato do aparelho. O pacote evita o relógio da barra de status. */
+    fun tapFirstPending() =
+        find(By.pkg(context.packageName).text(Pattern.compile(".*\\d:\\d\\d.*")), "ponto pendente").click()
+
+    /** O botão do diálogo repete o texto do que o abriu, e pode aparecer antes ou depois dele na busca. */
+    fun confirmDialog(text: String) = device.findObjects(By.text(text)).maxBy { it.visibleCenter.x }.click()
 
     fun shows(text: String) = device.hasObject(By.text(text))
 

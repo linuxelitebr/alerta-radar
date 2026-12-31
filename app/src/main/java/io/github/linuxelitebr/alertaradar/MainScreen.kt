@@ -4,15 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
+import io.github.linuxelitebr.alertaradar.core.PendingPoint
 
 data class ScreenState(
     val monitor: MonitorState = MonitorState(),
@@ -25,6 +24,8 @@ data class ScreenState(
     /** Só os do OpenStreetMap. */
     val openCount: Int = 0,
     val personal: List<AlertPoint> = emptyList(),
+    /** Marcados em movimento, à espera do tipo. */
+    val pending: List<PendingPoint> = emptyList(),
     /** A base tem mais de um mês, contado da importação ou da instalação do app. */
     val dataOld: Boolean = false,
     /** Faz tempo que esta versão foi instalada, ou que o usuário conferiu se há outra. */
@@ -56,11 +57,14 @@ class ScreenActions(
     val openReleases: () -> Unit = {},
     val dismissUpdate: () -> Unit = {},
     val openWeather: () -> Unit = {},
-    val addPoint: (Position, AlertType, Int?) -> Unit = { _, _, _ -> },
-    /** Por que não dá para marcar agora: em movimento ou com GPS impreciso. */
-    val explainAdd: (Boolean) -> Unit = {},
+    val markMoving: () -> Unit = {},
+    /** O carro andou com a escolha do tipo aberta. */
+    val keepForLater: (PendingPoint) -> Unit = {},
+    /** O número é o ajuste em metros, negativo para antes do toque. */
+    val classify: (PendingPoint, Int, AlertType, Int?) -> Unit = { _, _, _, _ -> },
+    val discard: (PendingPoint) -> Unit = {},
     val removePoint: (AlertPoint) -> Unit = {},
-    val openMap: (AlertPoint) -> Unit = {},
+    val openMap: (Position) -> Unit = {},
     val exportPersonal: () -> Unit = {},
     val importPersonal: () -> Unit = {},
     val addTile: () -> Unit = {},
@@ -68,7 +72,7 @@ class ScreenActions(
     val openBluetoothSettings: () -> Unit = {},
 )
 
-enum class Page { HOME, TYPES, HOW, ABOUT, DATA, MINE, QUICK }
+enum class Page { HOME, TYPES, HOW, ABOUT, DATA, MINE, PENDING, QUICK }
 
 @Composable
 fun AppScreen(state: ScreenState, actions: ScreenActions) {
@@ -87,33 +91,8 @@ fun AppScreen(state: ScreenState, actions: ScreenActions) {
             Page.ABOUT -> About(state, actions, back) { page = Page.DATA }
             Page.DATA -> DataPage(state, actions, back)
             Page.MINE -> MyPoints(state, actions, back)
+            Page.PENDING -> PendingPage(state, actions, back)
             Page.QUICK -> QuickStart(state, actions, back)
         }
     }
 }
-
-@Composable
-private fun Driving(state: ScreenState, actions: ScreenActions) {
-    // A posição é a do toque no "+": escolher o tipo com o veículo já saindo não desloca o ponto.
-    var adding by remember { mutableStateOf<Position?>(null) }
-    val moving = state.monitor.speedKmh > MOVING_KMH
-    LaunchedEffect(moving) { if (moving) adding = null }
-    val position = adding
-    if (position == null) {
-        DrivingPanel(state, actions) {
-            val here = state.monitor.stoppedAt
-            if (here == null) actions.explainAdd(state.monitor.speedKmh > MonitorService.STOPPED_KMH) else adding = here
-        }
-    } else {
-        AddPoint(
-            onSave = { type, limit ->
-                actions.addPoint(position, type, limit)
-                adding = null
-            },
-            onCancel = { adding = null },
-        )
-    }
-}
-
-/** Em movimento, o painel volta a ocupar a tela. */
-private const val MOVING_KMH = 10

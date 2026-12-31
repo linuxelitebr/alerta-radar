@@ -2,6 +2,7 @@ package io.github.linuxelitebr.alertaradar
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -36,6 +38,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
@@ -49,32 +52,51 @@ private val markable = AlertType.entries.filter {
 private val limits = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110)
 
 @Composable
-fun AddButton(ready: Boolean, onClick: () -> Unit) {
+fun AddButton(ready: Boolean, pending: Int, onClick: () -> Unit) {
     val color = if (ready) Palette.Amber else Palette.Dimmed
     val description = stringResource(R.string.add_point)
-    Box(
-        Modifier.size(60.dp).clip(CircleShape).border(2.dp, color, CircleShape).clickable(onClick = onClick)
-            .clearAndSetSemantics {
-                role = Role.Button
-                contentDescription = description
-                onClick {
-                    onClick()
-                    true
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(22.dp)) {
-            val width = 3.dp.toPx()
-            drawLine(color, Offset(0f, center.y), Offset(size.width, center.y), width, StrokeCap.Round)
-            drawLine(color, Offset(center.x, 0f), Offset(center.x, size.height), width, StrokeCap.Round)
+    Box {
+        Box(
+            Modifier.size(60.dp).clip(CircleShape).border(2.dp, color, CircleShape).clickable(onClick = onClick)
+                .clearAndSetSemantics {
+                    role = Role.Button
+                    contentDescription = description
+                    onClick {
+                        onClick()
+                        true
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(22.dp)) {
+                val width = 3.dp.toPx()
+                drawLine(color, Offset(0f, center.y), Offset(size.width, center.y), width, StrokeCap.Round)
+                drawLine(color, Offset(center.x, 0f), Offset(center.x, size.height), width, StrokeCap.Round)
+            }
         }
+        if (pending > 0) PendingCount(pending, Modifier.align(Alignment.TopEnd))
     }
+}
+
+/** Sobe a cada toque: quem estiver sem som ainda vê que o ponto ficou guardado. */
+@Composable
+private fun PendingCount(count: Int, modifier: Modifier) = Box(
+    modifier.offset(x = 4.dp, y = (-4).dp).size(24.dp).background(Palette.Raised, CircleShape)
+        .border(1.dp, Palette.Outline, CircleShape),
+    contentAlignment = Alignment.Center,
+) {
+    Text(if (count > 9) "9+" else count.toString(), fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
 }
 
 /** Tipo, limite se ele fiscaliza velocidade, e confirmação: de luva, é fácil tocar na linha errada. */
 @Composable
-fun AddPoint(onSave: (AlertType, Int?) -> Unit, onCancel: () -> Unit) {
+fun AddPoint(
+    detail: String,
+    onSave: (AlertType, Int?) -> Unit,
+    onCancel: () -> Unit,
+    onDiscard: (() -> Unit)? = null,
+    adjust: (@Composable () -> Unit)? = null,
+) {
     var type by remember { mutableStateOf<AlertType?>(null) }
     var limit by remember { mutableStateOf<Int?>(null) }
     var confirming by remember { mutableStateOf(false) }
@@ -94,13 +116,17 @@ fun AddPoint(onSave: (AlertType, Int?) -> Unit, onCancel: () -> Unit) {
         when {
             chosen == null -> {
                 Title(stringResource(R.string.add_title), back)
-                Text(stringResource(R.string.add_detail), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
+                Text(detail, Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
                 markable.forEach { option ->
                     LinkRow(option.label) {
                         type = option
                         limit = null
                         confirming = !option.enforcesSpeed
                     }
+                }
+                if (onDiscard != null) {
+                    Spacer(Modifier.height(24.dp))
+                    SecondaryButton(stringResource(R.string.discard), onClick = onDiscard)
                 }
             }
             !confirming -> {
@@ -120,7 +146,8 @@ fun AddPoint(onSave: (AlertType, Int?) -> Unit, onCancel: () -> Unit) {
             else -> {
                 Title(stringResource(R.string.add_confirm), back)
                 Text(describe(chosen, limit), Modifier.padding(top = 24.dp), fontSize = 26.sp, lineHeight = 32.sp)
-                Text(stringResource(R.string.add_detail), Modifier.padding(top = 8.dp, bottom = 32.dp), color = Palette.Muted)
+                Text(detail, Modifier.padding(top = 8.dp, bottom = 32.dp), color = Palette.Muted)
+                adjust?.invoke()
                 PrimaryButton(stringResource(R.string.save)) { onSave(chosen, limit) }
                 Spacer(Modifier.height(12.dp))
                 SecondaryButton(stringResource(R.string.cancel), onClick = onCancel)
@@ -141,7 +168,7 @@ fun MyPoints(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scr
         HorizontalDivider()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(
-                Modifier.weight(1f).clickable(role = Role.Button) { actions.openMap(point) }
+                Modifier.weight(1f).clickable(role = Role.Button) { actions.openMap(Position(point.latitude, point.longitude)) }
                     .heightIn(min = 64.dp).padding(vertical = 10.dp),
             ) {
                 Text(describe(point.type, point.speedLimit))

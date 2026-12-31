@@ -2,6 +2,9 @@ package io.github.linuxelitebr.alertaradar.core
 
 /** Avisos que dividem um só lugar na tela inicial, do primeiro ao último na fila. */
 enum class HomeNotice {
+    /** Há pontos marcados em movimento sem tipo. Some ao classificar ou descartar todos. */
+    PENDING,
+
     /** A base do MapaRadar passou de um mês. Some ao importar a nova. */
     BASE_OLD,
 
@@ -13,7 +16,8 @@ enum class HomeNotice {
     ;
 
     companion object {
-        fun pick(hasBase: Boolean, baseOld: Boolean, updateDue: Boolean): HomeNotice? = when {
+        fun pick(pending: Boolean, hasBase: Boolean, baseOld: Boolean, updateDue: Boolean): HomeNotice? = when {
+            pending -> PENDING
             hasBase && baseOld -> BASE_OLD
             updateDue -> UPDATE
             !hasBase -> BASE_MISSING

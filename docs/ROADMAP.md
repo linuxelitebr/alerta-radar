@@ -9,7 +9,7 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 
 ## Depois
 
-- **Sentido nos pontos marcados pelo usuário.** Evitaria avisos da pista contrária. Falta um jeito confiável de saber a direção: quem para a moto de lado marcaria o sentido errado.
+- **Sentido nos pontos marcados pelo usuário.** Evitaria avisos da pista contrária. O ponto marcado com o carro andando já guarda a direção até ser classificado. Falta tratar os marcados parado: quem para a moto de lado marcaria o sentido errado.
 - Testes automáticos de som.
 - Play Store.
 

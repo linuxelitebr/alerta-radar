@@ -45,6 +45,8 @@ class AlertSpeaker private constructor(private val context: Context) {
     private val normalBeep = Beep(Tones.NORMAL)
     private val arrivalBeep = Beep(Tones.ARRIVAL)
     private val urgentBeep = Beep(Tones.URGENT)
+    private val markedBeep = Beep(Tones.MARKED)
+    private val notMarkedBeep = Beep(Tones.NOT_MARKED)
     private val calmBeeps = Tones.CALM.map { Beep(it.sound) }
     private val alarmBeeps = Tones.ALARM.map { Beep(it.sound) }
 
@@ -130,6 +132,11 @@ class AlertSpeaker private constructor(private val context: Context) {
 
     /** Ajuste feito nas configurações de fala do Android, em que 100 é o normal. */
     private fun systemSpeech(name: String) = SystemSettings.getInt(context.contentResolver, name, 100) / 100f
+
+    /** Resposta ao toque no "+". Fora da fila: não pode atrasar nem cortar um aviso de radar. */
+    fun confirmMark(saved: Boolean) {
+        if (!closed) (if (saved) markedBeep else notMarkedBeep).play()
+    }
 
     /** Interrompe o que estiver tocando, para comparar vozes sem esperar. */
     fun preview(text: String) {
@@ -250,6 +257,8 @@ class AlertSpeaker private constructor(private val context: Context) {
         normalBeep.release()
         arrivalBeep.release()
         urgentBeep.release()
+        markedBeep.release()
+        notMarkedBeep.release()
         (calmBeeps + alarmBeeps).forEach { it.release() }
     }
 

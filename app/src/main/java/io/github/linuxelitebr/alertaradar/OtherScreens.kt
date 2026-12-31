@@ -10,7 +10,6 @@ import android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
 import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
 import android.speech.tts.TextToSpeech
 import androidx.core.net.toUri
-import io.github.linuxelitebr.alertaradar.core.AlertPoint
 
 /** Tudo o que tira o usuário do app: configurações, navegador, mapa e clima. */
 class OtherScreens(private val activity: Activity, private val onFailure: () -> Unit) {
@@ -48,7 +47,7 @@ class OtherScreens(private val activity: Activity, private val onFailure: () -> 
 
     fun installVoice() = open(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
 
-    fun map(point: AlertPoint) {
+    fun map(point: Position) {
         val place = "${point.latitude},${point.longitude}"
         open(Intent(Intent.ACTION_VIEW, "geo:$place?q=$place".toUri()))
     }

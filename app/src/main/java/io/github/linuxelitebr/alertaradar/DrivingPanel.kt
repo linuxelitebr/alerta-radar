@@ -97,7 +97,7 @@ private class Reading(val monitor: MonitorState) {
 private fun Dp.asText() = with(LocalDensity.current) { toSp() }
 
 @Composable
-fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit) {
+fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, onClassify: (() -> Unit)? = null) {
     val reading = Reading(state.monitor)
     val background by animateColorAsState(reading.background, label = "fundo")
     BoxWithConstraints(
@@ -115,9 +115,10 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit) 
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                         Situation(reading)
                         Problems(state, actions)
+                        if (onClassify != null) Notice(R.string.pending_title, onClick = onClassify)
                         NextPoint(reading, Modifier.padding(top = 16.dp), others = 1)
                     }
-                    BottomBar(state.monitor, actions, onAdd)
+                    BottomBar(state, actions, onAdd)
                 }
             }
         } else {
@@ -132,21 +133,22 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit) 
                     Spacer(Modifier.height(18.dp))
                     Situation(reading)
                     Problems(state, actions)
+                    if (onClassify != null) Notice(R.string.pending_title, onClick = onClassify)
                     NextPoint(reading, Modifier.padding(top = 28.dp), others = 2)
                 }
-                BottomBar(state.monitor, actions, onAdd)
+                BottomBar(state, actions, onAdd)
             }
         }
     }
 }
 
-/** O botão de marcar fica apagado em movimento, mas não some: quem o procura precisa saber por quê. */
+/** O botão de marcar fica apagado sem boa precisão, mas não some: quem o procura precisa saber por quê. */
 @Composable
-private fun BottomBar(monitor: MonitorState, actions: ScreenActions, onAdd: () -> Unit) = Row(
+private fun BottomBar(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit) = Row(
     Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp),
 ) {
     HoldToStop(actions.stop, Modifier.weight(1f))
-    AddButton(ready = monitor.stoppedAt != null, onAdd)
+    AddButton(ready = state.monitor.canMark, pending = state.pending.size, onAdd)
 }
 
 @Composable

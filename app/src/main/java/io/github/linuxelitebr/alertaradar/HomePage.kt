@@ -70,7 +70,9 @@ fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
             )
         }
         if (!state.loading && !empty) {
-            when (HomeNotice.pick(state.baseCount > 0, state.dataOld, state.updateDue)) {
+            when (HomeNotice.pick(state.pending.isNotEmpty(), state.baseCount > 0, state.dataOld, state.updateDue)) {
+                HomeNotice.PENDING ->
+                    Notice(R.string.pending_title, R.string.pending_notice_detail) { open(Page.PENDING) }
                 HomeNotice.BASE_OLD -> Notice(R.string.data_old) { open(Page.DATA) }
                 HomeNotice.UPDATE -> Notice(
                     R.string.update_notice, R.string.update_notice_detail,
@@ -134,7 +136,7 @@ private fun StartButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun Notice(
+fun Notice(
     message: Int,
     detail: Int? = null,
     button: Int = R.string.see,

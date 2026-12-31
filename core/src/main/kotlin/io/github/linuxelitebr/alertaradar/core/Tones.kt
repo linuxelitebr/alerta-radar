@@ -39,6 +39,10 @@ object Tones {
     val URGENT =
         Sound(listOf(listOf(1400, 1760), listOf(), listOf(1400, 1760), listOf(), listOf(1400, 1760)), 110, 0.95, rich = true)
 
+    /** Confirmam o toque no "+". Descem, ou ficam no grave, para não lembrar um aviso de radar. */
+    val MARKED = Sound(listOf(listOf(1568), listOf(1047)), 80, 0.8)
+    val NOT_MARKED = Sound(listOf(listOf(330), listOf(), listOf(330)), 120, 0.9, rich = true)
+
     class Pulse(val sound: Sound, val intervalMs: Long)
 
     /** Dentro do limite: o ritmo diz que o radar está perto, sem alarmar. */

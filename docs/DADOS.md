@@ -25,7 +25,7 @@ O app soma quatro origens, sem apagar pontos.
 | OpenStreetMap | [`dados/openstreetmap.csv`](../dados/openstreetmap.csv), dentro do APK | [automação mensal](PUBLICACAO.md#atualização-automática-do-openstreetmap) |
 | Arquivo importado | só no aparelho; em geral, do MapaRadar | cada importação o substitui |
 | Comunidade | [`dados/comunidade.csv`](../dados/comunidade.csv), dentro do APK | pull request |
-| Meus pontos de alerta | só no aparelho | botão "+" do painel |
+| Meus pontos de alerta | só no aparelho | botão "+" do painel, depois de classificados |
 
 ## Como as bases se juntam
 

@@ -2,18 +2,23 @@ package io.github.linuxelitebr.alertaradar
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.linuxelitebr.alertaradar.core.AlertType
+import io.github.linuxelitebr.alertaradar.core.Geo
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class PanelTest {
     private val phone = Phone()
     private val points get() = AlertRepository.get(phone.context).data.value!!.personal
+    private val pending get() = PendingPoints.get(phone.context).points.value
+
+    private fun text(id: Int) = phone.context.getString(id)
 
     @Before fun setUp() = phone.turnOn()
 
@@ -33,16 +38,79 @@ class PanelTest {
     }
 
     @Test
-    fun emMovimentoOBotaoDeMarcarContinuaLaMasNaoMarca() {
-        phone.at(kmh = 40)
+    fun emMovimentoMarcaSemSairDoPainelEClassificaParado() {
+        phone.at(kmh = 40, latitude = -22.41)
         phone.startAlerts()
         phone.waitFor("velocidade") { Monitor.state.value.speedKmh == 40 }
         val before = points.size
         phone.waitForButton(R.string.add_point).click()
+        phone.waitFor("ponto pendente") { pending.size == 1 }
+        // O segundo toque, de quem ficou em dúvida, não cria outro.
+        phone.waitForButton(R.string.add_point).click()
         Thread.sleep(1_000)
-        assertNull(Monitor.state.value.stoppedAt)
-        assertEquals(before, points.size)
+        assertEquals(1, pending.size)
+        assertEquals("só avisa depois de classificado", before, points.size)
         phone.waitForButton(R.string.stop)
+        assertFalse(phone.shows(text(R.string.pending_title)))
+
+        phone.at(kmh = 0, latitude = -22.42)
+        phone.waitForText(text(R.string.pending_title)).click()
+        phone.waitForText(text(R.string.pending_help))
+        phone.tapFirstPending()
+        phone.waitForText(AlertType.SPEED_BUMP.label).click()
+        val before10 = phone.context.getString(R.string.step_before, 10)
+        repeat(2) { phone.waitForText(before10).click() }
+        phone.waitForText(phone.context.getString(R.string.adjust_before, 20))
+        phone.waitForText(text(R.string.save)).click()
+        // Rumo norte: 20 m antes fica ao sul.
+        val expected = -22.41 - 20 / Geo.METERS_PER_DEGREE
+        phone.waitFor("ponto salvo") {
+            points.any { it.type == AlertType.SPEED_BUMP && abs(it.latitude - expected) < 1e-5 }
+        }
+        phone.waitFor("nada pendente") { pending.isEmpty() }
+        phone.waitForButton(R.string.stop)
+    }
+
+    @Test
+    fun comGpsRuimNaoMarca() {
+        phone.at(kmh = 40, accuracy = 60f, latitude = -22.43)
+        phone.startAlerts()
+        phone.waitFor("velocidade") { Monitor.state.value.speedKmh == 40 }
+        phone.waitForButton(R.string.add_point).click()
+        Thread.sleep(1_500)
+        assertTrue("$pending", pending.isEmpty())
+    }
+
+    @Test
+    fun seOCarroSaiAntesDaEscolhaOPontoFicaPendente() {
+        phone.at(kmh = 0, latitude = -22.44)
+        phone.startAlerts()
+        phone.waitFor("posição para marcar") { Monitor.state.value.stoppedAt?.latitude == -22.44 }
+        phone.waitForButton(R.string.add_point).click()
+        phone.waitForText(AlertType.SPEED_BUMP.label)
+        phone.at(kmh = 40, latitude = -22.45)
+        phone.waitForButton(R.string.stop)
+        phone.waitFor("ponto pendente") { pending.singleOrNull()?.latitude == -22.44 }
+    }
+
+    @Test
+    fun aoEncerrarATelaInicialLembraEDaParaDescartar() {
+        phone.at(kmh = 40, latitude = -22.46)
+        phone.startAlerts()
+        phone.waitFor("velocidade") { Monitor.state.value.speedKmh == 40 }
+        phone.waitForButton(R.string.add_point).click()
+        phone.waitFor("ponto pendente") { pending.size == 1 }
+        phone.stopAlerts()
+        phone.waitForText(text(R.string.pending_notice_detail)).click()
+        phone.waitForText(text(R.string.pending_help))
+        phone.tapFirstPending()
+        phone.waitForText(AlertType.SPEED_BUMP.label)
+        phone.scrollToEnd()
+        phone.waitForText(text(R.string.discard)).click()
+        phone.waitForText(text(R.string.discard_confirm))
+        phone.confirmDialog(text(R.string.discard))
+        phone.waitFor("nada pendente") { pending.isEmpty() }
+        phone.waitForButton(R.string.start_description)
     }
 
     @Test

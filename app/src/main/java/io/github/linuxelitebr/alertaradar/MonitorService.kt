@@ -27,6 +27,7 @@ import io.github.linuxelitebr.alertaradar.core.AlertEngine
 import io.github.linuxelitebr.alertaradar.core.AlertEvent
 import io.github.linuxelitebr.alertaradar.core.EngineResult
 import io.github.linuxelitebr.alertaradar.core.Fix
+import io.github.linuxelitebr.alertaradar.core.Marking
 import io.github.linuxelitebr.alertaradar.core.Phrases
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
@@ -85,12 +86,14 @@ class MonitorService : Service(), LocationListener {
         locationManager.removeUpdates(this)
         scope.coroutineContext.cancelChildren()
         Monitor.state.value = MonitorState()
+        Monitor.lastFix = null
         stopping = true
         speaker.setPulse(null)
         showNotification()
-        speaker.announce(getString(R.string.spoken_stopped))
+        val pending = PendingPoints.get(this).points.value.isNotEmpty()
+        speaker.announce(getString(if (pending) R.string.spoken_stopped_pending else R.string.spoken_stopped))
         scope.launch {
-            delay(STOP_SPEECH_MS)
+            delay(if (pending) STOP_LONG_SPEECH_MS else STOP_SPEECH_MS)
             stopSelf()
         }
     }
@@ -143,6 +146,7 @@ class MonitorService : Service(), LocationListener {
         val settings = Settings.get(this)
         val repository = AlertRepository.get(this)
         scope.launch { repository.load() }
+        scope.launch { PendingPoints.get(this@MonitorService).load() }
         scope.launch {
             repository.data.filterNotNull().collect { engine = AlertEngine(it.index, settings.current.value.alerts) }
         }
@@ -176,7 +180,9 @@ class MonitorService : Service(), LocationListener {
             bearing = if (location.hasBearing()) location.bearing.toDouble() else null,
             accuracyMeters = if (location.hasAccuracy()) location.accuracy.toDouble() else 0.0,
         )
+        Monitor.lastFix = Monitor.LastFix(fix, lastFixAt)
         val result = evaluate(fix)
+        val precise = Marking.isPrecise(fix)
         result?.events?.forEach { speaker.announce(Phrases.of(it), urgent = it is AlertEvent.SlowDown) }
         speaker.setPulse(result?.proximity)
         Monitor.state.update {
@@ -185,8 +191,9 @@ class MonitorService : Service(), LocationListener {
                 ahead = result?.ahead.orEmpty(),
                 overLimit = result?.overLimit,
                 stoppedAt = Position(fix.latitude, fix.longitude).takeIf {
-                    fix.speedKmh <= STOPPED_KMH && location.hasAccuracy() && location.accuracy <= MARK_ACCURACY_METERS
+                    fix.speedKmh <= STOPPED_KMH && precise
                 },
+                canMark = precise,
             )
         }
         setGps(GpsStatus.OK)
@@ -232,7 +239,7 @@ class MonitorService : Service(), LocationListener {
     private fun setGps(status: GpsStatus) {
         Monitor.state.update {
             if (status == GpsStatus.OK) it.copy(gps = status)
-            else it.copy(gps = status, speedKmh = 0, ahead = emptyList(), overLimit = null, stoppedAt = null)
+            else it.copy(gps = status, speedKmh = 0, ahead = emptyList(), overLimit = null, stoppedAt = null, canMark = false)
         }
         if (status != GpsStatus.OK) speaker.setPulse(null)
         if (status == GpsStatus.OK && gpsLossSpoken) {
@@ -258,6 +265,7 @@ class MonitorService : Service(), LocationListener {
         if (::scope.isInitialized) {
             release()
             Monitor.state.update { MonitorState(startFailed = it.startFailed) }
+            Monitor.lastFix = null
         }
         super.onDestroy()
     }
@@ -336,10 +344,10 @@ class MonitorService : Service(), LocationListener {
         private const val GPS_LOSS_MS = 15_000L
         private const val GPS_FIRST_FIX_MS = 60_000L
         private const val STOP_SPEECH_MS = 3_500L
+        private const val STOP_LONG_SPEECH_MS = 6_500L
         private const val CONFIRM_STOP_MS = 8_000L
         private const val LOW_VOLUME = 0.25
         const val STOPPED_KMH = 5
-        private const val MARK_ACCURACY_METERS = 30f
 
         /** Os avisos usam o volume de mídia; abaixo disso dificilmente se ouvem com o veículo andando. */
         fun isVolumeLow(context: Context): Boolean {
