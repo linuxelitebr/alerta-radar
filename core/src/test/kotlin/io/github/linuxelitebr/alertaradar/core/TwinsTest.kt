@@ -90,4 +90,20 @@ class TwinsTest {
         val index = AlertIndex(Twins.merge(listOf(at(0.0), at(500.0)), listOf(at(10.0), at(900.0))))
         assertEquals(mapOf(AlertType.FIXED_CAMERA to 3), index.countByType())
     }
+
+    @Test
+    fun `busca rapida acha os mesmos pontos que comparar com a base inteira`() {
+        val random = kotlin.random.Random(2)
+        val points = List(5_000) {
+            AlertPoint(random.nextDouble(-23.05, -22.95), random.nextDouble(-43.05, -42.95), AlertType.FIXED_CAMERA, null)
+        }
+        val index = AlertIndex(points)
+        repeat(200) {
+            val latitude = random.nextDouble(-23.05, -22.95)
+            val longitude = random.nextDouble(-43.05, -42.95)
+            val radius = random.nextDouble(20.0, 3_000.0)
+            val expected = points.filter { Geo.distance(latitude, longitude, it.latitude, it.longitude) <= radius }
+            assertEquals(expected.toSet(), index.near(latitude, longitude, radius).toSet())
+        }
+    }
 }

@@ -15,6 +15,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - O segundo de dois radares a até 80 m um do outro ficava sem bipe, sem "Reduza" e sem sirene. Agora os bipes seguem até o último.
 - Com radares colados de limites diferentes, a sirene passa a usar o menor.
 
+### Interno
+
+- Leitura e junção das bases gastam menos memória temporária e processamento, porque agora são quase 150 mil pontos com o MapaRadar.
+
 ## [0.8.1] - 2026-12-29
 
 ### Corrigido

@@ -16,44 +16,42 @@ object Twins {
 
     /** Nenhuma base tem prioridade. Num par com limites diferentes, vale o menor. */
     fun merge(first: List<AlertPoint>, second: List<AlertPoint>): Merged {
-        val a = first.distinct()
-        val seen = a.toHashSet()
-        val b = second.distinct().filterNot(seen::contains)
-        if (a.isEmpty() || b.isEmpty()) return Merged(a + b, emptyMap())
-
-        // Só o mais próximo de cada lado, e só se a escolha for recíproca: uma fila de radares não vira um.
-        val nearestInA = nearest(b, AlertIndex(a))
-        val nearestInB = nearest(nearestInA.values.toSet(), AlertIndex(b))
-        val pairs = nearestInA.filter { (p, q) -> nearestInB[q] == p }
-        if (pairs.isEmpty()) return Merged(a + b, emptyMap())
+        val seen = first.toHashSet()
+        val others = second.filterNot(seen::contains)
+        val pairs = pairs(first, others)
 
         val adjusted = HashMap<AlertPoint, AlertPoint>()
-        for ((p, q) in pairs) {
-            val limit = listOfNotNull(p.speedLimit, q.speedLimit).minOrNull()
-            adjusted[p] = p.copy(speedLimit = limit)
-            adjusted[q] = q.copy(speedLimit = limit)
-        }
         val twins = HashMap<AlertPoint, AlertPoint>()
         for ((p, q) in pairs) {
-            val x = adjusted.getValue(p)
-            val y = adjusted.getValue(q)
+            val limit = listOfNotNull(p.speedLimit, q.speedLimit).minOrNull()
+            val x = p.copy(speedLimit = limit)
+            val y = q.copy(speedLimit = limit)
+            if (x != p) adjusted[p] = x
+            if (y != q) adjusted[q] = y
             if (x != y) {
                 twins[x] = y
                 twins[y] = x
             }
         }
-        return Merged((a + b).map { adjusted[it] ?: it }.distinct(), twins)
+        // O ajuste do limite pode igualar dois pontos.
+        return Merged((first + others).mapTo(LinkedHashSet()) { adjusted[it] ?: it }.toList(), twins)
     }
 
-    private fun nearest(points: Collection<AlertPoint>, others: AlertIndex): Map<AlertPoint, AlertPoint> {
-        val found = HashMap<AlertPoint, AlertPoint>()
-        for (point in points) {
-            others.near(point.latitude, point.longitude, MAX_METERS)
-                .filter { matches(point, it) }
-                .minByOrNull { distance(point, it) }
-                ?.let { found[point] = it }
+    /** Só o mais próximo de cada lado, e só se a escolha for recíproca: uma fila de radares não vira um. */
+    private fun pairs(first: List<AlertPoint>, second: List<AlertPoint>): Map<AlertPoint, AlertPoint> {
+        if (first.isEmpty() || second.isEmpty()) return emptyMap()
+        val index = AlertIndex(first)
+        val nearestInFirst = HashMap<AlertPoint, AlertPoint>()
+        val nearestInSecond = HashMap<AlertPoint, AlertPoint>()
+        for (p in second) {
+            for (q in index.near(p.latitude, p.longitude, MAX_METERS)) {
+                if (!matches(p, q)) continue
+                val distance = distance(p, q)
+                nearestInFirst.merge(p, q) { old, new -> if (distance < distance(p, old)) new else old }
+                nearestInSecond.merge(q, p) { old, new -> if (distance < distance(old, q)) new else old }
+            }
         }
-        return found
+        return nearestInFirst.filter { (p, q) -> nearestInSecond[q] == p }
     }
 
     private fun matches(a: AlertPoint, b: AlertPoint): Boolean {

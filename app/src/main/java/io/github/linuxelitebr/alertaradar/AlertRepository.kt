@@ -11,6 +11,8 @@ import io.github.linuxelitebr.alertaradar.core.CsvParser
 import io.github.linuxelitebr.alertaradar.core.Merged
 import io.github.linuxelitebr.alertaradar.core.Twins
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -198,8 +200,9 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
     }
 
     /** Uma base importada ilegível ou sem pontos não pode esconder a que veio no APK. */
-    private fun readStored(): AlertData {
-        val open = parse { context.assets.open(OPEN_NAME) }
+    private suspend fun readStored(): AlertData = coroutineScope {
+        // As duas bases são grandes: lê uma em cada núcleo.
+        val open = async(Dispatchers.Default) { parse { context.assets.open(OPEN_NAME) } }
         val community = parse { context.assets.open(COMMUNITY_NAME) }
         val personal = if (personalFile.isFile) parse { personalFile.inputStream() } else emptyList()
         // Ilegível: guarda uma cópia, porque o próximo ponto marcado regravaria o arquivo.
@@ -212,10 +215,10 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
         }
         if (file.isFile) {
             val points = parse { file.inputStream() }
-            if (points.isNotEmpty()) return AlertData(points, importDate(), open, community, personal)
+            if (points.isNotEmpty()) return@coroutineScope AlertData(points, importDate(), open.await(), community, personal)
         }
         val bundled = BUNDLED_NAMES.firstNotNullOfOrNull { name -> parse { context.assets.open(name) }.ifEmpty { null } }
-        return AlertData(bundled.orEmpty(), null, open, community, personal)
+        AlertData(bundled.orEmpty(), null, open.await(), community, personal)
     }
 
     private fun parse(open: () -> InputStream): List<AlertPoint> = try {
