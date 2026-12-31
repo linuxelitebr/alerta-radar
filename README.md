@@ -54,6 +54,8 @@ O app junta as duas bases no aparelho: o mesmo radar nas duas gera um aviso só,
 
 Depois de um mês, a tela inicial avisa que a base do MapaRadar está velha. É só repetir os passos 2 e 3. A do OpenStreetMap se atualiza com o app.
 
+Depois de 60 dias na mesma versão, a tela inicial lembra que pode haver uma nova. O app não tem internet para conferir: o botão abre a página de versões no navegador.
+
 ### Instalação fora da Play Store
 
 O app ainda está em testes e é distribuído só aqui. A Play Store está nos planos, sem data.

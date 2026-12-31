@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
+import io.github.linuxelitebr.alertaradar.core.UpdateReminder
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import kotlin.math.roundToLong
@@ -187,6 +188,12 @@ class MainActivity : ComponentActivity() {
                             openCount = data?.open?.size ?: 0,
                             personal = data?.personal.orEmpty(),
                             dataOld = isOld(data?.importedAt ?: installed.lastUpdateTime),
+                            updateDue = UpdateReminder.isDue(
+                                now = System.currentTimeMillis(),
+                                installedAt = installed.lastUpdateTime,
+                                seenAt = current.updateSeenAt,
+                                bundledBase = data?.let { it.base.isNotEmpty() && it.importedAt == null } ?: false,
+                            ),
                             version = version,
                             locationDenied = locationDenied,
                             batteryRestricted = batteryRestricted,
@@ -237,6 +244,11 @@ class MainActivity : ComponentActivity() {
         openLocationSettings = screens::locationSettings,
         installVoice = screens::installVoice,
         openUrl = screens::url,
+        openReleases = {
+            updateSeen()
+            screens.url(R.string.url_releases)
+        },
+        dismissUpdate = ::updateSeen,
         openWeather = screens::weather,
         addPoint = ::addPoint,
         explainAdd = { moving -> toast(if (moving) R.string.add_moving else R.string.add_imprecise) },
@@ -248,6 +260,8 @@ class MainActivity : ComponentActivity() {
         allowBluetooth = ::allowBluetooth,
         openBluetoothSettings = screens::bluetoothSettings,
     )
+
+    private fun updateSeen() = settings.update { it.copy(updateSeenAt = System.currentTimeMillis()) }
 
     private fun addPoint(position: Position, type: AlertType, limit: Int?) {
         // Seis casas, como no arquivo: assim o ponto exportado e reimportado é o mesmo.

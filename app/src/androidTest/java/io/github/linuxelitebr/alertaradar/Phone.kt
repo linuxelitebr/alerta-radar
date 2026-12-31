@@ -8,6 +8,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.SystemClock
+import androidx.activity.compose.setContent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
@@ -148,6 +149,11 @@ class Phone {
             .setClass(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
     )
+
+    /** Troca o conteúdo do app aberto por um estado escolhido, como um aviso que só viria em dois meses. */
+    fun show(state: ScreenState, actions: ScreenActions) = instrumentation.runOnMainSync {
+        (activity() as MainActivity).setContent { AlertaRadarTheme { AppScreen(state, actions) } }
+    }
 
     fun scrollToEnd() {
         val x = device.displayWidth / 2

@@ -4,6 +4,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não publicado]
 
+### Adicionado
+
+- Depois de 60 dias na mesma versão, a tela inicial lembra que pode haver uma nova e abre a página de versões no navegador. Dá para dispensar, e o lembrete só volta 60 dias depois. O app continua sem acesso à internet.
+
 ### Mudado
 
 - "Previsão de chuva" tenta a tela de clima do app Google antes de cair na busca do navegador.

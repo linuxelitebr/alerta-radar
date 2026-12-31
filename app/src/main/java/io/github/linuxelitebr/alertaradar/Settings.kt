@@ -23,6 +23,8 @@ data class UserSettings(
     val voice: String? = null,
     /** Endereços Bluetooth que disparam o lembrete de iniciar. */
     val reminderDevices: Set<String> = emptySet(),
+    /** Quando o usuário abriu a página de versões ou dispensou o lembrete dela. */
+    val updateSeenAt: Long = 0,
 )
 
 class Settings private constructor(context: Context) {
@@ -47,6 +49,7 @@ class Settings private constructor(context: Context) {
             putString(SPEECH_STYLE, new.speechStyle.name)
             putString(VOICE, new.voice)
             putStringSet(REMINDER_DEVICES, new.reminderDevices)
+            putLong(UPDATE_SEEN, new.updateSeenAt)
         }
     }
 
@@ -68,6 +71,7 @@ class Settings private constructor(context: Context) {
             speechStyle = SpeechStyle.entries.find { it.name == prefs.getString(SPEECH_STYLE, null) } ?: default.speechStyle,
             voice = prefs.getString(VOICE, null),
             reminderDevices = prefs.getStringSet(REMINDER_DEVICES, emptySet()).orEmpty().toSet(),
+            updateSeenAt = prefs.getLong(UPDATE_SEEN, default.updateSeenAt),
         )
     }
 
@@ -84,6 +88,7 @@ class Settings private constructor(context: Context) {
         private const val SPEECH_STYLE = "speech_style"
         private const val VOICE = "voice"
         private const val REMINDER_DEVICES = "reminder_devices"
+        private const val UPDATE_SEEN = "update_seen_at"
 
         @Volatile private var instance: Settings? = null
         fun get(context: Context) = instance ?: synchronized(this) {

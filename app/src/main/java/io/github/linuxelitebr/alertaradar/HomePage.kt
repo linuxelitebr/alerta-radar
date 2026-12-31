@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.linuxelitebr.alertaradar.core.HomeNotice
 
 @Composable
 fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
@@ -64,13 +66,20 @@ fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
         if (state.batteryRestricted) {
             Notice(
                 R.string.battery_notice, R.string.battery_notice_detail, R.string.battery_restricted,
-                actions.openBatterySettings,
+                onClick = actions.openBatterySettings,
             )
         }
-        when {
-            state.loading || empty -> Unit
-            state.baseCount == 0 -> Notice(R.string.base_missing, R.string.base_missing_detail) { open(Page.DATA) }
-            state.dataOld -> Notice(R.string.data_old) { open(Page.DATA) }
+        if (!state.loading && !empty) {
+            when (HomeNotice.pick(state.baseCount > 0, state.dataOld, state.updateDue)) {
+                HomeNotice.BASE_OLD -> Notice(R.string.data_old) { open(Page.DATA) }
+                HomeNotice.UPDATE -> Notice(
+                    R.string.update_notice, R.string.update_notice_detail,
+                    onDismiss = actions.dismissUpdate, onClick = actions.openReleases,
+                )
+                HomeNotice.BASE_MISSING ->
+                    Notice(R.string.base_missing, R.string.base_missing_detail) { open(Page.DATA) }
+                null -> Unit
+            }
         }
         Spacer(Modifier.height(32.dp))
         Spacer(Modifier.weight(1f))
@@ -125,7 +134,13 @@ private fun StartButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun Notice(message: Int, detail: Int? = null, button: Int = R.string.see, onClick: () -> Unit) {
+private fun Notice(
+    message: Int,
+    detail: Int? = null,
+    button: Int = R.string.see,
+    onDismiss: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Raised)
             .clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -140,6 +155,24 @@ private fun Notice(message: Int, detail: Int? = null, button: Int = R.string.see
             }
         }
         Text(stringResource(button), color = Palette.Amber)
+        if (onDismiss != null) Dismiss(onDismiss)
+    }
+}
+
+@Composable
+private fun Dismiss(onClick: () -> Unit) {
+    val description = stringResource(R.string.dismiss)
+    Box(
+        // A área de toque é maior que o X; o deslocamento alinha o desenho à margem do cartão.
+        Modifier.offset(x = 12.dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(14.dp)) {
+            val width = 2.dp.toPx()
+            drawLine(Palette.Muted, Offset.Zero, Offset(size.width, size.height), width, StrokeCap.Round)
+            drawLine(Palette.Muted, Offset(size.width, 0f), Offset(0f, size.height), width, StrokeCap.Round)
+        }
     }
 }
 

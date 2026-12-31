@@ -36,7 +36,7 @@ A busca usa uma grade de células de 0,01°, então o custo por posição não d
 - **Sem reinício automático.** Um serviço recriado pelo sistema não recebe o GPS. O app mostra uma notificação em vez de parecer ativo.
 - **Segurar para parar.** Um toque acidental não pode deixar o motorista sem alertas. O tempo é contado por quadro, porque o Android pode estar com as animações desligadas.
 - **Janelinha em picture-in-picture.** Dispensa a permissão de sobrepor outros apps.
-- **Atualizações pelo navegador.** Verificar dentro do app exigiria a permissão de internet.
+- **Atualizações pelo navegador.** Verificar dentro do app exigiria a permissão de internet. O app só lembra de conferir, 60 dias depois da instalação ou da última conferência. Num APK pessoal com o MapaRadar embutido, o lembrete espera a primeira importação, porque a versão pública por cima tiraria essa base.
 - **Sempre escuro, com fundo preto.** Emite menos luz à noite.
 - **Bipe independente da voz.** Se a síntese falhar, o alerta ainda soa.
 - **Importação atômica.** O arquivo novo só substitui o atual depois de lido com sucesso.
