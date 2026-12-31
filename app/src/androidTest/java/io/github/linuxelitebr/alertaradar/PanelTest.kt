@@ -62,6 +62,16 @@ class PanelTest {
     }
 
     @Test
+    fun avisaNaTelaEnquantoEstaSemGps() {
+        val message = phone.context.getString(R.string.no_gps)
+        phone.startAlerts()
+        phone.loseSignal()
+        phone.waitForText(message)
+        phone.restoreSignal()
+        phone.waitFor("aviso sumir") { !phone.shows(message) }
+    }
+
+    @Test
     fun soParaComToqueLongo() {
         phone.startAlerts()
         val stop = phone.waitForButton(R.string.stop).visibleCenter

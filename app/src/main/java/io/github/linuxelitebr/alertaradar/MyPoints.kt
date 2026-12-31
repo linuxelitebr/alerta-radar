@@ -50,7 +50,7 @@ private val limits = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110)
 
 @Composable
 fun AddButton(ready: Boolean, onClick: () -> Unit) {
-    val color = if (ready) Palette.Amber else Palette.Outline
+    val color = if (ready) Palette.Amber else Palette.Dimmed
     val description = stringResource(R.string.add_point)
     Box(
         Modifier.size(60.dp).clip(CircleShape).border(2.dp, color, CircleShape).clickable(onClick = onClick)

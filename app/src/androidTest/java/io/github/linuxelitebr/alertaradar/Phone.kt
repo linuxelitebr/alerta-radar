@@ -31,9 +31,11 @@ class Phone {
     @Volatile private var fix = Location(LocationManager.GPS_PROVIDER)
 
     @Volatile private var driving = true
+
+    @Volatile private var signal = true
     private val gps = thread(start = false, isDaemon = true) {
         while (driving) {
-            push()
+            if (signal) push()
             Thread.sleep(500)
         }
     }
@@ -93,6 +95,17 @@ class Phone {
         }
     }
 
+    /** O GPS continua ligado, mas para de mandar posições, como num túnel. */
+    fun loseSignal() {
+        signal = false
+    }
+
+    fun restoreSignal() {
+        signal = true
+    }
+
+    fun restrictBattery(on: Boolean) = shell("cmd deviceidle whitelist ${if (on) "-" else "+"}${context.packageName}")
+
     /** Segue para o norte em tempo real e devolve o que o painel mostrou a cada meio segundo. */
     fun drive(from: Double, to: Double, kmh: Int): List<Pair<Double, MonitorState>> {
         val step = kmh / 3.6 / 2 / Geo.METERS_PER_DEGREE
@@ -141,6 +154,8 @@ class Phone {
         shell("input swipe $x ${device.displayHeight * 3 / 4} $x ${device.displayHeight / 4} 300")
         Thread.sleep(1_000)
     }
+
+    fun shows(text: String) = device.hasObject(By.text(text))
 
     fun waitForText(text: String): UiObject2 = find(By.text(text), text)
     fun waitForButton(id: Int): UiObject2 = find(By.desc(context.getString(id)), context.getString(id))

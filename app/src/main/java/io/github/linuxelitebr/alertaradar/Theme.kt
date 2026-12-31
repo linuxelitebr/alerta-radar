@@ -20,6 +20,9 @@ object Palette {
     val Track = Color(0xFF2B2A28)
     val Raised = Color(0xFF22201E)
     val Outline = Color(0xFF5B564E)
+
+    /** Botão apagado, mas ainda legível de relance. */
+    val Dimmed = Color(0xFF8A8378)
     val Amber = Color(0xFFFFB020)
     val OnAmber = Color(0xFF1C1300)
     val Calm = Color(0xFFA9A297)

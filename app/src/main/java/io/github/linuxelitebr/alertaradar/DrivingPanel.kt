@@ -76,6 +76,7 @@ private const val HOLD_MS = 1_500f
 private class Reading(val monitor: MonitorState) {
     val next: Upcoming? = monitor.ahead.firstOrNull()
     val over = monitor.overLimit
+    val lost = monitor.gps != GpsStatus.OK
     val near = next?.announced == true
     private val warned = monitor.ahead.firstOrNull {
         it.announced && it.point.type.enforcesSpeed && it.point.speedLimit != null
@@ -84,11 +85,11 @@ private class Reading(val monitor: MonitorState) {
     val withinLimit = over == null && warned != null
     val accent = when {
         over != null -> Palette.Over
-        near -> Palette.Amber
+        near || lost -> Palette.Amber
         else -> Palette.Calm
     }
     val background = if (over != null) Palette.OverBackground else Palette.Black
-    val speed = if (monitor.gps == GpsStatus.OK) monitor.speedKmh.toString() else "–"
+    val speed = if (lost) "–" else monitor.speedKmh.toString()
 }
 
 /** Tamanho que acompanha o desenho, não a fonte do sistema: estes números já são enormes. */
@@ -161,7 +162,7 @@ private fun Gauge(reading: Reading, size: Dp) {
             val arc = Size(292f * scale, 292f * scale)
             val center = Offset(171f * scale, 166f * scale)
             drawArc(Palette.Track, 135f, GAUGE_SWEEP, false, topLeft, arc, style = stroke)
-            if (reading.monitor.gps == GpsStatus.OK && reading.monitor.speedKmh > 0) {
+            if (!reading.lost && reading.monitor.speedKmh > 0) {
                 drawArc(accent, 135f, sweep(reading.monitor.speedKmh), false, topLeft, arc, style = stroke)
             }
             reading.limit?.let { limit ->
@@ -213,7 +214,7 @@ private fun Situation(reading: Reading) {
     val text = when {
         over?.speedLimit != null ->
             stringResource(R.string.over_by, (reading.monitor.speedKmh - over.speedLimit!!).coerceAtLeast(1))
-        reading.monitor.gps != GpsStatus.OK -> stringResource(R.string.searching_gps)
+        reading.lost -> stringResource(R.string.no_gps)
         reading.withinLimit -> stringResource(R.string.within_limit)
         reading.near -> stringResource(R.string.near)
         reading.limit != null -> stringResource(R.string.limit_ahead, reading.limit)
@@ -222,7 +223,7 @@ private fun Situation(reading: Reading) {
     }
     val (fill, ink) = when {
         over != null -> Palette.OverFill to Color.White
-        reading.near -> Palette.Amber to Palette.OnAmber
+        reading.near || reading.lost -> Palette.Amber to Palette.OnAmber
         else -> Palette.Raised to Palette.Ink
     }
     Box(
@@ -348,12 +349,12 @@ fun MiniPanel(monitor: MonitorState) {
                 Text(
                     when {
                         reading.over != null -> stringResource(R.string.over_short)
-                        monitor.gps != GpsStatus.OK -> stringResource(R.string.searching_gps)
+                        reading.lost -> stringResource(R.string.no_gps)
                         reading.next != null -> reading.next.point.type.label
                         else -> stringResource(R.string.nothing_ahead)
                     },
                     Modifier.weight(1f),
-                    color = if (reading.over != null || reading.near) reading.accent else Palette.Ink,
+                    color = if (reading.over != null || reading.near || reading.lost) reading.accent else Palette.Ink,
                     fontSize = (unit * 18f).asText(), lineHeight = (unit * 21f).asText(),
                     fontWeight = FontWeight.SemiBold, maxLines = 2,
                 )

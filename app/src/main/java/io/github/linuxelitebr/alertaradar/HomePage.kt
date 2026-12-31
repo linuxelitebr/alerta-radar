@@ -61,10 +61,16 @@ fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
             StartButton(enabled = total > 0, actions.start, Modifier.align(Alignment.CenterHorizontally))
         }
         Problems(state, actions)
+        if (state.batteryRestricted) {
+            Notice(
+                R.string.battery_notice, R.string.battery_notice_detail, R.string.battery_restricted,
+                actions.openBatterySettings,
+            )
+        }
         when {
             state.loading || empty -> Unit
-            state.baseCount == 0 -> DataNotice(R.string.base_missing, R.string.base_missing_detail) { open(Page.DATA) }
-            state.dataOld -> DataNotice(R.string.data_old) { open(Page.DATA) }
+            state.baseCount == 0 -> Notice(R.string.base_missing, R.string.base_missing_detail) { open(Page.DATA) }
+            state.dataOld -> Notice(R.string.data_old) { open(Page.DATA) }
         }
         Spacer(Modifier.height(32.dp))
         Spacer(Modifier.weight(1f))
@@ -119,7 +125,7 @@ private fun StartButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun DataNotice(message: Int, detail: Int? = null, onClick: () -> Unit) {
+private fun Notice(message: Int, detail: Int? = null, button: Int = R.string.see, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Raised)
             .clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -133,7 +139,7 @@ private fun DataNotice(message: Int, detail: Int? = null, onClick: () -> Unit) {
                 Text(stringResource(detail), color = Palette.Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Text(stringResource(R.string.see), color = Palette.Amber)
+        Text(stringResource(button), color = Palette.Amber)
     }
 }
 

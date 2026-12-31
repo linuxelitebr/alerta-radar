@@ -22,4 +22,23 @@ class HomeTest {
         phone.waitForText(phone.context.getString(R.string.weather)).click()
         phone.waitFor("outro app na frente") { phone.device.currentPackageName != phone.context.packageName }
     }
+
+    @Test
+    fun oAvisoDeBateriaSoApareceComRestricao() {
+        val notice = phone.context.getString(R.string.battery_notice)
+        try {
+            phone.restrictBattery(true)
+            phone.openFromLauncher()
+            phone.waitForText(notice)
+            phone.device.pressHome()
+            phone.restrictBattery(false)
+            phone.openFromLauncher()
+            phone.waitForButton(R.string.start_description)
+            phone.waitFor("aviso sumir") { !phone.shows(notice) }
+            phone.scrollToEnd()
+            phone.waitForText(phone.context.getString(R.string.battery))
+        } finally {
+            phone.restrictBattery(true)
+        }
+    }
 }

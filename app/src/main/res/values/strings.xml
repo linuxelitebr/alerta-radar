@@ -14,7 +14,7 @@
     <string name="meters">%1$d m</string>
     <string name="kilometers">%1$.1f km</string>
     <string name="limit">Limite %1$d km/h</string>
-    <string name="searching_gps">Procurando sinal de GPS…</string>
+    <string name="no_gps">Sem GPS: alertas suspensos</string>
     <string name="nothing_ahead">Nada nos próximos 2 km</string>
     <string name="limit_ahead">Limite no próximo ponto: %1$d</string>
     <string name="ahead">Próximo ponto</string>
@@ -60,6 +60,8 @@
     <string name="battery">Bateria</string>
     <string name="battery_ok">Sem restrições</string>
     <string name="battery_restricted">Ajustar</string>
+    <string name="battery_notice">Libere o uso de bateria</string>
+    <string name="battery_notice_detail">Sem isso, o Android pode encerrar os alertas.</string>
     <string name="battery_help">Abra Bateria e escolha “Sem restrições”</string>
 
     <string name="about_row">Sobre e atualizações</string>
