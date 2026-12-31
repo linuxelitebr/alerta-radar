@@ -14,7 +14,8 @@
     <string name="meters">%1$d m</string>
     <string name="kilometers">%1$.1f km</string>
     <string name="limit">Limite %1$d km/h</string>
-    <string name="no_gps">Sem GPS: alertas suspensos</string>
+    <string name="searching_gps">Procurando sinal de GPS…</string>
+    <string name="gps_off">GPS desligado: sem alertas</string>
     <string name="nothing_ahead">Nada nos próximos 2 km</string>
     <string name="limit_ahead">Limite no próximo ponto: %1$d</string>
     <string name="ahead">Próximo ponto</string>
@@ -191,7 +192,6 @@
     <string name="channel_problem">Problemas</string>
     <string name="notification_running">Alertas ativos</string>
     <string name="notification_searching">Procurando sinal de GPS</string>
-    <string name="notification_gps_off">GPS desligado: sem alertas</string>
     <string name="notification_confirm_stop">Parar os alertas?</string>
     <string name="notification_interrupted">Os alertas foram interrompidos</string>
     <string name="notification_interrupted_detail">O sistema encerrou o app. Toque para abrir e iniciar de novo.</string>
