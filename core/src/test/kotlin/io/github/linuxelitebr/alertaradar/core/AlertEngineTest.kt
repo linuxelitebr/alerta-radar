@@ -174,6 +174,17 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `cada lugar da sequencia ganha um aviso curto por vez`() {
+        fun texts(vararg gaps: Double) =
+            engine(point(), *gaps.map { point(forward = it) }.toTypedArray()).drive(lat, lon, 0.0, 50.0).drop(1)
+        // Um ponto por faixa ou por base: um aviso só.
+        assertEquals(1, texts(50.0, 55.0, 60.0).size)
+        val queue = texts(35.0, 75.0)
+        assertEquals(2, queue.size)
+        assertTrue(queue.all { it is AlertEvent.Another && it.distance < 45 })
+    }
+
+    @Test
     fun `aviso curto manda reduzir uma vez so`() {
         val events = engine(point(), point(forward = 60.0)).drive(lat, lon, 0.0, 90.0)
         assertEquals(3, events.size)

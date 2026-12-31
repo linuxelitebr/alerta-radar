@@ -208,6 +208,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             state.arrivalDone = true
             val overLimit = config.overspeedWarning && isOverLimit(fix, item.point)
             if (overLimit) markSlowDown(item.point)
+            followNext(item.point)
             return AlertEvent.Another(item.point, item.distance, overLimit)
         }
         if (state.slowDownDone || item.distance > closeDistance(fix)) return null
@@ -219,6 +220,17 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         if (item.point.type.group != AlertGroup.ENFORCEMENT) return null
         state.arrivalDone = true
         return AlertEvent.Arriving(item.point, item.distance)
+    }
+
+    /** Os demais que esperavam passam a esperar [point]; os colados nele já foram avisados junto. */
+    private fun followNext(point: AlertPoint) = tracked.forEach { (it, state) ->
+        if (state.leader == null || it == point || it.type.group != point.type.group) return@forEach
+        if (isSameSpot(it, point)) {
+            state.leader = null
+            state.arrivalDone = true
+        } else if (areNeighbors(it, point)) {
+            state.leader = point
+        }
     }
 
     /** O "Reduza" de um ponto vale para os colados nele, exceto os de limite menor. */
