@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Mudado
+
+- "Previsão de chuva" tenta a tela de clima do app Google antes de cair na busca do navegador.
+
 ## [0.9.0] - 2026-12-31
 
 ### Adicionado

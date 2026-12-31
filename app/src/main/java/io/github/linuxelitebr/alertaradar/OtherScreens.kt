@@ -54,13 +54,30 @@ class OtherScreens(private val activity: Activity, private val onFailure: () -> 
     }
 
     /**
-     * O app de clima do aparelho ou, porque nem todo fabricante o declara, uma busca na web.
+     * O app de clima do aparelho, a tela de clima do Google ou, se nenhum abrir, uma busca na web.
      * Sem a posição no endereço: quem abrir decide se informa onde está.
      */
     fun weather() {
-        val found = Build.VERSION.SDK_INT >= 33 && tryToOpen {
-            activity.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_WEATHER))
+        val opened = weatherApps().any { tryToOpen { activity.startActivity(it) } }
+        if (!opened) url(R.string.url_weather)
+    }
+
+    private fun weatherApps() = buildList {
+        // Poucos apps de clima se declaram assim.
+        if (Build.VERSION.SDK_INT >= 33) {
+            add(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_WEATHER))
         }
-        if (!found) url(R.string.url_weather)
+        // A tela do atalho de clima do Google. Não é documentada: pode sumir ou ser fechada numa atualização.
+        add(
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(GOOGLE_APP, GOOGLE_WEATHER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
+    private companion object {
+        const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
+        const val GOOGLE_WEATHER = "com.google.android.apps.search.weather.WeatherExportedActivity"
     }
 }
