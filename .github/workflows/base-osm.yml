@@ -1,0 +1,154 @@
+name: Base do OpenStreetMap
+
+# Atualiza os pontos e lança uma versão de correção. Como funciona e como desligar: docs/PUBLICACAO.md.
+on:
+  schedule:
+    # Dia 1 de cada mês, às 9h17 de Brasília. A cada dois meses: 1 */2.
+    - cron: "17 12 1 * *"
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: O que fazer
+        type: choice
+        options: [simular, abrir pull request, lançar versão]
+        default: simular
+      aceitar:
+        description: Já revisei a base fora do normal. Abrir o pull request mesmo assim
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: base-osm
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      acao: ${{ steps.versao.outputs.acao }}
+      versao: ${{ steps.versao.outputs.versao }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir se já há um pull request aberto
+        if: inputs.modo != 'simular'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          aberto=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:base-osm/atualizar" --jq '.[].html_url')
+          if [ -n "$aberto" ]; then echo "::error::Faça o merge ou feche antes: $aberto"; exit 1; fi
+      - name: Baixar os pontos
+        run: |
+          cp dados/openstreetmap.csv "$RUNNER_TEMP/anterior.csv"
+          python3 scripts/atualizar_osm.py
+      - name: Comparar com a base anterior
+        run: python3 scripts/osm/comparar.py "$RUNNER_TEMP/anterior.csv" dados/openstreetmap.csv --json "$RUNNER_TEMP/comparacao.json"
+      - name: Decidir e preparar a versão
+        id: versao
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODO: ${{ inputs.modo }}
+          ACEITAR: ${{ inputs.aceitar }}
+        run: |
+          mkdir saida
+          opcoes=()
+          if [ "$MODO" = "abrir pull request" ]; then opcoes+=(--modo pr); fi
+          if [ "$ACEITAR" = true ]; then opcoes+=(--aceitar); fi
+          ultima=$(git tag --merged HEAD --list 'v*' --sort=-v:refname | head -1)
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$ultima" --silent; then opcoes+=(--publicada); fi
+          python3 scripts/osm/versao.py "$RUNNER_TEMP/comparacao.json" --resumo saida/resumo.md "${opcoes[@]}"
+          cat saida/resumo.md >> "$GITHUB_STEP_SUMMARY"
+          git diff -- CHANGELOG.md app/build.gradle.kts
+          cp --parents dados/openstreetmap.csv CHANGELOG.md app/build.gradle.kts saida/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: base-osm
+          path: saida/
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        if: steps.versao.outputs.acao == 'lancar' || steps.versao.outputs.acao == 'pr'
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Testar os alertas com a base nova
+        if: steps.versao.outputs.acao == 'lancar' || steps.versao.outputs.acao == 'pr'
+        run: ./gradlew :core:test
+
+  publicar:
+    needs: preparar
+    if: inputs.modo != 'simular' && (needs.preparar.outputs.acao == 'lancar' || needs.preparar.outputs.acao == 'pr')
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    permissions:
+      actions: read
+      checks: read
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Conferir a chave de envio
+        env:
+          CHAVE: ${{ secrets.BASE_OSM_DEPLOY_KEY }}
+        run: test -n "$CHAVE" || { echo "::error::Falta o segredo BASE_OSM_DEPLOY_KEY. Veja docs/PUBLICACAO.md"; exit 1; }
+      # O que é enviado com o GITHUB_TOKEN não dispara os testes nem o release.yml. Com a chave, dispara.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ssh-key: ${{ secrets.BASE_OSM_DEPLOY_KEY }}
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: base-osm
+          path: ${{ runner.temp }}/saida
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACAO: ${{ needs.preparar.outputs.acao }}
+          VERSAO: ${{ needs.preparar.outputs.versao }}
+          BASE: ${{ github.sha }}
+          RESUMO: ${{ runner.temp }}/saida/resumo.md
+        run: |
+          cp -r "$RUNNER_TEMP"/saida/{dados,app,CHANGELOG.md} .
+          ./scripts/osm/publicar.sh
+
+  avisar:
+    needs: [preparar, publicar]
+    if: >-
+      always() && inputs.modo != 'simular' && (needs.preparar.outputs.acao == 'parar' ||
+      contains(fromJSON('["failure", "cancelled"]'), needs.preparar.result) ||
+      contains(fromJSON('["failure", "cancelled"]'), needs.publicar.result))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: base-osm
+      - name: Abrir ou atualizar a issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACAO: ${{ needs.preparar.outputs.acao }}
+          EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          titulo="A atualização do OpenStreetMap precisa de você"
+          {
+            if [ "$ACAO" != parar ]; then printf 'A execução falhou no meio. O que ela faria:\n\n'; fi
+            cat resumo.md || echo "Ela parou antes de comparar as bases."
+            printf '\n[Ver a execução](%s) · [O que fazer](%s/%s/blob/main/docs/PUBLICACAO.md#quando-a-automação-para)\n' \
+              "$EXECUCAO" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY"
+          } > texto.md
+          numero=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            | jq -r --arg t "$titulo" 'map(select(.title == $t))[0].number // empty')
+          if [ -n "$numero" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$numero/comments" -F body=@texto.md --silent
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$titulo" -F body=@texto.md --silent
+          fi
