@@ -7,6 +7,10 @@ object Phrases {
     fun of(event: AlertEvent): String? = when (event) {
         is AlertEvent.Arriving -> null
         is AlertEvent.SlowDown -> "Reduza! Limite ${event.point.speedLimit}."
+        is AlertEvent.Another -> buildString {
+            append(event.point.type.spokenAnother ?: event.point.type.spoken).append(" à frente.")
+            if (event.overLimit) append(" Reduza.")
+        }
         is AlertEvent.Approaching -> buildString {
             append(event.point.type.spoken).append(' ').append(distance(event.distance)).append('.')
             event.point.speedLimit?.let { append(" Limite ").append(it).append('.') }

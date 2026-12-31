@@ -140,15 +140,64 @@ class AlertEngineTest {
     }
 
     @Test
-    fun `une pontos proximos do mesmo grupo`() {
-        val engine = engine(point(), point(forward = 30.0, type = AlertType.TRAFFIC_LIGHT_SPEED))
+    fun `une pontos colados do mesmo grupo`() {
+        val engine = engine(point(), point(forward = 25.0, type = AlertType.TRAFFIC_LIGHT_SPEED))
         assertEquals(1, engine.drive(lat, lon, 0.0, 60.0).size)
     }
 
     @Test
     fun `fila de pontos proximos nao fica muda`() {
         val engine = engine(point(), point(forward = 60.0), point(forward = 120.0))
-        assertEquals(2, engine.drive(lat, lon, 0.0, 60.0).size)
+        assertEquals(3, engine.drive(lat, lon, 0.0, 60.0).size)
+    }
+
+    @Test
+    fun `segundo da sequencia ganha aviso curto depois de passar o primeiro`() {
+        for (type in listOf(AlertType.FIXED_CAMERA, AlertType.SPEED_BUMP)) {
+            val events = engine(point(type = type, limit = null), point(forward = 60.0, type = type, limit = null))
+                .drive(lat, lon, 0.0, 50.0)
+            assertEquals("$type", 2, events.size)
+            assertTrue(events[1] is AlertEvent.Another)
+            assertTrue("${events[1].distance}", events[1].distance in 40.0..60.0)
+        }
+        // Cabines lado a lado são uma praça só.
+        val toll = AlertType.TOLL
+        assertEquals(1, engine(point(type = toll), point(forward = 60.0, type = toll)).drive(lat, lon, 0.0, 50.0).size)
+    }
+
+    @Test
+    fun `aviso curto manda reduzir uma vez so`() {
+        val events = engine(point(), point(forward = 60.0)).drive(lat, lon, 0.0, 90.0)
+        assertEquals(3, events.size)
+        assertTrue(events[1] is AlertEvent.SlowDown)
+        assertTrue((events[2] as AlertEvent.Another).overLimit)
+    }
+
+    /** Etapa e sirene a cada posição, do metro -300 ao 100. */
+    private fun beeps(kmh: Double, vararg points: AlertPoint): List<Pair<Double, Proximity?>> {
+        val engine = engine(*points, config = AlertConfig(progressiveBeeps = true))
+        return generateSequence(-300.0) { it + kmh / 3.6 }.takeWhile { it < 100 }.map {
+            val (y, x) = move(lat, lon, 0.0, it)
+            it to engine.update(Fix(y, x, kmh / 3.6, 0.0)).proximity
+        }.toList()
+    }
+
+    @Test
+    fun `bipes seguem ate o ultimo radar da sequencia`() {
+        for (gap in listOf(10.0, 25.0, 45.0, 75.0)) {
+            for (kmh in listOf(50.0, 90.0)) {
+                val near = beeps(kmh, point(), point(forward = gap)).filter { (at, _) -> at in -100.0..gap - 1 }
+                assertTrue("$gap m a $kmh km/h", near.all { (_, proximity) -> proximity?.alarm == (kmh > 60) })
+                val after = beeps(kmh, point(), point(forward = gap)).filter { (at, _) -> at > gap + 1 }
+                assertTrue("$gap m a $kmh km/h", after.all { (_, proximity) -> proximity == null })
+            }
+        }
+    }
+
+    @Test
+    fun `sirene usa o menor limite entre radares colados`() {
+        val near = beeps(50.0, point(limit = 60), point(forward = 10.0, limit = 40)).filter { (at, _) -> at in -100.0..9.0 }
+        assertTrue(near.all { (_, proximity) -> proximity?.alarm == true })
     }
 
     @Test
@@ -233,7 +282,10 @@ class AlertEngineTest {
         assertEquals("Radar fixo a 250 metros. Limite 60.", Phrases.of(AlertEvent.Approaching(p, 262.0, false)))
         assertEquals("Radar fixo a 250 metros. Limite 60. Reduza.", Phrases.of(AlertEvent.Approaching(p, 262.0, true)))
         assertEquals("Reduza! Limite 60.", Phrases.of(AlertEvent.SlowDown(p, 90.0)))
+        assertEquals("Outro radar à frente.", Phrases.of(AlertEvent.Another(p, 50.0, false)))
+        assertEquals("Outro radar à frente. Reduza.", Phrases.of(AlertEvent.Another(p, 50.0, true)))
         val bump = point(type = AlertType.SPEED_BUMP, limit = null)
+        assertEquals("Outra lombada à frente.", Phrases.of(AlertEvent.Another(bump, 50.0, false)))
         assertEquals("Lombada a 80 metros.", Phrases.of(AlertEvent.Approaching(bump, 82.0, false)))
         assertEquals("Lombada logo à frente.", Phrases.of(AlertEvent.Approaching(bump, 20.0, false)))
         assertFalse(Phrases.of(AlertEvent.Approaching(bump, 20.0, false)).orEmpty().contains("Limite"))

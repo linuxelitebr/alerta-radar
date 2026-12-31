@@ -41,6 +41,13 @@ sealed interface AlertEvent {
         val overLimit: Boolean,
     ) : AlertEvent
 
+    /** Aviso curto: logo depois do ponto que acabou de passar há outro do mesmo grupo. */
+    data class Another(
+        override val point: AlertPoint,
+        override val distance: Double,
+        val overLimit: Boolean,
+    ) : AlertEvent
+
     /** Segundo aviso, só com bipe: já perto do ponto e dentro do limite. */
     data class Arriving(override val point: AlertPoint, override val distance: Double) : AlertEvent
 
@@ -70,7 +77,8 @@ data class EngineResult(
  */
 class AlertEngine(private val index: AlertIndex, var config: AlertConfig = AlertConfig()) {
 
-    private class Tracked(val silent: Boolean, val rearmDistance: Double) {
+    /** [leader] é o vizinho já anunciado de quem este ponto espera a passagem para ganhar o aviso curto. */
+    private class Tracked(val announced: Boolean, val rearmDistance: Double, var leader: AlertPoint? = null) {
         var slowDownDone = false
         var arrivalDone = false
         var passed = false
@@ -112,13 +120,18 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         if (!beepsProgressively(fix)) return null
         val target = nearby.firstOrNull {
             val state = tracked[it.point]
-            it.point.type.group == AlertGroup.ENFORCEMENT && state != null && !state.silent && !state.passed
+            it.point.type.group == AlertGroup.ENFORCEMENT && state != null && !state.passed
         } ?: return null
         val seconds = (target.distance - peakDistance(fix)) / fix.speedMps
         val state = tracked.getValue(target.point)
-        state.alarm = needsAlarm(fix, target.point, state.alarm)
+        state.alarm = needsAlarm(fix, strictestAround(target.point), state.alarm)
         return Proximity(1 + STAGE_SECONDS.count { seconds <= it }, state.alarm)
     }
+
+    /** Radares colados tocam juntos: vale o menor limite entre os que ainda não passaram. */
+    private fun strictestAround(point: AlertPoint): AlertPoint = tracked.entries
+        .filter { (it, state) -> !state.passed && it.type.enforcesSpeed && it.speedLimit != null && isSameSpot(it, point) }
+        .minByOrNull { (it, _) -> it.speedLimit ?: Int.MAX_VALUE }?.key ?: point
 
     /** Liga acima da margem e só desliga quando a velocidade exibida chega ao limite, para o som não alternar com a oscilação do GPS. */
     private fun needsAlarm(fix: Fix, point: AlertPoint, active: Boolean): Boolean {
@@ -139,7 +152,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         val shown = ArrayList<Upcoming>()
         for (item in nearby) {
             val state = tracked[item.point]
-            val visible = if (state != null) !state.passed && !state.silent else isAhead(fix, heading, item)
+            val visible = if (state != null) !state.passed else isAhead(fix, heading, item)
             val repeated = shown.any {
                 it.point.type.group == item.point.type.group && areNeighbors(it.point, item.point) &&
                     !isStricter(item.point.speedLimit, it.point.speedLimit)
@@ -150,8 +163,12 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         return shown
     }
 
-    private fun areNeighbors(a: AlertPoint, b: AlertPoint) =
-        Geo.distance(a.latitude, a.longitude, b.latitude, b.longitude) <= MERGE_METERS
+    private fun areNeighbors(a: AlertPoint, b: AlertPoint) = distance(a, b) <= MERGE_METERS
+
+    /** Perto demais para o motorista distinguir um ponto do outro. */
+    private fun isSameSpot(a: AlertPoint, b: AlertPoint) = a.type.group == b.type.group && distance(a, b) <= SAME_SPOT_METERS
+
+    private fun distance(a: AlertPoint, b: AlertPoint) = Geo.distance(a.latitude, a.longitude, b.latitude, b.longitude)
 
     private fun approaching(fix: Fix, heading: Double, item: Upcoming): AlertEvent? {
         val (point, distance) = item
@@ -159,29 +176,51 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         if (distance > warnDistance || !isAhead(fix, heading, item)) return null
 
         // Só um ponto que foi anunciado representa os vizinhos; senão uma fila deles ficaria muda.
-        val duplicate = tracked.any { (it, state) ->
-            !state.silent && it.type.group == point.type.group &&
+        val leader = tracked.filter { (it, state) ->
+            state.announced && it.type.group == point.type.group &&
                 areNeighbors(it, point) &&
                 !isStricter(point.speedLimit, it.speedLimit)
-        }
-        tracked[point] = Tracked(duplicate, maxOf(warnDistance * 1.5, 400.0)).apply {
+        }.keys.minByOrNull { distance(it, point) }
+        val sameSpot = leader != null && isSameSpot(leader, point)
+        tracked[point] = Tracked(
+            announced = leader == null,
+            rearmDistance = maxOf(warnDistance * 1.5, 400.0),
+            leader = leader.takeIf { !sameSpot && point.type.spokenAnother != null },
+        ).apply {
             // Aviso dado já em cima do ponto: um bipe logo depois não acrescenta nada.
-            arrivalDone = distance <= closeDistance(fix) * 1.3
+            arrivalDone = sameSpot || distance <= closeDistance(fix) * 1.3
+            slowDownDone = sameSpot && tracked[leader]?.slowDownDone == true
         }
-        return if (duplicate) null else AlertEvent.Approaching(point, distance, isOverLimit(fix, point))
+        return if (leader != null) null else AlertEvent.Approaching(point, distance, isOverLimit(fix, point))
     }
 
+    /** A fala repetida some, mas bipes, "Reduza" e sirene seguem até o último ponto da fila. */
     private fun secondWarning(fix: Fix, item: Upcoming): AlertEvent? {
         val state = tracked.getValue(item.point)
-        if (state.silent || state.passed || state.slowDownDone || item.distance > closeDistance(fix)) return null
+        if (state.passed) return null
+        state.leader?.let { leader ->
+            // Enquanto o anterior não passa, é ele que fala.
+            if (tracked[leader]?.passed == false) return null
+            state.leader = null
+            state.arrivalDone = true
+            val overLimit = config.overspeedWarning && isOverLimit(fix, item.point)
+            if (overLimit) markSlowDown(item.point)
+            return AlertEvent.Another(item.point, item.distance, overLimit)
+        }
+        if (state.slowDownDone || item.distance > closeDistance(fix)) return null
         if (config.overspeedWarning && isOverLimit(fix, item.point)) {
-            state.slowDownDone = true
+            markSlowDown(item.point)
             return AlertEvent.SlowDown(item.point, item.distance)
         }
         if (!config.arrivalBeep || beepsProgressively(fix) || state.arrivalDone) return null
         if (item.point.type.group != AlertGroup.ENFORCEMENT) return null
         state.arrivalDone = true
         return AlertEvent.Arriving(item.point, item.distance)
+    }
+
+    /** O "Reduza" de um ponto vale para os colados nele, exceto os de limite menor. */
+    private fun markSlowDown(point: AlertPoint) = tracked.forEach { (it, state) ->
+        if (it == point || (isSameSpot(it, point) && !isStricter(it.speedLimit, point.speedLimit))) state.slowDownDone = true
     }
 
     /** Com bipes progressivos, a fala termina antes do pico, para não o cobrir. */
@@ -235,6 +274,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         private const val MAX_ACCURACY_METERS = 100.0
         private const val MIN_SPEED_MPS = 2.8
         private const val MERGE_METERS = 80.0
+        private const val SAME_SPOT_METERS = 30.0
         private const val PASSED_REARM_METERS = 200.0
         private const val CLOSE_SECONDS = 6.0
         private const val SPEECH_SECONDS = 4.5
