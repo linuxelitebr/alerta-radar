@@ -227,8 +227,7 @@ private fun Situation(reading: Reading) {
     val (fill, ink) = when {
         over != null -> Palette.OverFill to Color.White
         // Texto colorido, e não fundo: âmbar cheio é cor de botão.
-        reading.lost -> Palette.Raised to Palette.Amber
-        reading.near -> Palette.Amber to Palette.OnAmber
+        reading.near -> Palette.Raised to Palette.Amber
         else -> Palette.Raised to Palette.Ink
     }
     Box(
@@ -237,7 +236,7 @@ private fun Situation(reading: Reading) {
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (over == null && reading.lost) GpsLostIcon(24.dp, ink)
+            if (over == null && reading.lost) GpsLostIcon(24.dp, Palette.Amber)
             Text(
                 text, color = ink, fontSize = 21.sp, lineHeight = 26.sp,
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
@@ -351,6 +350,8 @@ fun MiniPanel(monitor: MonitorState) {
                     reading.speed, color = Palette.Ink, fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
                     fontSize = (unit * 74f).asText(), lineHeight = (unit * 76f).asText(),
                 )
+                // Ao lado do texto, o ícone o quebraria em duas linhas.
+                if (reading.lost) GpsLostIcon(unit * 44f, Palette.Amber)
                 reading.limit?.let { LimitSign(it, unit * 58f) }
             }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -362,7 +363,7 @@ fun MiniPanel(monitor: MonitorState) {
                         else -> stringResource(R.string.nothing_ahead)
                     },
                     Modifier.weight(1f),
-                    color = if (reading.over != null || reading.near || reading.lost) reading.accent else Palette.Ink,
+                    color = if (reading.over != null || reading.near) reading.accent else Palette.Ink,
                     fontSize = (unit * 18f).asText(), lineHeight = (unit * 21f).asText(),
                     fontWeight = FontWeight.SemiBold, maxLines = 2,
                 )

@@ -19,10 +19,10 @@
     <string name="nothing_ahead">Nada nos próximos 2 km</string>
     <string name="limit_ahead">Limite no próximo ponto: %1$d</string>
     <string name="ahead">Próximo ponto</string>
-    <string name="near">Chegando</string>
-    <string name="within_limit">Dentro do limite</string>
-    <string name="over_by">Reduza %1$d km/h</string>
-    <string name="over_short">Reduza</string>
+    <string name="near">CHEGANDO</string>
+    <string name="within_limit">DENTRO DO LIMITE</string>
+    <string name="over_by">REDUZA %1$d km/h</string>
+    <string name="over_short">REDUZA</string>
 
     <string name="types_title">O que avisar</string>
     <string name="types_count">%1$d de %2$d</string>
