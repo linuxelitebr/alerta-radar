@@ -27,6 +27,8 @@ data class ScreenState(
     val personal: List<AlertPoint> = emptyList(),
     /** A base tem mais de um mês, contado da importação ou da instalação do app. */
     val dataOld: Boolean = false,
+    /** Faz tempo que esta versão foi instalada, ou que o usuário conferiu se há outra. */
+    val updateDue: Boolean = false,
     val version: String = "",
     val locationDenied: Boolean = false,
     val batteryRestricted: Boolean = false,
@@ -51,6 +53,8 @@ class ScreenActions(
     val openLocationSettings: () -> Unit = {},
     val installVoice: () -> Unit = {},
     val openUrl: (Int) -> Unit = {},
+    val openReleases: () -> Unit = {},
+    val dismissUpdate: () -> Unit = {},
     val openWeather: () -> Unit = {},
     val addPoint: (Position, AlertType, Int?) -> Unit = { _, _, _ -> },
     /** Por que não dá para marcar agora: em movimento ou com GPS impreciso. */

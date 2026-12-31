@@ -69,6 +69,9 @@
     <string name="version">Versão %1$s</string>
     <string name="check_updates">Verificar atualizações</string>
     <string name="check_updates_detail">Abre a página de versões no navegador</string>
+    <string name="update_notice">Pode haver versão nova</string>
+    <string name="update_notice_detail">Esta foi instalada há mais de 60 dias.</string>
+    <string name="dismiss">Dispensar</string>
     <string name="source_code">Código no GitHub</string>
     <string name="privacy">Privacidade</string>
     <string name="license">Licença</string>
