@@ -2,7 +2,8 @@ name: Desempenho
 
 on:
   push:
-    branches: [main]
+    # base-osm: o branch que base-osm.yml testa antes de lançar.
+    branches: [main, base-osm/**]
   pull_request:
 
 permissions:

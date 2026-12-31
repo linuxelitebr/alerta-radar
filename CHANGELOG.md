@@ -15,8 +15,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Sem sinal de GPS, o painel e a janelinha mostram um ícone em âmbar. Antes pareciam o aviso de "Nada nos próximos 2 km". Com o GPS desligado no aparelho, eles dizem isso em vez de "Procurando sinal de GPS…".
 - As faixas do painel "CHEGANDO", "DENTRO DO LIMITE" e "REDUZA" ficam em maiúsculas. As duas primeiras trocam o fundo âmbar, que parecia um botão, por texto âmbar.
 - Com a bateria restrita, a tela inicial mostra um aviso logo abaixo do botão Iniciar. A linha "Bateria" continua no menu.
-- O botão "+" apagado, com o veículo em movimento, ficou mais visível.
+- O botão "+" só fica apagado sem boa precisão do GPS, e ficou mais visível assim.
 - O botão da tela inicial agora diz "INICIAR", em maiúsculas.
+
+### Corrigido
+
+- Tocar em INICIAR logo após parar podia não ligar os alertas, sem mensagem.
 
 ## [0.9.0] - 2026-12-31
 
