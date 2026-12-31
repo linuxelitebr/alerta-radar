@@ -23,6 +23,10 @@ python3 scripts/simular_trajeto.py --lat -23.0 --lon -46.0 --kmh 80
 
 O veículo segue para o norte e passa pelo ponto informado. Teste também com a tela apagada.
 
+## Memória e CPU
+
+Todo PR é medido num emulador e reprova se a memória passar do limite ou crescer com o uso. Veja [docs/DESEMPENHO.md](docs/DESEMPENHO.md).
+
 ## Dados
 
 Pontos que você marcou no local são bem-vindos em `dados/comunidade.csv`. Não envie bases de terceiros nem trajetos seus. Veja como em [docs/DADOS.md](docs/DADOS.md#enviar-pontos-para-a-comunidade).

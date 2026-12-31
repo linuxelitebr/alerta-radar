@@ -1,0 +1,58 @@
+name: Desempenho
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desempenho-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desempenho:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Traz também o commit anterior: num PR, é a main com que ele vai se juntar.
+          fetch-depth: 2
+      - name: Testar as regras de aprovação
+        run: python3 -m unittest discover scripts/desempenho
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Liberar a aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Compilar esta versão e a anterior
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/teste.jks
+          KEYSTORE_PASSWORD: somente-teste
+          KEY_ALIAS: teste
+          KEY_PASSWORD: somente-teste
+        run: |
+          keytool -genkeypair -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" -keyalg RSA -dname CN=teste
+          git worktree add ../anterior HEAD^1
+          for pasta in . ../anterior; do (cd "$pasta" && ./gradlew :app:assembleRelease); done
+          cp app/build/outputs/apk/release/app-release.apk novo.apk
+          cp ../anterior/app/build/outputs/apk/release/app-release.apk anterior.apk
+      # A imagem google_apis aceita adb root, de que a leitura da memória precisa.
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 -u scripts/desempenho/medir.py --novo novo.apk --anterior anterior.apk --saida medicao.json
+      - name: Conferir os limites
+        run: python3 scripts/desempenho/conferir.py medicao.json

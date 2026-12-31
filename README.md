@@ -91,7 +91,7 @@ Para um APK de uso pessoal com a base do MapaRadar embutida, veja [Base de ponto
 | `core/` | Leitura do CSV, busca por proximidade e regras de alerta. Kotlin puro, sem Android. |
 | `app/` | GPS, som, armazenamento, Bluetooth e telas. |
 | `dados/` | Pontos do OpenStreetMap e da comunidade, incluídos no APK. |
-| `docs/` | [Arquitetura](docs/ARQUITETURA.md), [dados](docs/DADOS.md), [privacidade](docs/PRIVACIDADE.md) e [publicação](docs/PUBLICACAO.md). |
+| `docs/` | [Arquitetura](docs/ARQUITETURA.md), [dados](docs/DADOS.md), [privacidade](docs/PRIVACIDADE.md), [desempenho](docs/DESEMPENHO.md) e [publicação](docs/PUBLICACAO.md). |
 
 Quer contribuir? Comece por [CONTRIBUTING.md](CONTRIBUTING.md). O que vem a seguir está no [roadmap](docs/ROADMAP.md).
 

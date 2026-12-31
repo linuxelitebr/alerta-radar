@@ -26,6 +26,10 @@ class AlertIndex(val points: List<AlertPoint>, private val twins: Map<AlertPoint
 
     private val cells: Map<Long, List<AlertPoint>> = points.groupBy { key(cell(it.latitude), cell(it.longitude)) }
 
+    /** Pontos examinados desde o início. Só o teste de carga lê: mede o trabalho sem depender da máquina. */
+    internal var examined = 0L
+        private set
+
     fun near(latitude: Double, longitude: Double, radius: Double): List<AlertPoint> {
         val dLat = radius / Geo.METERS_PER_DEGREE
         val dLon = dLat / cos(latitude * PI / 180).coerceAtLeast(0.01)
@@ -33,6 +37,7 @@ class AlertIndex(val points: List<AlertPoint>, private val twins: Map<AlertPoint
         for (y in cell(latitude - dLat)..cell(latitude + dLat)) {
             for (x in cell(longitude - dLon)..cell(longitude + dLon)) {
                 val points = cells[key(y, x)] ?: continue
+                examined += points.size
                 for (point in points) {
                     // Descarta pela diferença de graus, com folga: a distância exata custa muito mais.
                     if (abs(point.latitude - latitude) > dLat * SLACK) continue
