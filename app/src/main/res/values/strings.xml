@@ -115,8 +115,8 @@
     <string name="base_missing_detail">Muito recomendado no Brasil: sem ele, faltam milhares de radares.</string>
 
     <string name="add_point">Marcar um ponto aqui</string>
-    <string name="add_moving">Pare o veículo para marcar um ponto</string>
-    <string name="add_imprecise">O GPS ainda não está preciso. Aguarde a céu aberto.</string>
+    <string name="add_imprecise">Não marcado: o GPS não está preciso. Aguarde a céu aberto.</string>
+    <string name="mark_failed">Não marcado. Verifique o espaço no aparelho.</string>
     <string name="add_title">O que tem aqui?</string>
     <string name="add_detail">O ponto fica onde você tocou no +.</string>
     <string name="add_limit">Qual é o limite?</string>
@@ -126,8 +126,20 @@
     <string name="add_saved">Ponto salvo: %1$s.</string>
     <string name="add_failed">Não foi possível salvar (%1$s). Verifique o espaço no aparelho.</string>
     <string name="add_exists">Não salvo. Já existe um ponto igual aqui: %1$s.</string>
+    <string name="pending_title">Pontos para classificar</string>
+    <string name="pending_page">Para classificar</string>
+    <string name="pending_help">Marcados com o carro andando. Só avisam depois que você disser o que são.</string>
+    <string name="pending_notice_detail">Diga o que você marcou no caminho.</string>
+    <string name="discard">Descartar</string>
+    <string name="discard_confirm">Descartar este ponto?</string>
+    <string name="adjust_none">Posição: no lugar do toque</string>
+    <string name="adjust_before">Posição: %1$d m antes do toque</string>
+    <string name="adjust_after">Posição: %1$d m depois do toque</string>
+    <string name="step_before">%1$d m antes</string>
+    <string name="step_after">%1$d m depois</string>
+    <string name="see_map">Ver no mapa</string>
     <string name="mine_title">Meus pontos de alerta</string>
-    <string name="mine_help">Para marcar, inicie os alertas, pare no local e toque no + do painel. Eles continuam aqui quando você atualiza a base.</string>
+    <string name="mine_help">Para marcar, toque no + do painel. Com o carro andando, o ponto fica guardado e você diz o que é quando parar. Eles continuam aqui quando você atualiza a base.</string>
     <string name="mine_more">E mais %1$d pontos no arquivo.</string>
     <string name="mine_privacy">O arquivo exportado mostra lugares por onde você passa. Pense nisso antes de publicar pontos perto de casa.</string>
     <string name="mine_export">Exportar pontos</string>
@@ -188,6 +200,7 @@
     <string name="start_failed">O Android não permitiu iniciar os alertas. Tente de novo com o app aberto.</string>
 
     <string name="spoken_stopped">Alertas encerrados.</string>
+    <string name="spoken_stopped_pending">Alertas encerrados. Falta classificar o que você marcou no caminho.</string>
     <string name="spoken_gps_lost">Sem sinal de GPS. Alertas suspensos.</string>
     <string name="spoken_gps_back">GPS recuperado.</string>
 

@@ -48,7 +48,9 @@ class UpdateReminderTest {
 
     @Test
     fun `só um aviso por vez, e o permanente cede a vez`() {
-        fun pick(hasBase: Boolean, baseOld: Boolean, updateDue: Boolean) = HomeNotice.pick(hasBase, baseOld, updateDue)
+        fun pick(hasBase: Boolean, baseOld: Boolean, updateDue: Boolean, pending: Boolean = false) =
+            HomeNotice.pick(pending, hasBase, baseOld, updateDue)
+        assertEquals(HomeNotice.PENDING, pick(hasBase = true, baseOld = true, updateDue = true, pending = true))
         assertEquals(HomeNotice.BASE_OLD, pick(hasBase = true, baseOld = true, updateDue = true))
         assertEquals(HomeNotice.UPDATE, pick(hasBase = true, baseOld = false, updateDue = true))
         assertEquals(HomeNotice.UPDATE, pick(hasBase = false, baseOld = true, updateDue = true))

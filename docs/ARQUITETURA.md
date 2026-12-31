@@ -29,8 +29,21 @@ GPS → MonitorService ─────────────────┘   
 
 A busca usa uma grade de células de 0,01°, então o custo por posição não depende do tamanho da base.
 
+## Marcar um ponto (`Marking`)
+
+| Toque no "+" | O que acontece |
+|---|---|
+| Andando, a mais de 5 km/h | guarda posição, direção e hora; o ponto fica pendente |
+| Parado | abre a escolha do tipo; se o carro passar de 10 km/h antes de salvar, o ponto fica pendente |
+| Repetido, em até 3 s e 100 m, ou a até 15 m de um pendente | é o mesmo ponto, com o mesmo bipe |
+| Precisão pior que 30 m, ou posição de mais de 3 s atrás | não marca: som grave e mensagem |
+
+Os pendentes ficam em `pontos-pendentes.csv`, fora do índice de alertas.
+
 ## Decisões
 
+- **Bipe da marcação fora da fila de avisos.** Na fila, ele atrasaria a fala de um radar.
+- **Classificar só com o carro parado.** Acima de 10 km/h, o painel volta a ocupar a tela.
 - **GPS direto do Android, sem Google Play Services.** Funciona em aparelhos sem Google e não acrescenta dependência proprietária.
 - **Serviço em primeiro plano do tipo `location`, iniciado com o app visível.** Dispensa a permissão de localização em segundo plano e atende à restrição de áudio em segundo plano do Android 17.
 - **Sem reinício automático.** Um serviço recriado pelo sistema não recebe o GPS. O app mostra uma notificação em vez de parecer ativo.

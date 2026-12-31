@@ -6,6 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- O "+" do painel agora marca com o carro andando: um toque guarda posição, direção e hora e responde com um bipe, sem sair do painel. Parado, você diz o que era, corrige a posição de 10 em 10 metros ou descarta. O ponto não gera aviso até lá, e o app lembra ao encerrar os alertas se faltou algum.
 - Depois de 60 dias na mesma versão, a tela inicial lembra que pode haver uma nova e abre a página de versões no navegador. Dá para dispensar, e o lembrete só volta 60 dias depois. O app continua sem acesso à internet.
 
 ### Mudado

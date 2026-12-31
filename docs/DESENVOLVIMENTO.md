@@ -52,6 +52,7 @@ O APK sai em `app/build/outputs/apk/debug` e instala ao lado da versão oficial.
 | Leitura do CSV | `core/.../CsvParser.kt` |
 | Tela | `app/.../MainScreen.kt` |
 | Textos da tela | `app/src/main/res/values/strings.xml` |
+| Marcar pontos | `core/.../PendingPoint.kt`, `app/.../PointMarker.kt` e `PendingPage.kt` |
 | Bipe e voz | `app/.../AlertSpeaker.kt` |
 | GPS e segundo plano | `app/.../MonitorService.kt` |
 

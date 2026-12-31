@@ -34,16 +34,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import io.github.linuxelitebr.alertaradar.core.AlertPoint
-import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.UpdateReminder
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
-import kotlin.math.roundToLong
 
 class MainActivity : ComponentActivity() {
     private val settings by lazy { Settings.get(this) }
     private val repository by lazy { AlertRepository.get(this) }
+    private val pendingPoints by lazy { PendingPoints.get(this) }
     private lateinit var speaker: AlertSpeaker
     private var locationDenied by mutableStateOf(false)
     private var batteryRestricted by mutableStateOf(false)
@@ -57,6 +55,7 @@ class MainActivity : ComponentActivity() {
     private var pairedDevices by mutableStateOf(emptyList<PairedDevice>())
 
     private val screens = OtherScreens(this) { toast(R.string.no_app) }
+    private val marker by lazy { PointMarker(this, speaker, lifecycleScope, ::toast) }
     private val demo by lazy { BeepDemo(this, speaker, lifecycleScope) }
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -152,6 +151,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(bars, bars)
         speaker = AlertSpeaker.acquire(this)
         lifecycleScope.launch { repository.load() }
+        lifecycleScope.launch { pendingPoints.load() }
         if (savedInstanceState == null) handle(intent)
         val installed = packageManager.getPackageInfo(packageName, 0)
         val version = installed.versionName.orEmpty()
@@ -160,6 +160,7 @@ class MainActivity : ComponentActivity() {
             val monitor by Monitor.state.collectAsStateWithLifecycle()
             val current by settings.current.collectAsStateWithLifecycle()
             val data by repository.data.collectAsStateWithLifecycle()
+            val pending by pendingPoints.points.collectAsStateWithLifecycle()
             val voice by speaker.voice.collectAsStateWithLifecycle()
             val voices by speaker.voices.collectAsStateWithLifecycle()
 
@@ -187,6 +188,7 @@ class MainActivity : ComponentActivity() {
                             baseCount = data?.base?.size ?: 0,
                             openCount = data?.open?.size ?: 0,
                             personal = data?.personal.orEmpty(),
+                            pending = pending,
                             dataOld = isOld(data?.importedAt ?: installed.lastUpdateTime),
                             updateDue = UpdateReminder.isDue(
                                 now = System.currentTimeMillis(),
@@ -250,8 +252,10 @@ class MainActivity : ComponentActivity() {
         },
         dismissUpdate = ::updateSeen,
         openWeather = screens::weather,
-        addPoint = ::addPoint,
-        explainAdd = { moving -> toast(if (moving) R.string.add_moving else R.string.add_imprecise) },
+        markMoving = { marker.markMoving() },
+        keepForLater = { marker.keep(it) },
+        classify = { point, meters, type, limit -> marker.classify(point, meters, type, limit) },
+        discard = { marker.discard(it) },
         removePoint = { point -> lifecycleScope.launch { repository.removePersonal(point) } },
         openMap = screens::map,
         exportPersonal = { screens.open { exporter.launch("meus-pontos.csv") } },
@@ -262,23 +266,6 @@ class MainActivity : ComponentActivity() {
     )
 
     private fun updateSeen() = settings.update { it.copy(updateSeenAt = System.currentTimeMillis()) }
-
-    private fun addPoint(position: Position, type: AlertType, limit: Int?) {
-        // Seis casas, como no arquivo: assim o ponto exportado e reimportado é o mesmo.
-        fun rounded(degrees: Double) = (degrees * 1e6).roundToLong() / 1e6
-        val point = AlertPoint(rounded(position.latitude), rounded(position.longitude), type, limit)
-        lifecycleScope.launch {
-            val text = when (repository.addPersonal(point)) {
-                AddResult.SAVED -> R.string.add_saved
-                AddResult.DUPLICATE -> R.string.add_exists
-                AddResult.FAILED -> R.string.add_failed
-            }
-            val message = getString(text, type.label)
-            toast(message)
-            // Falado também: com capacete ou celular no suporte, o aviso no rodapé passa batido.
-            speaker.announce(message)
-        }
-    }
 
     private fun toast(message: Int) = toast(getString(message))
 
