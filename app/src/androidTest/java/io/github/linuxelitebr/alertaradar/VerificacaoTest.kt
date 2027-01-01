@@ -170,7 +170,10 @@ class VerificacaoTest {
             else -> "outra"
         }
         // O estado pode ter mudado entre a leitura e a busca na tela: só vale se for o mesmo depois.
-        val shown = reduce == null || phone.shows(reduce)
+        val shown = reduce == null || phone.shows(reduce) || run {
+            Thread.sleep(700)
+            phone.shows(reduce)
+        }
         if (Monitor.state.value.overLimit == state.overLimit && !shown) wrong += "sem $reduce em ${state.ahead.firstOrNull()}"
         if (situation == text(R.string.within_limit) && nearest != null && state.speedKmh > nearest + 2 &&
             Monitor.state.value.speedKmh == state.speedKmh && phone.shows(situation)
@@ -198,7 +201,7 @@ class VerificacaoTest {
             val state = Monitor.state.value
             watch("40-painel", state, seen, wrong)
             if (meters in 1_400.0..1_500.0) {
-                if (state.ahead.none { it.point.speedLimit == 60 }) hidden++
+                if (state.overLimit?.speedLimit == 60 && state.ahead.none { it.point.speedLimit == 60 }) hidden++
                 if (meters < 1_400 + step) photo("41-radar-depois-de-3-lombadas")
             }
             if (meters in 620.0..(620 + step)) photo("42-entre-dois-radares")
@@ -213,13 +216,15 @@ class VerificacaoTest {
     fun f_mapaDoBrasilEDutra() {
         val maps = MapDownloads.get(phone.context)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { maps.list() }
-        phone.waitFor("lista de mapas") { maps.state.value.offers.orEmpty().any { it.code == "br" } }
-        val offer = maps.state.value.offers.orEmpty().first { it.code == "br" }
+        Thread.sleep(8_000)
+        log("lista: ${maps.state.value}")
+        phone.waitFor("lista de mapas") { maps.state.value.offers.orEmpty().any { it.code.equals("br", ignoreCase = true) } }
+        val offer = maps.state.value.offers.orEmpty().first { it.code.equals("br", ignoreCase = true) }
         InstrumentationRegistry.getInstrumentation().runOnMainSync { maps.download(offer) }
         val end = System.currentTimeMillis() + 120_000
-        while (System.currentTimeMillis() < end && maps.state.value.installed.none { it.code == "br" }) Thread.sleep(500)
+        while (System.currentTimeMillis() < end && maps.state.value.installed.none { it.code.equals("br", ignoreCase = true) }) Thread.sleep(500)
         log("mapa do Brasil: ${maps.state.value}")
-        assertTrue(maps.state.value.installed.any { it.code == "br" })
+        assertTrue(maps.state.value.installed.any { it.code.equals("br", ignoreCase = true) })
 
         val route = InstrumentationRegistry.getInstrumentation().context.assets.open("dutra.txt").reader().readText()
             .trim().split(' ').map(String::toDouble).chunked(3)

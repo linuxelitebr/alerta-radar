@@ -15,4 +15,12 @@ adb logcat -d -s VERIFICA:I | tee saida/verifica.txt
 adb logcat -d -s AlertaRadar:V > saida/app.txt
 adb logcat -d -b crash > saida/crash.txt; cat saida/crash.txt | head -60
 adb logcat -d | grep -E 'ANR in|am_anr' | head
+# As fotos saem também no registro, em folhas pequenas.
+sudo apt-get install -y -qq imagemagick >/dev/null 2>&1
+cd saida/fotos
+for g in 1 2 3n 3l 3d 4 5 6; do
+  case $g in 3n) l=$(ls 3*-normal.png);; 3l) l=$(ls 3*-letra-grande.png);; 3d) l=$(ls 3*-deitado.png);; *) l=$(ls $g*.png);; esac
+  montage -label '%t' $l -tile 5x -geometry 380x+6+6 -pointsize 16 ../folha-$g.jpg && convert ../folha-$g.jpg -quality 72 ../folha-$g.jpg
+  echo "FOLHA $g INICIO"; base64 -w 3000 ../folha-$g.jpg; echo "FOLHA $g FIM"
+done
 exit 0
