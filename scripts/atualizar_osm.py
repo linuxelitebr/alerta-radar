@@ -43,10 +43,6 @@ def from_geojson(path):
             yield longitude, latitude, feature["properties"]
 
 
-def as_point(node):
-    return node["lon"], node["lat"], node.get("tags", {})
-
-
 def ask(server, query):
     request = urllib.request.Request(server, query.encode(), {"User-Agent": "alerta-radar"})
     with urllib.request.urlopen(request, timeout=900) as response:
@@ -57,11 +53,10 @@ def ask(server, query):
     updated = datetime.datetime.fromisoformat(answer["osm3s"]["timestamp_osm_base"])
     if datetime.datetime.now(datetime.timezone.utc) - updated > MAX_DELAY:
         raise ValueError(f"dados parados em {updated}")
-    return answer["elements"]
+    return [(node["lon"], node["lat"], node.get("tags", {})) for node in answer["elements"]]
 
 
 def from_overpass(query=QUERY, attempts=2, pause=60):
-    """Os elementos da resposta do Overpass."""
     for attempt in range(attempts):
         for server in SERVERS:
             try:
@@ -93,7 +88,7 @@ def main():
     parser.add_argument("arquivos", nargs="*", help="GeoJSON já baixados")
     parser.add_argument("--data", default=datetime.date.today().isoformat(), help="data dos dados, no cabeçalho")
     args = parser.parse_args()
-    lines = collect([from_geojson(path) for path in args.arquivos] or [map(as_point, from_overpass())])
+    lines = collect([from_geojson(path) for path in args.arquivos] or [from_overpass()])
     counts = {name: sum(name in line for line in lines) for name in ("Radar Fixo", "Lombada", "Pedagio")}
     # Uma resposta parcial não pode substituir a base boa.
     if counts["Radar Fixo"] < 9_000 or counts["Lombada"] < 80_000 or counts["Pedagio"] < 900:

@@ -85,24 +85,15 @@ class QualityTest(unittest.TestCase):
 
     def test_points_off_the_road_leave(self):
         lines = [f"-50.00000,-10.{number:03}00,Radar Fixo - ANTT" for number in range(40)]
-        self.assertEqual(lines[2:], official.on_road(lines, lambda _: [0, 0] + [3] * 38))
+        self.assertEqual(lines[2:], official.on_road(lines, [[]] * 2 + [["via"]] * 38))
         with self.assertRaisesRegex(official.Refused, "3 pontos"):
-            official.on_road(lines, lambda _: [0] * 3 + [1] * 37)
+            official.on_road(lines, [[]] * 3 + [["via"]] * 37)
 
-    def test_roads_come_in_batches(self):
-        lines = [f"-50.00000,-10.{number:03}00,Radar Fixo - ANTT" for number in range(300)]
-
-        def answer(query):
-            return [{"type": "count", "tags": {"ways": "2"}}] * query.count("out count")
-
-        with mock.patch.object(official.atualizar_osm, "from_overpass", side_effect=answer) as ask:
-            self.assertEqual([2] * 300, official.count_roads(lines))
-            self.assertEqual(2, ask.call_count)
-            self.assertIn("around:60,-10.0,-50.0", ask.call_args_list[0].args[0])
-        with mock.patch.object(official.atualizar_osm, "from_overpass", return_value=[]):
-            self.assertRaises(official.Refused, official.count_roads, lines)
-        with mock.patch.object(official.atualizar_osm, "from_overpass", side_effect=SystemExit("fora do ar")):
-            self.assertRaises(official.Refused, official.on_road, lines, official.count_roads)
+    def test_without_the_roads_nothing_changes(self):
+        with mock.patch.object(official.vias, "download", side_effect=OSError("404")):
+            self.assertRaises(official.Refused, official.find_roads, [])
+        with mock.patch.object(official.vias, "download"):
+            self.assertRaises(official.Refused, official.find_roads, [])
 
 
 class UpdateTest(unittest.TestCase):
@@ -115,7 +106,7 @@ class UpdateTest(unittest.TestCase):
         self.update(table(), "2027-01-10")
         self.before = self.path.read_text(encoding="utf-8")
 
-    def update(self, text, date="2027-01-31", today=TODAY, roads=lambda lines: [1] * len(lines)):
+    def update(self, text, date="2027-01-31", today=TODAY, roads=lambda lines: [["via"]] * len(lines)):
         return official.update(self.path, lambda: (text, date), today, roads, self.map)
 
     def assert_kept(self, result, reason, old=False):
@@ -137,7 +128,7 @@ class UpdateTest(unittest.TestCase):
         self.assertIsNone(self.update(table(extra=row(9000)))[1])
 
     def test_off_road_points_are_reported(self):
-        report, notes, _ = self.update(table(extra=row(9000)), roads=lambda lines: [0] + [1] * (len(lines) - 1))
+        report, notes, _ = self.update(table(extra=row(9000)), roads=lambda lines: [[]] + [["via"]] * (len(lines) - 1))
         self.assertIn("4250 pontos; 1 entraram", report)
         self.assertIn("1 ficaram de fora", report)
         self.assertNotIn("ficaram de fora", notes)

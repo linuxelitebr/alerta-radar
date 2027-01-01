@@ -15,12 +15,14 @@ import math
 import os
 import pathlib
 import re
+import tempfile
 import time
 import urllib.request
 
-import atualizar_osm
+from osm import vias
 
-OUTPUT = atualizar_osm.OUTPUT.with_name("oficiais.csv")
+OUTPUT = pathlib.Path(__file__).resolve().parent.parent / "dados" / "oficiais.csv"
+MAP = OUTPUT.with_name("openstreetmap.csv")
 PROJECT = "https://github.com/murkiriel/pardal"
 RAW = "https://raw.githubusercontent.com/murkiriel/pardal/main/"
 Source = collections.namedtuple("Source", "name limits", defaults=[True])
@@ -60,9 +62,8 @@ MAX_ADDED = 0.20
 STALE_DAYS = 90
 # Radares da mesma lista mais próximos que isso são o mesmo poste, com uma linha por sentido ou faixa.
 SAME_POLE_METERS = 5
-# Mais longe que isso de qualquer via, a coordenada está errada. Se forem muitos, o erro é da consulta.
-ROAD_METERS, MAX_OFF_ROAD, ROAD_BATCH = 60, 0.05, 250
-ROADS = "motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|track"
+# Mais longe que isso de qualquer via, a coordenada está errada. Se forem muitos, o erro é das vias.
+ROAD_METERS, MAX_OFF_ROAD = 100, 0.05
 # Limites conferidos com o radar mais próximo do OpenStreetMap. Com menos comparações, a conta não diz nada.
 SAME_RADAR_METERS, MIN_SAME_LIMIT, MIN_COMPARED = 50, 0.80, 20
 DATE = re.compile(r"Dados de (\d{4}-\d{2}-\d{2})")
@@ -174,28 +175,20 @@ def join_repeated(lines):
     return kept
 
 
-def count_roads(lines):
-    """Quantas vias há perto de cada ponto, segundo o OpenStreetMap."""
-    found = []
-    for start in range(0, len(lines), ROAD_BATCH):
-        batch = lines[start:start + ROAD_BATCH]
-        around = (f"around:{ROAD_METERS},{latitude},{longitude}" for latitude, longitude, _ in map(parse, batch))
-        queries = (f'way({place})["highway"~"^({ROADS})(_link)?$"];out count;' for place in around)
-        counts = atualizar_osm.from_overpass("[out:json][timeout:300];" + "".join(queries))
-        if len(counts) != len(batch):
-            raise Refused("a conferência com as vias veio incompleta")
-        found += [int(answer["tags"]["ways"]) for answer in counts]
-    return found
+def find_roads(lines):
+    """As vias perto de cada ponto."""
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            vias.download(pathlib.Path(folder))
+            return vias.near([parse(line)[:2] for line in lines], folder, ROAD_METERS)
+    except (OSError, http.client.HTTPException, vias.Unavailable) as error:
+        raise Refused(f"não deu para conferir se os pontos estão em alguma via ({error})") from error
 
 
 def on_road(lines, roads):
-    try:
-        found = roads(lines)
-    except SystemExit as error:
-        raise Refused("não deu para conferir se os pontos estão em alguma via") from error
-    kept = [line for line, total in zip(lines, found) if total]
+    kept = [line for line, near in zip(lines, roads) if near]
     if len(kept) < len(lines) * (1 - MAX_OFF_ROAD):
-        raise Refused(f"{len(lines) - len(kept)} pontos estão fora de qualquer via")
+        raise Refused(f"{len(lines) - len(kept)} pontos estão longe de qualquer via")
     return kept
 
 
@@ -252,7 +245,7 @@ def write(path, lines, date):
     )
 
 
-def update(path, fetch, today, roads=count_roads, map_path=atualizar_osm.OUTPUT):
+def update(path, fetch, today, roads=find_roads, map_path=MAP):
     """Devolve a frase do resumo, a do CHANGELOG (ou None) e se a cópia ficou velha."""
     stored, date = read(path)
     before = [line for line in stored if sources_of(line)]
@@ -264,7 +257,7 @@ def update(path, fetch, today, roads=count_roads, map_path=atualizar_osm.OUTPUT)
             raise Refused(f"os dados são de {new_date}, mais antigos que os nossos")
         every = join_repeated(collect(text))
         check_limits(every, map_path.read_text(encoding="utf-8").splitlines())
-        lines = on_road(every, roads)
+        lines = on_road(every, roads(every))
         added, removed = check(lines, before)
     except Refused as error:
         old = not date or (today - datetime.date.fromisoformat(date)).days > STALE_DAYS

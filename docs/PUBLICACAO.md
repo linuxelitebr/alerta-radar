@@ -49,7 +49,7 @@ A mesma execução atualiza [`dados/oficiais.csv`](DADOS.md#radares-oficiais), a
 
 - Se o Pardal não responder, mudar de formato ou trouxer algo fora do normal, a cópia anterior fica, o resumo diz o motivo e a atualização do OpenStreetMap segue.
 - Linhas do mesmo poste, a até 5 m, viram um ponto com o menor limite.
-- Um ponto sem nenhuma via a até 60 m no OpenStreetMap fica de fora.
+- Um ponto sem nenhuma via a até 100 m fica de fora. As vias são as do OpenStreetMap que o Pardal publica por estado (cerca de 65 MB, baixados só para a conferência).
 - A cópia anterior fica se:
   - mais de 10% dos pontos sumirem ou mudarem, ou mais de 20% entrarem ou mudarem;
   - uma fonte perder mais da metade dos radares;

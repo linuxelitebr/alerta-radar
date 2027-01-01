@@ -178,7 +178,8 @@ class PanelTest {
         phone.waitForText(text(R.string.waiting_to_move))
         phone.at(kmh = 40, latitude = -23.003)
         phone.waitFor("radar à frente") { Monitor.state.value.ahead.isNotEmpty() }
-        assertFalse(phone.shows(text(R.string.waiting_to_move)))
+        // O estado muda um instante antes da tela.
+        phone.waitFor("aviso sumir") { !phone.shows(text(R.string.waiting_to_move)) }
     }
 
     @Test
