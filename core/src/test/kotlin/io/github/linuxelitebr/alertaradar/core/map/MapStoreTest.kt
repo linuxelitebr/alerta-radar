@@ -96,14 +96,15 @@ class MapStoreTest {
     @Test
     fun `a lista ignora linhas invalidas e nao aceita caminho no nome do arquivo`() {
         val hash = "ab".repeat(32)
-        val good = "SP;São Paulo;2026-12-28;100;$hash;sp-2026-12-28.mapa"
+        val good = "SP;São Paulo;2026-12-28;100;$hash;mapas-2026-12-28-7/sp-2026-12-28.mapa"
         server[MapStore.CATALOG] = {
             listOf(
-                good, "", "qualquer coisa", good.replace("sp-2026", "../sp-2026"), good.replace(";100;", ";-1;"),
+                good, "", "qualquer coisa", good.replace("/sp-2026", "/../sp-2026"), good.replace("mapas-2026", "../mapas-2026"),
+                good.replace("mapas-2026-12-28-7/", ""), good.replace(";100;", ";-1;"),
                 good.replace(hash, "abc"), good.replace("SP;", "../;"), good.replace(";100;", ";999999999999;"),
             ).joinToString("\r\n").byteInputStream()
         }
-        assertEquals(listOf("SP"), store.catalog().map { it.code })
+        assertEquals(listOf("mapas-2026-12-28-7/sp-2026-12-28.mapa"), store.catalog().map { it.file })
         server[MapStore.CATALOG] = { "<html>Entre na rede Wi-Fi</html>".byteInputStream() }
         assertThrows(IOException::class.java) { store.catalog() }
     }
