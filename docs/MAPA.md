@@ -2,6 +2,8 @@
 
 A página **Mapa dos radares** mostra os pontos sobre estradas e ruas, sem internet depois de baixar o mapa. É para consultar parado: com os alertas ligados, o painel ocupa a tela.
 
+O mapa do Brasil também melhora os alertas: o radar depois de uma curva é avisado mais cedo, e o de outra via deixa de mandar reduzir. As regras estão em [ARQUITETURA.md](ARQUITETURA.md).
+
 ## Os arquivos
 
 O mapa não vem no APK. Cada pessoa baixa o que quer, dentro do app:

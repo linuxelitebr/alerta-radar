@@ -16,6 +16,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Quando a base não informa o limite de um radar, a voz diz "Confira o limite na placa", e o painel mostra "CONFIRA O LIMITE" com "?" na placa. Antes não diziam nada. Nesses radares, bipes fortes substituem a sirene, que tocava mesmo na velocidade certa.
 - Onde há um radar para cada pista, como na Marginal Tietê, a voz dizia um limite atrás do outro. Agora é uma fala só: "Limite 90, 70 ou 60, conforme a pista". De longe, o painel também mostra todos, e a sirene só toca acima do maior.
 - No primeiro sinal de GPS, a voz diz "Alertas ligados". Também serve para conferir se o som está saindo.
+- Com o mapa do Brasil baixado, os alertas também o usam: um radar depois de uma curva é avisado com a mesma antecedência de uma reta, e o radar de uma via paralela ou da pista contrária, quando afastado da sua, avisa sem mandar reduzir.
 - Acima do limite, o painel diz "REDUZA PARA 60". "REDUZA 22 km/h" podia ser lido como "reduza a 22".
 
 ### Corrigido

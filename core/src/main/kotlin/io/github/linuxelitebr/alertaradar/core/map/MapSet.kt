@@ -1,6 +1,9 @@
 package io.github.linuxelitebr.alertaradar.core.map
 
+import io.github.linuxelitebr.alertaradar.core.Geo
 import java.io.Closeable
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
 
 /** Os níveis de detalhe dos arquivos, e em que ampliação cada um aparece. */
@@ -45,6 +48,19 @@ class MapSet(private val files: List<MapFile>) : Closeable {
         owners.groupBy { it.value.side(level) }.flatMap { (side, same) ->
             frame.cells(side).flatMap { (column, row) ->
                 same.filter { it.value.has(level, column, row) }.map { CellKey(it.index, level, column, row) }
+            }
+        }
+    }
+
+    /** As células do nível que tocam o quadrado de [meters] para cada lado do lugar. */
+    fun around(level: Int, latitude: Double, longitude: Double, meters: Double): List<MapCell> {
+        val dLat = meters / Geo.METERS_PER_DEGREE
+        val dLon = dLat / cos(latitude * PI / 180).coerceAtLeast(0.01)
+        return files.filter { level in it.levels }.flatMap { file ->
+            val side = file.side(level)
+            (floor((longitude - dLon) / side).toInt()..floor((longitude + dLon) / side).toInt()).flatMap { column ->
+                (floor((latitude - dLat) / side).toInt()..floor((latitude + dLat) / side).toInt())
+                    .mapNotNull { row -> file.read(level, column, row) }
             }
         }
     }
