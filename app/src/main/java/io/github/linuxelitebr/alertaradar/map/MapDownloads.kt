@@ -88,7 +88,8 @@ class MapDownloads(val store: MapStore, private val scope: CoroutineScope) {
                     }
                 }
             }
-            val error = when (result) {
+            // Cancelado com a rede parada, o download termina em erro. Quem desistiu não precisa saber dele.
+            val error = if (offer.code in cancelled) null else when (result) {
                 InstallResult.DONE, InstallResult.CANCELLED -> null
                 InstallResult.NO_CONNECTION -> R.string.maps_offline
                 InstallResult.NO_SPACE -> R.string.maps_no_space

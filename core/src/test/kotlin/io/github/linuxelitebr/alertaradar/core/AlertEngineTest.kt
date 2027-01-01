@@ -395,6 +395,32 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `lombadas mais perto nao tiram da tela o radar avisado`() {
+        val bumps = listOf(-240.0, -150.0, -60.0).map { point(forward = it, type = AlertType.SPEED_BUMP, limit = null) }
+        val engine = engine(*bumps.toTypedArray(), point(), config = AlertConfig(progressiveBeeps = true))
+        val (y, x) = move(lat, lon, 0.0, -505.0)
+        val result = engine.update(Fix(y, x, 100 / 3.6, 0.0))
+        assertEquals(point(), (result.events.single() as AlertEvent.Approaching).point)
+        assertEquals(listOf(bumps[0], bumps[1], point()), result.ahead.map { it.point })
+        assertEquals(60, result.overLimit?.speedLimit)
+    }
+
+    @Test
+    fun `tela repete o limite que a voz acabou de dizer`() {
+        val engine = engine(point(limit = 50), point(forward = 100.0, limit = 40))
+        var said = 0
+        generateSequence(-600.0) { it + 20 }.takeWhile { it < 0 }.forEach {
+            val (y, x) = move(lat, lon, 0.0, it)
+            val result = engine.update(Fix(y, x, 20.0, 0.0))
+            result.events.filterIsInstance<AlertEvent.SlowDown>().lastOrNull()?.let { event ->
+                said++
+                assertEquals(event.point.speedLimit, result.overLimit?.speedLimit)
+            }
+        }
+        assertEquals(2, said)
+    }
+
+    @Test
     fun `indica excesso so depois do aviso e enquanto durar`() {
         val engine = engine(point())
         fun at(meters: Double, kmh: Double) = move(lat, lon, 0.0, meters)

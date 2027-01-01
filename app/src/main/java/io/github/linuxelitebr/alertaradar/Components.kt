@@ -215,15 +215,15 @@ fun MessageDialog(message: String, onDismiss: () -> Unit) = AlertDialog(
     containerColor = Palette.Raised,
 )
 
-/** Arquivo aberto por outro app: só substitui a base depois da confirmação. */
+/** Só substitui a base depois da confirmação. */
 @Composable
-fun ConfirmImport(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+fun ConfirmImport(question: String, yes: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
     confirmButton = {
-        TextButton(onConfirm) { Text(stringResource(R.string.confirm_import_yes), fontWeight = FontWeight.SemiBold) }
+        TextButton(onConfirm) { Text(stringResource(yes), fontWeight = FontWeight.SemiBold) }
     },
     dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
-    text = { Text(stringResource(R.string.confirm_import, name), color = Palette.Ink) },
+    text = { Text(question, color = Palette.Ink) },
     containerColor = Palette.Raised,
 )
 

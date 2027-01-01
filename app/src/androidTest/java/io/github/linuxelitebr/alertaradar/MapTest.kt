@@ -18,6 +18,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -36,7 +37,8 @@ class MapTest {
     private val folder = File(phone.context.cacheDir, "mapas-de-teste")
     private val scope = CoroutineScope(Job() + Dispatchers.IO)
     private val requests = CopyOnWriteArrayList<String>()
-    private var connected = true
+
+    @Volatile private var connected = true
     private var gate = CountDownLatch(0)
     private val camera = AlertPoint(-23.0, -46.0, AlertType.FIXED_CAMERA, 60)
     private val bump = AlertPoint(-23.0, -46.0, AlertType.SPEED_BUMP, null)
@@ -167,6 +169,23 @@ class MapTest {
         }
     }
 
+    /** Com a rede parada, o cancelamento só termina quando a leitura falha. Essa falha não é novidade para quem cancelou. */
+    @Test
+    fun cancelarComARedeParadaNaoMostraErro() {
+        gate = CountDownLatch(1)
+        val maps = open(listOf(camera))
+        phone.waitForText(text(R.string.map_get)).click()
+        phone.waitForText("Brasil")
+        phone.device.findObjects(By.text(text(R.string.maps_download))).minBy { it.visibleCenter.y }.click()
+        phone.waitForText(text(R.string.maps_progress, 0))
+        phone.waitForText(text(R.string.cancel)).click()
+        connected = false
+        gate.countDown()
+        phone.waitFor("download encerrado") { maps.state.value.progress.isEmpty() }
+        assertNull(maps.state.value.error)
+        assertTrue(maps.state.value.installed.isEmpty())
+    }
+
     @Test
     fun semInternetAvisaEContinuaNaPagina() {
         connected = false
@@ -206,6 +225,7 @@ class MapTest {
         val map = InstrumentationRegistry.getInstrumentation().context.assets.open("br.mapa").readBytes()
         if (name == "mapas-teste/br-teste.mapa") {
             gate.await()
+            if (!connected) throw IOException("a rede caiu")
             return map.inputStream()
         }
         val hash = MessageDigest.getInstance("SHA-256").digest(map).joinToString("") { "%02x".format(it) }
