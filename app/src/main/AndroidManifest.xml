@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Usada só quando a pessoa pede. Os alertas não dependem dela, e a localização nunca é enviada. -->
+    <!-- Usada só para o que a pessoa pede ou liga. Os alertas não dependem dela. Só a chance de chuva envia a localização. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

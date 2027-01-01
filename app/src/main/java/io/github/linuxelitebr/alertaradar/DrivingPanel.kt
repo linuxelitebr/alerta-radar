@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertEngine
 import io.github.linuxelitebr.alertaradar.core.Phrases
 import io.github.linuxelitebr.alertaradar.core.Upcoming
+import io.github.linuxelitebr.alertaradar.rain.RainLine
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -142,6 +143,7 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, 
                         Problems(state, actions)
                         if (onClassify != null) Notice(R.string.pending_title, onClick = onClassify)
                         OtherPoints(reading, count = 1)
+                        Rain(state, reading)
                     }
                     BottomBar(state, actions, onAdd)
                 }
@@ -161,6 +163,7 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, 
                     Problems(state, actions)
                     if (onClassify != null) Notice(R.string.pending_title, onClick = onClassify)
                     OtherPoints(reading, count = 2)
+                    Rain(state, reading)
                 }
                 BottomBar(state, actions, onAdd)
             }
@@ -330,6 +333,12 @@ private fun OtherPoints(reading: Reading, count: Int) = Column(
             Text(formatDistance(it.distance), color = Palette.Muted, fontSize = 20.sp)
         }
     }
+}
+
+/** Some perto de um radar, para não dividir a atenção. */
+@Composable
+private fun Rain(state: ScreenState, reading: Reading) {
+    if (!reading.near && reading.over == null) state.rain?.let { RainLine(it) }
 }
 
 @Composable

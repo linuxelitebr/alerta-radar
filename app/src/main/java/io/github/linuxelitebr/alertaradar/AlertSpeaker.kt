@@ -46,6 +46,9 @@ class AlertSpeaker private constructor(context: Context) : Voice.Listener {
     private var utterance = 0
     private var pending: Runnable? = null
     private var waitingVoice: Speech? = null
+
+    /** O que fazer quando a fala de [announceIfFree] chegar ao fim. */
+    private var onSaid: (() -> Unit)? = null
     private var closed = false
     private var pulse: Proximity? = null
     private var pulseUpdatedAt = 0L
@@ -66,7 +69,9 @@ class AlertSpeaker private constructor(context: Context) : Voice.Listener {
     }
 
     override fun onDone(id: Int) {
-        if (id == utterance) next()
+        if (id != utterance) return
+        onSaid?.invoke()
+        next()
     }
 
     override fun onFailed(id: Int) {
@@ -96,6 +101,17 @@ class AlertSpeaker private constructor(context: Context) : Voice.Listener {
     }
 
     /**
+     * Fala sem bipe, para não parecer um radar, e só se não houver mais nada a tocar. Qualquer aviso a corta.
+     * Devolve false se não começou. [onSaid] só é chamado se a fala chegar ao fim.
+     */
+    fun announceIfFree(text: String, onSaid: () -> Unit): Boolean {
+        if (closed || queue.speaking != null || pulse != null || voice.value != VoiceStatus.READY) return false
+        announce(Speech(text, background = true))
+        this.onSaid = onSaid
+        return true
+    }
+
+    /**
      * Bipes repetidos conforme a proximidade, ou silêncio com null.
      * Precisa ser renovado a cada posição: sem notícia do GPS, os bipes param sozinhos.
      */
@@ -109,6 +125,11 @@ class AlertSpeaker private constructor(context: Context) : Voice.Listener {
             releaseFocusIfIdle()
         } else {
             audioManager.requestAudioFocus(focus)
+            // Os bipes esperam a fala terminar, e uma fala que não é de radar não pode calá-los.
+            if (queue.speaking?.background == true) {
+                engine.stop()
+                next()
+            }
             tickPulse()
         }
     }
@@ -134,6 +155,7 @@ class AlertSpeaker private constructor(context: Context) : Voice.Listener {
 
     private fun next() {
         pending?.let(handler::removeCallbacks)
+        onSaid = null
         val item = queue.next(SystemClock.elapsedRealtime())
         utterance++
         if (item == null) {
@@ -142,6 +164,10 @@ class AlertSpeaker private constructor(context: Context) : Voice.Listener {
         }
         // Se o foco for negado (ligação em curso, por exemplo), ainda vale tentar tocar.
         audioManager.requestAudioFocus(focus)
+        if (item.background) {
+            speak(item)
+            return
+        }
         val beep = when {
             item.text == null -> arrivalBeep
             item.urgent -> urgentBeep
@@ -165,6 +191,12 @@ class AlertSpeaker private constructor(context: Context) : Voice.Listener {
 
     /** A voz pode ter faltado só por um momento, como numa atualização do sintetizador: reconecta e repete a fala. */
     private fun retry() {
+        // Uma fala que não é de radar não pode gastar a reconexão, que só se repete depois de um tempo.
+        if (queue.speaking?.background == true) {
+            engine.stop()
+            next()
+            return
+        }
         if (engine.isStarting || engine.recover()) {
             waitingVoice = queue.speaking
             schedule(Voice.WAIT_MS, ::next)
