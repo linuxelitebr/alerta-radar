@@ -94,10 +94,10 @@ class Phone {
     }
 
     /** Longe de qualquer ponto, para nenhum aviso atrapalhar. Com [kmh] null, o GPS não informa a velocidade. */
-    fun at(kmh: Int?, accuracy: Float = 5f, latitude: Double = -22.5, bearing: Float? = 0f) {
+    fun at(kmh: Int?, accuracy: Float = 5f, latitude: Double = -22.5, bearing: Float? = 0f, longitude: Double = -46.0) {
         fix = Location(LocationManager.GPS_PROVIDER).apply {
             this.latitude = latitude
-            longitude = -46.0
+            this.longitude = longitude
             altitude = 0.0
             this.accuracy = accuracy
             if (kmh != null) speed = kmh / 3.6f
