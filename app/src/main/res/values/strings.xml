@@ -71,7 +71,15 @@
     <string name="about_title">Sobre</string>
     <string name="version">Versão %1$s</string>
     <string name="check_updates">Verificar atualizações</string>
-    <string name="check_updates_detail">Abre a página de versões no navegador</string>
+    <string name="check_updates_detail">Consulta o GitHub só quando você toca aqui</string>
+    <string name="update_checking">Verificando…</string>
+    <string name="update_current">Você já tem a versão mais recente, a %1$s.</string>
+    <string name="update_available">Saiu a versão %1$s. Você usa a %2$s.</string>
+    <string name="update_failed">Não foi possível verificar. Confira a internet ou veja a página de versões no navegador.</string>
+    <string name="update_bundled">Este app veio com o MapaRadar embutido, e a versão do GitHub não traz essa base. Depois de instalar, importe o MapaRadar.</string>
+    <string name="update_download">Baixar</string>
+    <string name="update_open_page">Abrir página</string>
+    <string name="not_now">Agora não</string>
     <string name="update_notice">Pode haver versão nova</string>
     <string name="update_notice_detail">Esta foi instalada há mais de 60 dias.</string>
     <string name="dismiss">Dispensar</string>
@@ -81,7 +89,7 @@
     <string name="license_name" translatable="false">Apache 2.0</string>
     <string name="works_offline">Os alertas funcionam sem internet.</string>
     <string name="made_in_brazil">Feito no Brasil 🇧🇷</string>
-    <string name="url_releases" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases</string>
+    <string name="url_latest" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases/latest</string>
     <string name="url_source" translatable="false">https://github.com/linuxelitebr/alerta-radar</string>
     <string name="url_privacy" translatable="false">https://github.com/linuxelitebr/alerta-radar/blob/main/docs/PRIVACIDADE.md</string>
     <string name="url_license" translatable="false">https://github.com/linuxelitebr/alerta-radar/blob/main/LICENSE</string>

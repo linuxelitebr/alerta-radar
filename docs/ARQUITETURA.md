@@ -49,7 +49,7 @@ Os pendentes ficam em `pontos-pendentes.csv`, fora do índice de alertas.
 - **Sem reinício automático.** Um serviço recriado pelo sistema não recebe o GPS. O app mostra uma notificação em vez de parecer ativo.
 - **Segurar para parar.** Um toque acidental não pode deixar o motorista sem alertas. O tempo é contado por quadro, porque o Android pode estar com as animações desligadas.
 - **Janelinha em picture-in-picture.** Dispensa a permissão de sobrepor outros apps.
-- **Atualizações pelo navegador.** Verificar dentro do app exigiria a permissão de internet. O app só lembra de conferir, 60 dias depois da instalação ou da última conferência. Num APK pessoal com o MapaRadar embutido, o lembrete espera a primeira importação, porque a versão pública por cima tiraria essa base.
+- **Internet só a pedido.** O app consulta a última versão no GitHub quando a pessoa toca no botão, sem tarefa em segundo plano, e o download é no navegador. Lê só o desvio de `releases/latest`, porque a API limita consultas por IP. Sozinho, ele apenas lembra de verificar, 60 dias depois da instalação ou da última verificação. Num APK pessoal com o MapaRadar embutido, o lembrete espera a primeira importação e a verificação avisa que a versão pública por cima tira essa base.
 - **Sempre escuro, com fundo preto.** Emite menos luz à noite.
 - **Bipe independente da voz.** Se a síntese falhar, o alerta ainda soa.
 - **Importação atômica.** O arquivo novo só substitui o atual depois de lido com sucesso.

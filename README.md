@@ -1,6 +1,6 @@
 # Alerta Radar
 
-App Android que avisa por bipe e voz quando você se aproxima de radares, lombadas, pedágios, semáforos com câmera ou radar e postos da polícia rodoviária. O app não usa internet, não pede conta e não tem anúncio.
+App Android que avisa por bipe e voz quando você se aproxima de radares, lombadas, pedágios, semáforos com câmera ou radar e postos da polícia rodoviária. Os alertas funcionam sem internet, e o app não pede conta e não tem anúncio.
 
 Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar antes que a multa avise.
 
@@ -36,7 +36,7 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar an
 
 **Privacidade**
 
-- O app nem pede permissão de internet, então não tem como enviar a sua localização. Veja [Privacidade](docs/PRIVACIDADE.md).
+- A sua localização não sai do aparelho. O app só usa a internet quando você toca em **Verificar atualizações**. Veja [Privacidade](docs/PRIVACIDADE.md).
 
 <img src="docs/telas.png" alt="Painel parado com o botão de marcar ponto, ajustes de como avisar e a lista dos seus pontos" width="720">
 
@@ -55,7 +55,7 @@ O app junta as duas bases no aparelho: o mesmo radar nas duas gera um aviso só,
 
 Depois de um mês, a tela inicial avisa que a base do MapaRadar está velha. É só repetir os passos 2 e 3. A do OpenStreetMap se atualiza com o app.
 
-Depois de 60 dias na mesma versão, a tela inicial lembra que pode haver uma nova. O app não tem internet para conferir: o botão abre a página de versões no navegador.
+Depois de 60 dias na mesma versão, a tela inicial lembra que pode haver uma nova. O botão consulta o GitHub e, se houver, abre a página para baixar. O app nunca procura sozinho.
 
 ### Instalação fora da Play Store
 

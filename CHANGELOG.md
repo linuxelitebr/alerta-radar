@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Mudado
+
+- "Verificar atualizações" agora consulta o GitHub e diz se há versão nova, com um botão para baixar. O lembrete de 60 dias faz a mesma verificação.
+- O app passa a ter permissão de internet, usada só quando você pede. Os alertas continuam funcionando sem ela, e a sua localização não sai do aparelho.
+
 ## [0.10.1] - 2027-01-01
 
 ### Mudado

@@ -54,7 +54,7 @@ class ScreenActions(
     val openLocationSettings: () -> Unit = {},
     val installVoice: () -> Unit = {},
     val openUrl: (Int) -> Unit = {},
-    val openReleases: () -> Unit = {},
+    val checkUpdate: () -> Unit = {},
     val dismissUpdate: () -> Unit = {},
     val openWeather: () -> Unit = {},
     val markMoving: () -> Unit = {},

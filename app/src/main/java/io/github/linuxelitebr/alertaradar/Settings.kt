@@ -23,7 +23,7 @@ data class UserSettings(
     val voice: String? = null,
     /** Endereços Bluetooth que disparam o lembrete de iniciar. */
     val reminderDevices: Set<String> = emptySet(),
-    /** Quando o usuário abriu a página de versões ou dispensou o lembrete dela. */
+    /** Quando o usuário verificou se há versão nova ou dispensou o lembrete. */
     val updateSeenAt: Long = 0,
 )
 

@@ -56,6 +56,10 @@ class MainActivity : ComponentActivity() {
 
     private val screens = OtherScreens(this) { toast(R.string.no_app) }
     private val marker by lazy { PointMarker(this, speaker, lifecycleScope, ::toast) }
+    private val version by lazy { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
+    private val updateCheck by lazy {
+        UpdateCheck(lifecycleScope, version, { latestRelease(getString(R.string.url_latest)) }, ::updateSeen)
+    }
     private val demo by lazy { BeepDemo(this, speaker, lifecycleScope) }
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -154,13 +158,14 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { pendingPoints.load() }
         if (savedInstanceState == null) handle(intent)
         val installed = packageManager.getPackageInfo(packageName, 0)
-        val version = installed.versionName.orEmpty()
 
         setContent {
             val monitor by Monitor.state.collectAsStateWithLifecycle()
             val current by settings.current.collectAsStateWithLifecycle()
             val data by repository.data.collectAsStateWithLifecycle()
             val pending by pendingPoints.points.collectAsStateWithLifecycle()
+            val update by updateCheck.status.collectAsStateWithLifecycle()
+            val bundledBase = data?.let { it.base.isNotEmpty() && it.importedAt == null } ?: false
             val voice by speaker.voice.collectAsStateWithLifecycle()
             val voices by speaker.voices.collectAsStateWithLifecycle()
 
@@ -194,7 +199,7 @@ class MainActivity : ComponentActivity() {
                                 now = System.currentTimeMillis(),
                                 installedAt = installed.lastUpdateTime,
                                 seenAt = current.updateSeenAt,
-                                bundledBase = data?.let { it.base.isNotEmpty() && it.importedAt == null } ?: false,
+                                bundledBase = bundledBase,
                             ),
                             version = version,
                             locationDenied = locationDenied,
@@ -208,6 +213,9 @@ class MainActivity : ComponentActivity() {
                         ),
                         actions = actions,
                     )
+                    update?.takeIf { !monitor.running }?.let {
+                        UpdateDialog(it, version, bundledBase, { screens.url(R.string.url_latest) }, updateCheck::close)
+                    }
                     importMessage?.let { MessageDialog(it) { importMessage = null } }
                     offered?.let { uri ->
                         ConfirmImport(
@@ -246,10 +254,7 @@ class MainActivity : ComponentActivity() {
         openLocationSettings = screens::locationSettings,
         installVoice = screens::installVoice,
         openUrl = screens::url,
-        openReleases = {
-            updateSeen()
-            screens.url(R.string.url_releases)
-        },
+        checkUpdate = { updateCheck.start() },
         dismissUpdate = ::updateSeen,
         openWeather = screens::weather,
         markMoving = { marker.markMoving() },

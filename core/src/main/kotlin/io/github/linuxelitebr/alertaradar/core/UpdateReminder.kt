@@ -1,12 +1,12 @@
 package io.github.linuxelitebr.alertaradar.core
 
-/** Sem internet, o app não sabe se saiu versão nova. Só lembra de conferir, de tempos em tempos. */
+/** O app não procura versão nova sozinho. Só lembra a pessoa de verificar, de tempos em tempos. */
 object UpdateReminder {
     const val PERIOD_MS = 60L * 24 * 60 * 60 * 1000
 
     /**
-     * Conta da instalação desta versão, e não da compilação: quem acabou de instalar acabou de ver a página de versões.
-     * [seenAt] é a última vez que o usuário abriu essa página ou dispensou o aviso; 0 se nunca.
+     * Conta da instalação desta versão, e não da compilação: quem acabou de instalar acabou de ver qual era a última.
+     * [seenAt] é a última vez que o usuário verificou ou dispensou o aviso; 0 se nunca.
      * [bundledBase] indica o APK pessoal, com o MapaRadar embutido. A versão pública por cima tiraria essa base,
      * então ele só lembra depois de uma importação, que a atualização preserva.
      */
