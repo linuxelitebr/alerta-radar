@@ -178,7 +178,8 @@ class PanelTest {
         phone.waitForText(text(R.string.waiting_to_move))
         phone.at(kmh = 40, latitude = -23.003)
         phone.waitFor("radar à frente") { Monitor.state.value.ahead.isNotEmpty() }
-        assertFalse(phone.shows(text(R.string.waiting_to_move)))
+        // O estado muda um instante antes da tela.
+        phone.waitFor("aviso sumir") { !phone.shows(text(R.string.waiting_to_move)) }
     }
 
     @Test
@@ -235,6 +236,19 @@ class PanelTest {
         )
         phone.show(ScreenState(monitor), ScreenActions())
         phone.waitForText(phone.context.getString(R.string.reduce_to, 60))
+    }
+
+    /** O limite do radar seguinte não pode passar por limite deste. */
+    @Test
+    fun radarSemLimiteNaBasePedeParaConferir() {
+        phone.startAlerts()
+        val unknown = Upcoming(AlertPoint(-22.0, -46.0, AlertType.FIXED_CAMERA, null), 200.0, announced = true)
+        val camera = Upcoming(AlertPoint(-21.99, -46.0, AlertType.FIXED_CAMERA, 60), 500.0, announced = true)
+        val monitor = MonitorState(running = true, gps = GpsStatus.OK, speedKmh = 55, ahead = listOf(unknown, camera))
+        phone.show(ScreenState(monitor), ScreenActions())
+        phone.waitForText(text(R.string.check_limit))
+        phone.waitForButton(R.string.map_no_limit)
+        assertFalse(phone.shows(text(R.string.within_limit)))
     }
 
     @Test

@@ -1,0 +1,80 @@
+name: Mapas
+
+# Gera os mapas que o app baixa e publica no release "mapa". Como funciona: docs/MAPA.md.
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: Publicar para o app baixar. Sem marcar, só gera e mostra os tamanhos
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: mapas
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Instalar as ferramentas
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy osmium-tool
+          pip install --break-system-packages -r scripts/mapa/requirements.txt
+      - name: Baixar o Brasil do OpenStreetMap
+        run: |
+          cd "$RUNNER_TEMP"
+          base=https://download.geofabrik.de/south-america/brazil-latest.osm.pbf
+          curl -fsSL --retry 5 -o brazil-latest.osm.pbf "$base"
+          curl -fsSL --retry 5 "$base.md5" | md5sum -c
+      - name: Gerar
+        run: |
+          origem="$RUNNER_TEMP/brazil-latest.osm.pbf"
+          data=$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$origem" | cut -c1-10)
+          python3 scripts/mapa/gerar.py "$origem" --data "$data" --saida mapas
+          rm -r mapas/trabalho
+      - name: Mostrar os tamanhos
+        run: |
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          rows = [line.split(";") for line in open("mapas/mapas.csv", encoding="utf-8")]
+          print("| Mapa | Dados de | Tamanho |\n|---|---|--:|")
+          for code, name, date, size, *_ in rows:
+              print(f"| {name} | {date} | {int(size) / 1e6:.1f} MB |")
+          print(f"\nTotal: {sum(int(row[3]) for row in rows) / 1e6:.0f} MB")
+          PY
+      - run: cat mapas/mapas.csv
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mapas
+          path: mapas/
+          retention-days: 7
+
+  publicar:
+    needs: gerar
+    if: inputs.publicar && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: mapas
+          path: mapas
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./scripts/mapa/publicar.sh mapas

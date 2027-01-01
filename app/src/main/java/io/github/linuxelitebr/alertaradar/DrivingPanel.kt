@@ -74,6 +74,7 @@ import kotlin.math.roundToInt
 private const val GAUGE_MAX_KMH = 160f
 private const val GAUGE_SWEEP = 270f
 private const val HOLD_MS = 1_500f
+private const val SAME_PLACE_METERS = 80
 
 /** O que o painel mostra, já decidido: a mesma leitura vale em pé, deitado e na janelinha. */
 private class Reading(val monitor: MonitorState) {
@@ -92,7 +93,11 @@ private class Reading(val monitor: MonitorState) {
     private val warned = monitor.ahead.firstOrNull {
         it.announced && it.point.type.enforcesSpeed && it.point.speedLimit != null
     }
-    val limit: Int? = (over ?: warned?.point ?: next?.point)?.speedLimit
+
+    /** O radar mais próximo não tem limite na base. Mostrar o do seguinte faria o motorista confiar no número errado. */
+    val unknownLimit = over == null && next != null && next.announced && next.point.type.enforcesSpeed &&
+        next.point.speedLimit == null && (warned == null || warned.distance - next.distance > SAME_PLACE_METERS)
+    val limit: Int? = if (unknownLimit) null else (over ?: warned?.point ?: next?.point)?.speedLimit
 
     /** Com uma lombada antes do radar, "dentro do limite" soaria como "pode passar". */
     val withinLimit = over == null && warned != null && warned == next
@@ -203,24 +208,26 @@ private fun Gauge(reading: Reading, size: Dp) {
             color = Palette.Muted, textAlign = TextAlign.Center,
             fontSize = (unit * 18f).asText(), lineHeight = (unit * 24f).asText(),
         )
-        reading.limit?.let { LimitSign(it, unit * 84f, Modifier.align(Alignment.BottomCenter)) }
+        LimitSign(reading, unit * 84f, Modifier.align(Alignment.BottomCenter))
     }
 }
 
 private fun sweep(kmh: Int) = kmh.coerceAtMost(GAUGE_MAX_KMH.toInt()) / GAUGE_MAX_KMH * GAUGE_SWEEP
 
 @Composable
-private fun LimitSign(limit: Int, size: Dp, modifier: Modifier = Modifier) {
-    val description = stringResource(R.string.limit, limit)
+private fun LimitSign(reading: Reading, size: Dp, modifier: Modifier = Modifier) {
+    val limit = reading.limit
+    if (limit == null && !reading.unknownLimit) return
+    val description = if (limit == null) stringResource(R.string.map_no_limit) else stringResource(R.string.limit, limit)
     Box(
         modifier.size(size).background(Color.White, CircleShape).border(size * 0.107f, Palette.SignRed, CircleShape)
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            limit.toString(),
+            limit?.toString() ?: "?",
             color = Color(0xFF141312), fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold,
-            fontSize = (size * if (limit >= 100) 0.38f else 0.45f).asText(),
+            fontSize = (size * if (limit != null && limit >= 100) 0.38f else 0.45f).asText(),
         )
     }
 }
@@ -231,6 +238,7 @@ private fun Situation(reading: Reading) {
     val text = when {
         over?.speedLimit != null -> stringResource(R.string.reduce_to, over.speedLimit!!)
         reading.lost -> stringResource(reading.lostText)
+        reading.unknownLimit -> stringResource(R.string.check_limit)
         reading.withinLimit -> stringResource(R.string.within_limit)
         reading.near -> stringResource(R.string.near)
         reading.limit != null -> stringResource(R.string.limit_ahead, reading.limit)
@@ -391,7 +399,7 @@ fun MiniPanel(monitor: MonitorState) {
                 )
                 // Ao lado do texto, o ícone o quebraria em duas linhas.
                 if (reading.lost) GpsLostIcon(unit * 44f, Palette.Amber)
-                reading.limit?.let { LimitSign(it, unit * 58f) }
+                LimitSign(reading, unit * 58f)
             }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(

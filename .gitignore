@@ -14,3 +14,6 @@ keystore.properties
 # Bases de pontos de terceiros: ver docs/DADOS.md
 dados-locais/*
 !dados-locais/.gitkeep
+
+# Python
+__pycache__/

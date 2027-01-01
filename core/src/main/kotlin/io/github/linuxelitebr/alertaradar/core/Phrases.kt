@@ -13,10 +13,27 @@ object Phrases {
         }
         is AlertEvent.Approaching -> buildString {
             append(event.point.type.spoken).append(' ').append(distance(event.distance)).append('.')
-            event.point.speedLimit?.let { append(" Limite ").append(it).append('.') }
+            append(limit(event))
             if (event.overLimit) append(" Reduza.")
         }
     }
+
+    /** O mesmo aviso sem a distância, para quando ele demora a sair. Null quando não vale a pena dizer depois. */
+    fun late(event: AlertEvent): String? = when (event) {
+        is AlertEvent.Arriving, is AlertEvent.SlowDown -> null
+        is AlertEvent.Another -> of(event)
+        is AlertEvent.Approaching -> "${event.point.type.spoken} à frente.${limit(event)}"
+    }
+
+    private fun limit(event: AlertEvent.Approaching) = when {
+        event.lanes.isNotEmpty() -> " Limite ${options(event.lanes)}, conforme a pista."
+        event.point.speedLimit != null -> " Limite ${event.point.speedLimit}."
+        // Calar deixaria o motorista sem saber que falta a informação.
+        event.point.type.enforcesSpeed -> " Confira o limite na placa."
+        else -> ""
+    }
+
+    private fun options(limits: List<Int>) = limits.dropLast(1).joinToString(", ") + " ou " + limits.last()
 
     fun distance(meters: Double): String = when {
         meters < 40 -> "logo à frente"

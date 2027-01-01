@@ -35,6 +35,8 @@ import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.linuxelitebr.alertaradar.core.UpdateReminder
+import io.github.linuxelitebr.alertaradar.map.Locator
+import io.github.linuxelitebr.alertaradar.map.MapDownloads
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
@@ -60,11 +62,22 @@ class MainActivity : ComponentActivity() {
     private val updateCheck by lazy {
         UpdateCheck(lifecycleScope, version, { latestRelease(getString(R.string.url_latest)) }, ::updateSeen)
     }
+    private val maps by lazy { MapDownloads.get(this) }
+    private var me by mutableStateOf<Position?>(null)
+    private var locating by mutableStateOf(false)
+    private var canLocate by mutableStateOf(false)
+    private val locator by lazy { Locator(this, { me = it }, { toast(R.string.map_no_position) }, { locating = it }) }
     private val demo by lazy { BeepDemo(this, speaker, lifecycleScope) }
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         locationDenied = !MonitorService.hasPreciseLocation(this)
         if (!locationDenied) MonitorService.start(this)
+    }
+
+    /** Separada da que inicia os alertas: aqui a pessoa só quer se ver no mapa. */
+    private val mapPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        canLocate = Locator.isAllowed(this)
+        if (canLocate) locator.find(asked = true) else toast(R.string.map_need_location)
     }
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -165,6 +178,7 @@ class MainActivity : ComponentActivity() {
             val data by repository.data.collectAsStateWithLifecycle()
             val pending by pendingPoints.points.collectAsStateWithLifecycle()
             val update by updateCheck.status.collectAsStateWithLifecycle()
+            val mapFiles by maps.state.collectAsStateWithLifecycle()
             val bundledBase = data?.let { it.base.isNotEmpty() && it.importedAt == null } ?: false
             val voice by speaker.voice.collectAsStateWithLifecycle()
             val voices by speaker.voices.collectAsStateWithLifecycle()
@@ -210,6 +224,11 @@ class MainActivity : ComponentActivity() {
                             bluetoothAllowed = bluetoothAllowed,
                             notificationsOff = notificationsOff,
                             pairedDevices = pairedDevices,
+                            data = data,
+                            maps = mapFiles,
+                            me = me,
+                            canLocate = canLocate,
+                            locating = locating,
                         ),
                         actions = actions,
                     )
@@ -269,6 +288,16 @@ class MainActivity : ComponentActivity() {
         addTile = ::addTile,
         allowBluetooth = ::allowBluetooth,
         openBluetoothSettings = screens::bluetoothSettings,
+        locate = { asked ->
+            if (Locator.isAllowed(this)) locator.find(asked) else mapPermission.launch(Locator.PERMISSIONS)
+        },
+        stopLocating = { locator.stop() },
+        openMaps = { maps.store.open() },
+        listMaps = { maps.list() },
+        downloadMap = { maps.download(it) },
+        cancelMap = { maps.cancel(it) },
+        removeMap = { maps.remove(it) },
+        dismissMapError = { maps.dismissError() },
     )
 
     private fun updateSeen() = settings.update { it.copy(updateSeenAt = System.currentTimeMillis()) }
@@ -289,9 +318,15 @@ class MainActivity : ComponentActivity() {
         // O aviso de saída da janelinha pode se perder; sem isto, ela ocuparia a tela inteira.
         mini = isInPictureInPictureMode
         if (MonitorService.hasPreciseLocation(this)) locationDenied = false
+        canLocate = Locator.isAllowed(this)
         batteryRestricted = !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         volumeLow = MonitorService.isVolumeLow(this)
         refreshBluetooth()
+    }
+
+    override fun onStop() {
+        locator.stop()
+        super.onStop()
     }
 
     override fun onUserLeaveHint() {

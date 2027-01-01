@@ -8,7 +8,8 @@ import conferir
 import rotas
 
 SAMPLE = {"pss": 40.0, "java": 11.8, "nativo": 17.5, "threads": 40, "telas": 1}
-STABLE = {"trajeto": [dict(SAMPLE) for _ in range(6)], "ciclos": [dict(SAMPLE) for _ in range(4)]}
+STABLE = {"trajeto": [dict(SAMPLE) for _ in range(6)], "ciclos": [dict(SAMPLE) for _ in range(4)],
+          "mapa": [dict(SAMPLE) for _ in range(4)]}
 
 
 def leaking(phase, key, step):
@@ -23,7 +24,8 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual([], conferir.check_memory(STABLE)[1])
 
     def test_crescimento_reprova(self):
-        for phase, key, step in [("trajeto", "java", 0.4), ("ciclos", "java", 0.2), ("ciclos", "nativo", 0.3), ("ciclos", "threads", 2)]:
+        for phase, key, step in [("trajeto", "java", 0.4), ("ciclos", "java", 0.2), ("ciclos", "nativo", 0.3), ("ciclos", "threads", 2),
+                                 ("mapa", "java", 0.2)]:
             with self.subTest(phase=phase, key=key):
                 self.assertTrue(leaking(phase, key, step))
 

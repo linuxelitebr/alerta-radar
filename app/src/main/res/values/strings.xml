@@ -23,6 +23,7 @@
     <string name="ahead">Próximo ponto</string>
     <string name="near">CHEGANDO</string>
     <string name="within_limit">DENTRO DO LIMITE</string>
+    <string name="check_limit">CONFIRA O LIMITE</string>
     <string name="reduce_to">REDUZA PARA %1$d</string>
     <string name="over_short">REDUZA</string>
 
@@ -57,6 +58,50 @@
     <string name="test_sound">Testar som e voz</string>
     <string name="test_reduce">Reduza! Limite 60.</string>
     <string name="test_phrase">Radar fixo a 300 metros. Limite 60.</string>
+
+    <string name="map_title">Mapa dos radares</string>
+    <string name="map_page">Mapa</string>
+    <string name="map_radars">Radares</string>
+    <string name="map_bumps">Lombadas</string>
+    <string name="map_tolls">Pedágios</string>
+    <string name="map_others">Outros</string>
+    <string name="map_bumps_far">Aproxime o mapa para ver as lombadas.</string>
+    <string name="map_locate">Minha posição</string>
+    <string name="map_closer">Aproximar</string>
+    <string name="map_farther">Afastar</string>
+    <string name="map_elsewhere">Abrir em outro app</string>
+    <string name="map_no_limit">Limite não informado</string>
+    <string name="map_sources">Fonte: %1$s</string>
+    <string name="map_locating">Procurando sua posição…</string>
+    <string name="map_streets">Baixar as ruas deste estado</string>
+    <string name="map_missing">Para ver as estradas e cidades, baixe o mapa do Brasil.</string>
+    <string name="map_get">Baixar mapa</string>
+    <string name="map_no_position">Não achei a sua posição. Confira se a localização está ligada.</string>
+    <string name="map_need_location">Para mostrar onde você está, libere em Permissões > Localização.</string>
+    <string name="source_base" translatable="false">MapaRadar</string>
+    <string name="source_open" translatable="false">OpenStreetMap</string>
+    <string name="source_community">Comunidade</string>
+    <string name="source_mine">Meus pontos</string>
+
+    <string name="maps_button">Mapas</string>
+    <string name="maps_here">No aparelho</string>
+    <string name="maps_available">Para baixar</string>
+    <string name="maps_waiting">Na fila</string>
+    <string name="maps_title">Mapas</string>
+    <string name="maps_help">O do Brasil mostra estradas, avenidas e cidades. Os dos estados acrescentam as ruas. Prefira baixar no Wi-Fi; depois, funcionam sem internet.</string>
+    <string name="maps_list">Ver mapas disponíveis</string>
+    <string name="maps_listing">Buscando…</string>
+    <string name="maps_size">%1$.1f MB</string>
+    <string name="maps_installed">%1$s · dados de %2$s</string>
+    <string name="maps_progress">Baixando: %1$d%%</string>
+    <string name="maps_download">Baixar</string>
+    <string name="maps_update">Atualizar</string>
+    <string name="maps_remove">Apagar</string>
+    <string name="maps_remove_confirm">Apagar o mapa “%1$s”? Você pode baixar de novo depois.</string>
+    <string name="maps_offline">Não foi possível baixar. Confira a internet e tente de novo.</string>
+    <string name="maps_no_space">Falta espaço no aparelho.</string>
+    <string name="maps_damaged">O arquivo chegou com defeito e foi descartado. Tente de novo.</string>
+    <string name="url_maps" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases/download/mapa/</string>
 
     <string name="weather">Previsão de chuva</string>
     <string name="url_weather" translatable="false">https://www.google.com/search?q=previs%C3%A3o+de+chuva+por+hora</string>

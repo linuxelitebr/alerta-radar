@@ -2,7 +2,7 @@
 
 App Android que avisa por bipe e voz quando você se aproxima de radares, lombadas, pedágios, semáforos com câmera ou radar e postos da polícia rodoviária. Os alertas funcionam sem internet, e o app não pede conta e não tem anúncio.
 
-Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar antes que a multa avise.
+Não é navegador: não traça rota. Faz uma coisa só: avisar do radar antes que a multa avise.
 
 <img src="docs/tela-alerta.png" alt="Painel com o radar a 720 metros e, ao lado, em vermelho, com o radar a 130 metros e o aviso Reduza 30 km/h" width="480">
 
@@ -20,6 +20,11 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar an
 - Avisa quando o GPS perde o sinal, em vez de ficar calado como se estivesse tudo bem.
 - Parar exige um toque longo no painel ou a confirmação na notificação. Esbarrão não desliga alerta.
 
+**Com o carro parado**
+
+- Mostra num mapa onde estão os radares, as lombadas e os pedágios. O toque em um deles diz o tipo, o limite e de qual base ele veio.
+- O mapa funciona sem internet e é opcional: você baixa no app o do Brasil, com estradas e avenidas, e os dos estados que quiser, com as ruas.
+
 **Do seu jeito**
 
 - Liga e desliga cada tipo de alerta.
@@ -36,7 +41,7 @@ Não é navegador: não tem mapa nem rota. Faz uma coisa só: avisar do radar an
 
 **Privacidade**
 
-- A sua localização não sai do aparelho. O app só usa a internet quando você toca em **Verificar atualizações**. Veja [Privacidade](docs/PRIVACIDADE.md).
+- A sua localização não sai do aparelho. O app só usa a internet quando você pede: para **Verificar atualizações** ou para baixar mapas. Veja [Privacidade](docs/PRIVACIDADE.md).
 
 <img src="docs/telas.png" alt="Painel parado com o botão de marcar ponto, ajustes de como avisar e a lista dos seus pontos" width="720">
 
@@ -92,10 +97,10 @@ Para um APK de uso pessoal com a base do MapaRadar embutida, veja [Base de ponto
 | `core/` | Leitura do CSV, busca por proximidade e regras de alerta. Kotlin puro, sem Android. |
 | `app/` | GPS, som, armazenamento, Bluetooth e telas. |
 | `dados/` | Pontos do OpenStreetMap e da comunidade, incluídos no APK. |
-| `docs/` | [Arquitetura](docs/ARQUITETURA.md), [dados](docs/DADOS.md), [privacidade](docs/PRIVACIDADE.md), [desempenho](docs/DESEMPENHO.md) e [publicação](docs/PUBLICACAO.md). |
+| `docs/` | [Arquitetura](docs/ARQUITETURA.md), [dados](docs/DADOS.md), [privacidade](docs/PRIVACIDADE.md), [desempenho](docs/DESEMPENHO.md), [mapa](docs/MAPA.md) e [publicação](docs/PUBLICACAO.md). |
 
 Quer contribuir? Comece por [CONTRIBUTING.md](CONTRIBUTING.md). O que vem a seguir está no [roadmap](docs/ROADMAP.md).
 
 ## Licença
 
-[Apache 2.0](LICENSE). A licença cobre o código, não as bases de pontos. Os dados em `dados/openstreetmap.csv` são © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Os pontos em `dados/comunidade.csv` são de domínio público (CC0). A fonte Barlow usa a [SIL Open Font License](docs/licencas/Barlow-OFL.txt).
+[Apache 2.0](LICENSE). A licença cobre o código, não as bases de pontos. Os dados em `dados/openstreetmap.csv` são © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Os mapas que o app baixa têm a mesma origem e a mesma licença. Os pontos em `dados/comunidade.csv` são de domínio público (CC0). A fonte Barlow usa a [SIL Open Font License](docs/licencas/Barlow-OFL.txt).

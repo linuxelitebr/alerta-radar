@@ -12,12 +12,16 @@ import time
 import aparelho
 import rotas
 
-DATABASE = pathlib.Path(__file__).resolve().parents[2] / "dados" / "openstreetmap.csv"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+DATABASE = ROOT / "dados" / "openstreetmap.csv"
+# Fictícios e pequenos: aqui importa se algo fica preso na memória, e não o tamanho do mapa.
+MAPS = ROOT / "core/src/test/resources/br.mapa", ROOT / "core/src/test/resources/sp.mapa"
 # Posições por segundo real. Cada posição vale 1 s de trajeto, então a CPU por posição não muda com a pressa.
 RATE = 10
 CPU_ROUNDS, CPU_POSITIONS = 2, 150
 DRIVE_SAMPLES, DRIVE_POSITIONS, DRIVE_RATE = 6, 400, 20
 CYCLE_SAMPLES, CYCLES_PER_SAMPLE = 4, 2
+MAP_SAMPLES, MAPS_PER_SAMPLE = 4, 2
 
 
 def open_app(phone, apk):
@@ -50,7 +54,25 @@ def cycle(phone, times):
         phone.drive(10, RATE, turn)
 
 
-def measure_memory(phone, apk):
+def measure_map(phone, maps):
+    """Lê a memória já fora do mapa. Com ele na tela, só informa: o tamanho depende do lugar e dos mapas baixados."""
+    samples, opened = [], []
+    phone.turn_off()
+    phone.close()
+    phone.put_maps(*maps)
+    phone.open()
+    for _ in range(2):
+        phone.browse_map()
+    for _ in range(MAP_SAMPLES):
+        for _ in range(MAPS_PER_SAMPLE - 1):
+            phone.browse_map()
+        phone.browse_map(lambda: opened.append(phone.memory()))
+        samples.append(phone.memory())
+        print("mapa", samples[-1], "aberto", opened[-1], flush=True)
+    return samples
+
+
+def measure_memory(phone, apk, maps):
     open_app(phone, apk)
     drive, cycles = [], []
     phone.drive(DRIVE_POSITIONS, DRIVE_RATE)
@@ -64,7 +86,7 @@ def measure_memory(phone, apk):
         cycle(phone, CYCLES_PER_SAMPLE)
         cycles.append(phone.memory())
         print("ciclos", cycles[-1], flush=True)
-    return {"trajeto": drive, "ciclos": cycles}
+    return {"trajeto": drive, "ciclos": cycles, "mapa": measure_map(phone, maps)}
 
 
 def main():
@@ -72,11 +94,12 @@ def main():
     parser.add_argument("--novo", required=True)
     parser.add_argument("--anterior")
     parser.add_argument("--saida", required=True)
+    parser.add_argument("--mapas", nargs="*", type=pathlib.Path, default=MAPS)
     args = parser.parse_args()
 
     begin = time.monotonic()
     phone = aparelho.Phone(rotas.build(DATABASE))
-    result = {"memoria": measure_memory(phone, args.novo)}
+    result = {"memoria": measure_memory(phone, args.novo, args.mapas)}
     print(f"memória: {time.monotonic() - begin:.0f} s", flush=True)
     versions = {"novo": args.novo}
     if args.anterior:
