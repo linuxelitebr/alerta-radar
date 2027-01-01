@@ -24,6 +24,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Com várias lombadas antes de um radar já avisado, o painel não mostrava esse radar nem "REDUZA", mesmo com a sirene tocando.
 - Cancelar o download de um mapa com a internet parada mostrava o erro "Não foi possível baixar".
 - O app abria com um clarão cinza antes da tela preta.
+- Um arquivo incompleto do MapaRadar trocava a base inteira sem perguntar. Agora, se ele tem bem menos pontos que a base em uso, o app pede confirmação.
+- Com dois radares de limites diferentes logo à frente, a voz dizia "Reduza! Limite 40" e o painel, "REDUZA PARA 50". Agora o painel segue a voz.
 
 ## [0.11.0] - 2027-01-01
 

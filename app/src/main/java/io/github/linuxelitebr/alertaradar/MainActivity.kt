@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +52,9 @@ class MainActivity : ComponentActivity() {
     private var volumeLow by mutableStateOf(false)
     private var importing by mutableStateOf(false)
     private var importMessage by mutableStateOf<String?>(null)
+
+    /** Arquivo que espera a pessoa aceitar uma base bem menor, com o texto da pergunta. */
+    private var smaller by mutableStateOf<Pair<Uri, String>?>(null)
     private var mini by mutableStateOf(false)
     private var offered by mutableStateOf<Uri?>(null)
     private var bluetoothAllowed by mutableStateOf(false)
@@ -239,9 +243,19 @@ class MainActivity : ComponentActivity() {
                         UpdateDialog(it, version, bundledBase, { screens.url(R.string.url_latest) }, updateCheck::close)
                     }
                     importMessage?.let { MessageDialog(it) { importMessage = null } }
+                    smaller?.let { (uri, question) ->
+                        ConfirmImport(
+                            question, R.string.import_smaller_yes,
+                            onConfirm = {
+                                smaller = null
+                                importFile(uri, allowSmaller = true)
+                            },
+                            onDismiss = { smaller = null },
+                        )
+                    }
                     offered?.let { uri ->
                         ConfirmImport(
-                            name = remember(uri) { fileName(uri) },
+                            stringResource(R.string.confirm_import, remember(uri) { fileName(uri) }), R.string.confirm_import_yes,
                             onConfirm = {
                                 offered = null
                                 importFile(uri)
@@ -370,16 +384,23 @@ class MainActivity : ComponentActivity() {
         }.toTypedArray(),
     )
 
-    private fun importFile(uri: Uri) {
+    private fun importFile(uri: Uri, allowSmaller: Boolean = false) {
         importing = true
         lifecycleScope.launch {
             val format = NumberFormat.getIntegerInstance()
-            val message = when (val result = repository.import(uri)) {
+            val message = when (val result = repository.import(uri, allowSmaller)) {
                 is ImportResult.Success -> buildString {
                     append(getString(R.string.import_ok, format.format(result.points), format.format(result.skipped)))
                     if (result.missing.isNotEmpty()) {
                         append("\n\n").append(getString(R.string.import_missing, result.missing.joinToString { it.label }))
                     }
+                }
+                is ImportResult.Smaller -> {
+                    val question = getString(
+                        R.string.import_smaller, format.format(result.points), format.format(result.current),
+                    )
+                    smaller = uri to question
+                    null
                 }
                 ImportResult.NoValidPoints -> getString(R.string.import_invalid)
                 ImportResult.TooLarge -> getString(R.string.import_too_large)

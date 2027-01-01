@@ -72,6 +72,9 @@ class AlertData private constructor(
 
 sealed interface ImportResult {
     data class Success(val points: Int, val skipped: Int, val missing: List<AlertType>) : ImportResult
+
+    /** Nada mudou: o arquivo tem bem menos pontos que a base atual e pode estar incompleto. */
+    data class Smaller(val points: Int, val current: Int) : ImportResult
     data object NoValidPoints : ImportResult
     data object TooLarge : ImportResult
     data object Unreadable : ImportResult
@@ -93,7 +96,8 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
         if (state.value == null) state.value = withContext(Dispatchers.IO) { readStored() }
     }
 
-    suspend fun import(uri: Uri): ImportResult = mutex.withLock {
+    /** Sem [allowSmaller], um arquivo bem menor que a base atual não entra, para a pessoa confirmar antes. */
+    suspend fun import(uri: Uri, allowSmaller: Boolean = false): ImportResult = mutex.withLock {
         withContext(Dispatchers.IO) {
             val temporary = File(context.cacheDir, "importando.csv")
             try {
@@ -101,8 +105,11 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
                 if (!input.use { copyLimited(it, temporary) }) return@withContext ImportResult.TooLarge
                 val result = temporary.reader().use(CsvParser::parse)
                 if (result.points.isEmpty()) return@withContext ImportResult.NoValidPoints
-                if (!temporary.renameTo(file)) return@withContext ImportResult.Unreadable
                 val current = state.value ?: readStored()
+                if (!allowSmaller && result.points.size < current.base.size * SMALLER_SHARE) {
+                    return@withContext ImportResult.Smaller(result.points.size, current.base.size)
+                }
+                if (!temporary.renameTo(file)) return@withContext ImportResult.Unreadable
                 state.value = current.withBase(result.points, importDate())
                 ImportResult.Success(result.points.size, result.skippedLines, missingTypes(result.points))
             } catch (_: IOException) {
@@ -252,6 +259,9 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
 
     companion object {
         private const val TAG = "AlertaRadar"
+
+        /** De um mês para o outro a base muda pouco. Perder mais que isto indica download cortado ou tipos desmarcados. */
+        private const val SMALLER_SHARE = 0.8
 
         /** Nomes aceitos em dados-locais/, num build pessoal. O segundo é o do arquivo baixado do MapaRadar. */
         private val BUNDLED_NAMES = listOf("alertas.csv", "maparadar.csv.xls", "maparadar.csv")

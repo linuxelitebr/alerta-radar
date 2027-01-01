@@ -406,6 +406,21 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `tela repete o limite que a voz acabou de dizer`() {
+        val engine = engine(point(limit = 50), point(forward = 100.0, limit = 40))
+        var said = 0
+        generateSequence(-600.0) { it + 20 }.takeWhile { it < 0 }.forEach {
+            val (y, x) = move(lat, lon, 0.0, it)
+            val result = engine.update(Fix(y, x, 20.0, 0.0))
+            result.events.filterIsInstance<AlertEvent.SlowDown>().lastOrNull()?.let { event ->
+                said++
+                assertEquals(event.point.speedLimit, result.overLimit?.speedLimit)
+            }
+        }
+        assertEquals(2, said)
+    }
+
+    @Test
     fun `indica excesso so depois do aviso e enquanto durar`() {
         val engine = engine(point())
         fun at(meters: Double, kmh: Double) = move(lat, lon, 0.0, meters)

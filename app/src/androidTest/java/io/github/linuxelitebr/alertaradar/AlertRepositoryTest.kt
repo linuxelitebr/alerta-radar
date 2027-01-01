@@ -123,6 +123,21 @@ class AlertRepositoryTest {
         assertEquals(1, reopen().data.value!!.base.size)
     }
 
+    /** Um download cortado do MapaRadar trocaria milhares de radares por uns poucos, sem ninguém notar. */
+    @Test
+    fun baseBemMenorSoEntraDepoisDeConfirmar() = runBlocking {
+        fun base(points: Int) =
+            file("base-$points.csv", (1..points).joinToString("") { "-46.${100 + it},-23.0,Radar Fixo - 60 kmh@60\n" })
+        val repository = reopen()
+        assertTrue(repository.import(base(100)) is ImportResult.Success)
+        assertTrue(repository.import(base(85)) is ImportResult.Success)
+        assertEquals(ImportResult.Smaller(7, 85), repository.import(base(7)))
+        assertEquals(85, repository.data.value!!.base.size)
+        assertEquals(85, reopen().data.value!!.base.size)
+        assertTrue(repository.import(base(7), allowSmaller = true) is ImportResult.Success)
+        assertEquals(7, reopen().data.value!!.base.size)
+    }
+
     @Test
     fun exportarEImportarDevolveOsMesmosPontos() = runBlocking {
         val repository = reopen()

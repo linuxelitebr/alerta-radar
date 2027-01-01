@@ -263,6 +263,8 @@
 
     <string name="import_file">Importar arquivo</string>
     <string name="import_ok">Base atualizada: %1$s pontos (%2$s linhas ignoradas).</string>
+    <string name="import_smaller">O arquivo tem só %1$s pontos, e a base do MapaRadar em uso tem %2$s. Ele pode estar incompleto, e você perderia avisos. Nada foi trocado ainda.</string>
+    <string name="import_smaller_yes">Trocar mesmo assim</string>
     <string name="import_invalid">O arquivo não tem nenhum ponto válido. A base anterior foi mantida.</string>
     <string name="import_too_large">O arquivo passa de 20 MB. A base anterior foi mantida.</string>
     <string name="import_error">Não foi possível ler o arquivo. A base anterior foi mantida.</string>

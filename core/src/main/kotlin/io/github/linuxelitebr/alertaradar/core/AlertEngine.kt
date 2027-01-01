@@ -147,10 +147,17 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             }
         }
         val ahead = ahead(fix, heading, nearby)
-        val overLimit = ahead.firstOrNull {
+        return EngineResult(events, shown(ahead), overLimit(fix, ahead, nearby), proximity(fix, heading, nearby))
+    }
+
+    /** O mais perto, a não ser que a voz já tenha mandado reduzir por outro de limite menor: a tela repete a voz. */
+    private fun overLimit(fix: Fix, ahead: List<Upcoming>, nearby: List<Upcoming>): AlertPoint? {
+        val exceeded = ahead.filter {
             it.announced && isOverLimit(fix, it.point.allowing(it.lanes)) && !isOffRoad(fix, it, nearby)
-        }?.let { it.point.allowing(it.lanes) }
-        return EngineResult(events, shown(ahead), overLimit, proximity(fix, heading, nearby))
+        }
+        return exceeded.filterIndexed { i, it -> i == 0 || tracked[it.point]?.slowDownDone == true }
+            .map { it.point.allowing(it.lanes) }
+            .minByOrNull { it.speedLimit ?: Int.MAX_VALUE }
     }
 
     /** As etapas seguem o tempo que falta até o pico, para o ritmo ser o mesmo em qualquer velocidade. */
