@@ -186,7 +186,7 @@ class PublishTest(unittest.TestCase):
         git("init", "-q", "--bare", "-b", "main", str(remote), cwd=root)
         git("clone", "-q", str(remote), str(work), cwd=root)
         git("switch", "-q", "-C", "main")
-        files = [work / path for path in ("dados/openstreetmap.csv", "CHANGELOG.md", "app/build.gradle.kts")]
+        files = [work / path for path in ("dados/openstreetmap.csv", "dados/oficiais.csv", "CHANGELOG.md", "app/build.gradle.kts")]
         for file in files:
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text("antes")

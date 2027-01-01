@@ -79,6 +79,9 @@ fun About(
     LinkRow(stringResource(R.string.open_credit), stringResource(R.string.open_license)) {
         actions.openUrl(R.string.url_open_credit)
     }
+    LinkRow(stringResource(R.string.official_credit), stringResource(R.string.open_license)) {
+        actions.openUrl(R.string.url_official_credit)
+    }
     LinkRow(stringResource(R.string.rain_credit), stringResource(R.string.rain_license)) {
         actions.openUrl(R.string.url_rain)
     }
