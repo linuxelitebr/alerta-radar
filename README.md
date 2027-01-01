@@ -29,6 +29,7 @@ Não é navegador: não traça rota. Faz uma coisa só: avisar do radar antes qu
 
 - Liga e desliga cada tipo de alerta.
 - Ajusta a antecedência, o jeito de falar e a voz, entre as instaladas no aparelho.
+- Se você ligar, mostra a chance de chuva no painel e avisa por voz da chuva à frente. Os radares têm sempre a vez.
 - Atalho para a previsão de chuva, no app de clima do aparelho, na tela de clima do Google ou no navegador.
 - Início rápido: botão nas Configurações rápidas do Android e lembrete quando o Bluetooth do carro ou do capacete conecta.
 
@@ -41,7 +42,7 @@ Não é navegador: não traça rota. Faz uma coisa só: avisar do radar antes qu
 
 **Privacidade**
 
-- A sua localização não sai do aparelho. O app só usa a internet quando você pede: para **Verificar atualizações** ou para baixar mapas. Veja [Privacidade](docs/PRIVACIDADE.md).
+- A sua localização não sai do aparelho, a menos que você ligue a **Chance de chuva**, que começa desligada. Fora ela, o app só usa a internet para **Verificar atualizações** ou para baixar mapas, quando você pede. Veja [Privacidade](docs/PRIVACIDADE.md).
 
 <img src="docs/telas.png" alt="Painel parado com o botão de marcar ponto, ajustes de como avisar e a lista dos seus pontos" width="720">
 
@@ -74,6 +75,7 @@ Desde 30 de setembro de 2026, o Android exige no Brasil a [verificação do dese
 
 - As bases não informam o sentido da via. O app filtra pelo seu rumo, mas pode avisar sobre um radar da pista contrária ou de uma rua paralela próxima.
 - Os avisos são tão bons quanto a base: radar novo só aparece quando você atualiza o app, importa um arquivo mais recente ou marca o ponto. A cobertura do OpenStreetMap varia muito de uma cidade para outra.
+- A chance de chuva vale para uma região de uns 25 km e costuma errar a hora e o lugar das pancadas de verão.
 - O app não inicia sozinho. Para isso, o Android exigiria a permissão de localização o tempo todo. O máximo que ele faz é lembrar, se você ativar o lembrete do Bluetooth.
 - Alguns fabricantes encerram apps em segundo plano. Em **Configurações > Apps > Alerta Radar > Bateria**, escolha **Sem restrições**. O caminho pode variar conforme o aparelho.
 
@@ -103,4 +105,4 @@ Quer contribuir? Comece por [CONTRIBUTING.md](CONTRIBUTING.md). O que vem a segu
 
 ## Licença
 
-[Apache 2.0](LICENSE). A licença cobre o código, não as bases de pontos. Os dados em `dados/openstreetmap.csv` são © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Os mapas que o app baixa têm a mesma origem e a mesma licença. Os pontos em `dados/comunidade.csv` são de domínio público (CC0). A fonte Barlow usa a [SIL Open Font License](docs/licencas/Barlow-OFL.txt).
+[Apache 2.0](LICENSE). A licença cobre o código, não as bases de pontos. Os dados em `dados/openstreetmap.csv` são © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Os mapas que o app baixa têm a mesma origem e a mesma licença. A previsão de chuva é do [Open-Meteo.com](https://open-meteo.com/), sob a [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), com acesso grátis só para uso não comercial. Os pontos em `dados/comunidade.csv` são de domínio público (CC0). A fonte Barlow usa a [SIL Open Font License](docs/licencas/Barlow-OFL.txt).

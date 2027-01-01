@@ -105,6 +105,16 @@
 
     <string name="weather">Previsão de chuva</string>
     <string name="url_weather" translatable="false">https://www.google.com/search?q=previs%C3%A3o+de+chuva+por+hora</string>
+    <string name="rain">Chance de chuva</string>
+    <string name="rain_detail">Mostra no painel e avisa por voz. Pela internet, envia a sua localização ao Open-Meteo a cada 15 minutos.</string>
+    <string name="rain_now">Chuva: %1$d%% agora</string>
+    <string name="rain_now_ahead">Chuva: %1$d%% agora · %2$d%% à frente</string>
+    <string name="rain_now_later">Chuva: %1$d%% agora · %2$d%% em 1 h</string>
+    <string name="rain_source">Open-Meteo, %1$s</string>
+    <string name="rain_trying">Chuva: sem previsão, tentando de novo</string>
+    <string name="rain_credit">Previsão de chuva: Open-Meteo.com</string>
+    <string name="rain_license" translatable="false">CC BY 4.0</string>
+    <string name="url_rain" translatable="false">https://open-meteo.com/</string>
     <string name="battery">Bateria</string>
     <string name="battery_ok">Sem restrições</string>
     <string name="battery_restricted">Ajustar</string>
@@ -260,6 +270,12 @@
     <string name="spoken_gps_lost">Sem sinal de GPS. Alertas suspensos.</string>
     <string name="spoken_gps_imprecise">GPS impreciso. Alertas suspensos.</string>
     <string name="spoken_gps_back">GPS recuperado.</string>
+
+    <string name="spoken_rain_here">Chuva provável nesta região.</string>
+    <string name="spoken_rain_ahead_half">Chuva provável à frente, em cerca de meia hora.</string>
+    <string name="spoken_rain_ahead_hour">Chuva provável à frente, em cerca de uma hora.</string>
+    <string name="spoken_rain_half">Chuva provável em cerca de meia hora.</string>
+    <string name="spoken_rain_hour">Chuva provável em cerca de uma hora.</string>
 
     <string name="channel_name">Monitoramento</string>
     <string name="channel_problem">Problemas</string>

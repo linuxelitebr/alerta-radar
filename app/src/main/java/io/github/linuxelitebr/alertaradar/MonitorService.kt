@@ -29,13 +29,16 @@ import io.github.linuxelitebr.alertaradar.core.EngineResult
 import io.github.linuxelitebr.alertaradar.core.Fix
 import io.github.linuxelitebr.alertaradar.core.Marking
 import io.github.linuxelitebr.alertaradar.core.Speech
+import io.github.linuxelitebr.alertaradar.rain.RainWatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -53,6 +56,7 @@ class MonitorService : Service(), LocationListener {
     private lateinit var locationManager: LocationManager
     private lateinit var wakeLock: PowerManager.WakeLock
     private var engine: AlertEngine? = null
+    private var rain: RainWatch? = null
     private var lastFixAt = 0L
 
     /** Última posição com precisão para avisar. */
@@ -89,6 +93,7 @@ class MonitorService : Service(), LocationListener {
             return
         }
         locationManager.removeUpdates(this)
+        stopRain()
         scope.coroutineContext.cancelChildren()
         Monitor.state.value = MonitorState()
         Monitor.lastFix = null
@@ -158,6 +163,12 @@ class MonitorService : Service(), LocationListener {
             repository.data.filterNotNull().collect { engine = AlertEngine(it.index, settings.current.value.alerts) }
         }
         scope.launch { settings.current.collect { engine?.config = it.alerts } }
+        scope.launch {
+            settings.current.map { it.rainChance }.distinctUntilChanged().collect { on ->
+                stopRain()
+                if (on) rain = RainWatch(applicationContext, scope, speaker)
+            }
+        }
         scope.launch { watch() }
         requestLocation()
     }
@@ -212,6 +223,16 @@ class MonitorService : Service(), LocationListener {
             )
         }
         setGps(GpsStatus.OK)
+        // Por último: nada da chuva pode passar na frente de um radar.
+        rain?.onFix(
+            fix,
+            calm = result != null && result.events.isEmpty() && result.proximity == null && result.ahead.none { it.announced },
+        )
+    }
+
+    private fun stopRain() {
+        rain?.stop()
+        rain = null
     }
 
     /** Um erro nas regras não pode encerrar o app em movimento: recomeça do zero na próxima posição. */
@@ -274,6 +295,7 @@ class MonitorService : Service(), LocationListener {
 
     private fun release() {
         if (!::scope.isInitialized || !scope.isActive) return
+        stopRain()
         scope.cancel()
         locationManager.removeUpdates(this)
         speaker.setPulse(null)

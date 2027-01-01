@@ -96,6 +96,9 @@ fun How(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollab
     SwitchRow(stringResource(R.string.gps_loss), settings.gpsLossWarning, stringResource(R.string.gps_loss_detail)) { on ->
         actions.update { it.copy(gpsLossWarning = on) }
     }
+    SwitchRow(stringResource(R.string.rain), settings.rainChance, stringResource(R.string.rain_detail)) { on ->
+        actions.update { it.copy(rainChance = on) }
+    }
     if (!state.voiceMissing) VoiceOptions(state, actions)
     Problems(state, actions)
     Spacer(Modifier.height(24.dp))

@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Adicionado
+
+- "Chance de chuva", em "Como avisar": com os alertas ligados, o painel mostra a chance de chuva agora e na próxima hora, no caminho que você está seguindo. A voz avisa uma vez quando a chuva é provável (60% ou mais), sem bipe e nunca por cima de um radar. Sem sinal, fica a última previsão com a hora dela, e o app tenta de novo.
+- Ela começa desligada, porque envia a sua localização ao Open-Meteo a cada 15 minutos. O resto do app continua sem enviar a localização a ninguém.
+
 ## [0.11.0] - 2027-01-02
 
 ### Adicionado

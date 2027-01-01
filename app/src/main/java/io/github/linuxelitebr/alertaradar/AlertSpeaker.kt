@@ -52,6 +52,9 @@ class AlertSpeaker private constructor(private val context: Context) {
     private var utterance = 0
     private var pending: Runnable? = null
     private var waitingVoice: Speech? = null
+
+    /** O que fazer quando a fala de [announceIfFree] chegar ao fim. */
+    private var onSaid: (() -> Unit)? = null
     private var closed = false
     private var pulse: Proximity? = null
     private var pulseUpdatedAt = 0L
@@ -153,6 +156,17 @@ class AlertSpeaker private constructor(private val context: Context) {
     }
 
     /**
+     * Fala sem bipe, para não parecer um radar, e só se não houver mais nada a tocar. Qualquer aviso a corta.
+     * Devolve false se não começou. [onSaid] só é chamado se a fala chegar ao fim.
+     */
+    fun announceIfFree(text: String, onSaid: () -> Unit): Boolean {
+        if (closed || queue.speaking != null || pulse != null || voice.value != VoiceStatus.READY) return false
+        announce(Speech(text, background = true))
+        this.onSaid = onSaid
+        return true
+    }
+
+    /**
      * Bipes repetidos conforme a proximidade, ou silêncio com null.
      * Precisa ser renovado a cada posição: sem notícia do GPS, os bipes param sozinhos.
      */
@@ -188,6 +202,7 @@ class AlertSpeaker private constructor(private val context: Context) {
 
     private fun next() {
         pending?.let(handler::removeCallbacks)
+        onSaid = null
         val item = queue.next(SystemClock.elapsedRealtime())
         utterance++
         if (item == null) {
@@ -196,6 +211,10 @@ class AlertSpeaker private constructor(private val context: Context) {
         }
         // Se o foco for negado (ligação em curso, por exemplo), ainda vale tentar tocar.
         audioManager.requestAudioFocus(focus)
+        if (item.background) {
+            speak(item)
+            return
+        }
         val beep = when {
             item.text == null -> arrivalBeep
             item.urgent -> urgentBeep
@@ -226,7 +245,11 @@ class AlertSpeaker private constructor(private val context: Context) {
     }
 
     private fun finished(id: String) {
-        handler.post { if (!closed && id == utterance.toString()) next() }
+        handler.post {
+            if (closed || id != utterance.toString()) return@post
+            onSaid?.invoke()
+            next()
+        }
     }
 
     fun release() {

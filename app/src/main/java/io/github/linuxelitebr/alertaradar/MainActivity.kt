@@ -37,6 +37,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.linuxelitebr.alertaradar.core.UpdateReminder
 import io.github.linuxelitebr.alertaradar.map.Locator
 import io.github.linuxelitebr.alertaradar.map.MapDownloads
+import io.github.linuxelitebr.alertaradar.rain.RainWatch
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
@@ -180,6 +181,7 @@ class MainActivity : ComponentActivity() {
             val update by updateCheck.status.collectAsStateWithLifecycle()
             val mapFiles by maps.state.collectAsStateWithLifecycle()
             val bundledBase = data?.let { it.base.isNotEmpty() && it.importedAt == null } ?: false
+            val rain by RainWatch.view.collectAsStateWithLifecycle()
             val voice by speaker.voice.collectAsStateWithLifecycle()
             val voices by speaker.voices.collectAsStateWithLifecycle()
 
@@ -229,6 +231,7 @@ class MainActivity : ComponentActivity() {
                             me = me,
                             canLocate = canLocate,
                             locating = locating,
+                            rain = rain,
                         ),
                         actions = actions,
                     )

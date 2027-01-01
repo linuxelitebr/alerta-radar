@@ -88,6 +88,17 @@ class SpeechQueueTest {
     }
 
     @Test
+    fun `qualquer aviso corta a fala de fundo e ela nao volta`() {
+        for (warning in listOf(ahead(0.0, 60), slowDown(0.0, 60), Speech("Sem sinal de GPS"))) {
+            assertTrue(queue.add(Speech("Chuva provável", background = true), 0))
+            queue.next(0)
+            assertTrue(queue.add(warning, 1_000))
+            assertEquals(warning.text, queue.next(1_000)?.text)
+            assertNull(queue.next(3_000))
+        }
+    }
+
+    @Test
     fun `um reduza nao corta outro`() {
         queue.add(slowDown(0.0, 60), 0)
         queue.next(0)

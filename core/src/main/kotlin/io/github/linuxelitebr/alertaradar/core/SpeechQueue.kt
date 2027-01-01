@@ -3,6 +3,8 @@ package io.github.linuxelitebr.alertaradar.core
 /**
  * Um som e, se houver, uma fala. Sem [text], toca só o bipe.
  *
+ * [background] é uma fala que não trata de radares: qualquer outro aviso a corta, e ela não volta.
+ *
  * [late] é o que dizer quando a distância de [text] já não vale, até [usefulMs] depois do aviso: aí o carro já passou.
  */
 data class Speech(
@@ -11,6 +13,7 @@ data class Speech(
     val late: String? = null,
     val usefulMs: Long = 0,
     val point: AlertPoint? = null,
+    val background: Boolean = false,
 ) {
     companion object {
         private const val ARRIVAL_MS = 2_000L
@@ -43,7 +46,7 @@ class SpeechQueue {
     fun add(speech: Speech, now: Long): Boolean {
         if (!speech.urgent) {
             items.addLast(Item(speech, now))
-            return current == null
+            return current.let { it == null || it.speech.background }
         }
         // "Reduza! Limite 60." já diz tudo do mesmo lugar.
         items.removeAll { !it.speech.urgent && it.speech.isNear(speech) }
