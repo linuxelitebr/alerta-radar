@@ -17,6 +17,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Corrigido
 
 - Se o GPS do celular mandasse a posição sem a velocidade ou o rumo, o app achava que o carro estava parado e não avisava de nada. Agora ele calcula os dois pelo caminho percorrido.
+- Se o app de voz do Android congelasse, o GPS, os bipes e o painel paravam junto, sem aviso. Agora eles seguem, e o painel diz que a voz falta.
+- A falta de GPS era dita uma vez só. Agora a voz repete a cada 5 minutos, enquanto durar, e manda desligar a economia de bateria se for o caso.
 
 ## [0.11.0] - 2027-01-02
 

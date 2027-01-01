@@ -28,6 +28,7 @@ import io.github.linuxelitebr.alertaradar.core.AlertIndex
 import io.github.linuxelitebr.alertaradar.core.Blind
 import io.github.linuxelitebr.alertaradar.core.EngineResult
 import io.github.linuxelitebr.alertaradar.core.Fix
+import io.github.linuxelitebr.alertaradar.core.GpsLoss
 import io.github.linuxelitebr.alertaradar.core.Marking
 import io.github.linuxelitebr.alertaradar.core.Motion
 import io.github.linuxelitebr.alertaradar.core.Speech
@@ -60,12 +61,8 @@ class MonitorService : Service(), LocationListener {
     private var roads: NearbyRoads? = null
     private var motion = Motion()
     private var lastFixAt = 0L
-
-    /** Última posição com precisão para avisar. */
-    private var lastUsableAt = 0L
+    private var loss = GpsLoss(0)
     private var shownGps: GpsStatus? = null
-    private var gpsLossSpoken = false
-    private var hadFix = false
     private var audibleAt = 0L
     private var mutedWarned = false
     private var confirmingStop = false
@@ -148,10 +145,8 @@ class MonitorService : Service(), LocationListener {
         engine = null
         motion = Motion()
         shownGps = null
-        gpsLossSpoken = false
-        hadFix = false
         lastFixAt = SystemClock.elapsedRealtime()
-        lastUsableAt = lastFixAt
+        loss = GpsLoss(lastFixAt)
         audibleAt = lastFixAt
         mutedWarned = false
         Monitor.state.value = MonitorState(running = true, volumeLow = isVolumeLow(this))
@@ -207,17 +202,16 @@ class MonitorService : Service(), LocationListener {
         val result = evaluate(fix)
         if (result == null) {
             // Base ainda carregando, ou erro nas regras: sem avaliar, dizer "nada à frente" seria falso.
-            if (lastFixAt - lastUsableAt > GPS_TIMEOUT_MS) setGps(GpsStatus.SEARCHING)
+            if (lastFixAt - loss.lastUsableAt > GPS_TIMEOUT_MS) setGps(GpsStatus.SEARCHING)
             return
         }
         if (result.blind == Blind.IMPRECISE) {
             setGps(GpsStatus.IMPRECISE)
             return
         }
-        lastUsableAt = lastFixAt
         // Um aviso de radar já na primeira posição vale como confirmação e não pode esperar.
-        if (!hadFix && !gpsLossSpoken && result.events.isEmpty()) speaker.announce(getString(R.string.spoken_started))
-        hadFix = true
+        if (loss.isFirstFix && !loss.isSpoken && result.events.isEmpty()) speaker.announce(getString(R.string.spoken_started))
+        loss.onUsable(lastFixAt)
         val precise = Marking.isPrecise(fix)
         result.events.forEach { speaker.announce(Speech.of(it, fix.speedMps)) }
         speaker.setPulse(result.proximity)
@@ -254,7 +248,7 @@ class MonitorService : Service(), LocationListener {
     override fun onProviderEnabled(provider: String) = setGps(GpsStatus.SEARCHING)
     override fun onProviderDisabled(provider: String) {
         setGps(GpsStatus.DISABLED)
-        speakGpsLoss()
+        speakGpsLoss(certain = true)
     }
 
     @Deprecated("Chamado apenas até o Android 9; sem implementação padrão nessas versões")
@@ -266,8 +260,7 @@ class MonitorService : Service(), LocationListener {
             val now = SystemClock.elapsedRealtime()
             val receiving = Monitor.state.value.gps.let { it == GpsStatus.OK || it == GpsStatus.IMPRECISE }
             if (receiving && now - lastFixAt > GPS_TIMEOUT_MS) setGps(GpsStatus.SEARCHING)
-            // O primeiro sinal demora mais que uma falha no meio do caminho.
-            if (now - lastUsableAt > if (hadFix) GPS_LOSS_MS else GPS_FIRST_FIX_MS) speakGpsLoss()
+            speakGpsLoss()
             Monitor.state.update { it.copy(volumeLow = isVolumeLow(this@MonitorService)) }
             checkMuted(now)
         }
@@ -285,11 +278,21 @@ class MonitorService : Service(), LocationListener {
         }
     }
 
-    private fun speakGpsLoss() {
-        if (gpsLossSpoken || !Settings.get(this).current.value.gpsLossWarning) return
-        gpsLossSpoken = true
-        val imprecise = Monitor.state.value.gps == GpsStatus.IMPRECISE
-        speaker.announce(Speech.status(getString(if (imprecise) R.string.spoken_gps_imprecise else R.string.spoken_gps_lost)))
+    private fun speakGpsLoss(certain: Boolean = false) {
+        if (!Settings.get(this).current.value.gpsLossWarning) return
+        if (!loss.isDue(SystemClock.elapsedRealtime(), certain)) return
+        val text = when {
+            Monitor.state.value.gps == GpsStatus.IMPRECISE -> R.string.spoken_gps_imprecise
+            mayBeSavingBattery() -> R.string.spoken_gps_saving
+            else -> R.string.spoken_gps_lost
+        }
+        speaker.announce(Speech.status(getString(text)))
+    }
+
+    /** Com a economia de bateria e a tela apagada, o Android costuma desligar o GPS. */
+    private fun mayBeSavingBattery(): Boolean {
+        val power = getSystemService(PowerManager::class.java)
+        return power.isPowerSaveMode && !power.isInteractive
     }
 
     private fun setGps(status: GpsStatus) {
@@ -301,8 +304,7 @@ class MonitorService : Service(), LocationListener {
             )
         }
         if (status != GpsStatus.OK) speaker.setPulse(null)
-        if (status == GpsStatus.OK && gpsLossSpoken) {
-            gpsLossSpoken = false
+        if (status == GpsStatus.OK && loss.recovered()) {
             speaker.announce(Speech.status(getString(R.string.spoken_gps_back)))
         }
         if (shownGps != status) {
@@ -421,8 +423,6 @@ class MonitorService : Service(), LocationListener {
 
         /** Só na tela. Distância e velocidade paradas enganam, mas uma ou duas posições perdidas são comuns. */
         private const val GPS_TIMEOUT_MS = 4_000L
-        private const val GPS_LOSS_MS = 15_000L
-        private const val GPS_FIRST_FIX_MS = 60_000L
         private const val STOP_SPEECH_MS = 3_500L
         private const val STOP_LONG_SPEECH_MS = 6_500L
         private const val MUTED_MS = 5_000L
