@@ -2,7 +2,7 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [0.11.0] - 2027-01-02
 
 ### Adicionado
 
@@ -14,22 +14,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - "Verificar atualizações" agora consulta o GitHub e diz se há versão nova, com um botão para baixar. O lembrete de 60 dias faz a mesma verificação.
 - O app passa a ter permissão de internet, usada só quando você pede. Os alertas continuam funcionando sem ela, e a sua localização não sai do aparelho.
 - Onde há um radar para cada pista, como na Marginal Tietê, a voz dizia um limite atrás do outro. Agora é uma fala só: "Limite 90, 70 ou 60, conforme a pista".
+- No primeiro sinal de GPS, a voz diz "Alertas ligados". Também serve para conferir se o som está saindo.
+- Acima do limite, o painel diz "REDUZA PARA 60". "REDUZA 22 km/h" podia ser lido como "reduza a 22".
 
 ### Corrigido
 
 - Na pista expressa, o app mandava reduzir para o limite do radar da pista ao lado. Agora, de perto, vale o radar da pista em que o carro está.
 - Acima de 95 km/h, o aviso de um radar logo depois de uma curva saía em cima da hora.
 - Com vários radares em sequência, a fala de um deles podia ser cortada pelo "Reduza" de outro ou sumir por ter esperado demais. Agora ela sai em seguida, sem a distância: "Radar fixo à frente. Limite 60".
-
-## [0.10.1] - 2027-01-01
-
-### Mudado
-
-- No primeiro sinal de GPS, a voz diz "Alertas ligados". Também serve para conferir se o som está saindo.
-- Acima do limite, o painel diz "REDUZA PARA 60". "REDUZA 22 km/h" podia ser lido como "reduza a 22".
-
-### Corrigido
-
 - Com o GPS impreciso (erro acima de 100 m), o painel dizia "Nada nos próximos 2 km", sem nenhum aviso. Agora ele mostra "GPS impreciso: sem alertas", e a voz avisa se isso durar.
 - Antes de o carro andar, o painel também dizia "Nada nos próximos 2 km". Agora diz "Aguardando o carro andar".
 - Com uma lombada antes do radar, o painel mostra "CHEGANDO" em vez de "DENTRO DO LIMITE".
