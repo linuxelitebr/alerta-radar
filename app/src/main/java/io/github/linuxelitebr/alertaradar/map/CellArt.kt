@@ -13,12 +13,16 @@ class CellArt(cell: MapCell) {
     val unit = cell.unit
     val paths = arrayOfNulls<Path>(MapKind.COUNT)
     val labels: List<LinePath> = cell.labels().map(::LinePath)
-    val places: List<MapPlace> = cell.places
+    val places: List<MapPlace>
+    val stations: List<MapPlace>
 
     /** Quanto ocupa, em pontos. */
-    val weight = WEIGHT_EMPTY + cell.lines.sumOf { it.points.size / 2 }
+    val weight = WEIGHT_EMPTY + cell.lines.sumOf { it.points.size / 2 } + cell.places.size
 
     init {
+        val (fuel, towns) = cell.places.partition { it.rank == MapPlace.FUEL }
+        stations = fuel
+        places = towns
         for (line in cell.lines) {
             val path = paths.getOrNull(line.kind) ?: Path().also {
                 it.fillType = Path.FillType.EVEN_ODD

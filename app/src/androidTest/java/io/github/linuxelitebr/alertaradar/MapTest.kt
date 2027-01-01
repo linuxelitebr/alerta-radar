@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiObject2
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.map.MapStore
@@ -105,6 +106,36 @@ class MapTest {
         phone.device.findObjects(By.text(text(R.string.maps_remove))).maxBy { it.visibleCenter.y }.click()
         phone.waitFor("mapa apagado") { maps.state.value.installed.isEmpty() }
         assertTrue(folder.list().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun osPostosComecamDesligadosEOToqueDizQualE() {
+        // Longe do posto, para o toque não pegar o radar.
+        val maps = open(listOf(camera.copy(latitude = -23.02)))
+        phone.waitForText(text(R.string.map_get)).click()
+        phone.waitForText("Brasil")
+        phone.device.findObjects(By.text(text(R.string.maps_download))).minBy { it.visibleCenter.y }.click()
+        phone.waitFor("mapa baixado") { maps.state.value.installed.map { it.code } == listOf("BR") }
+        phone.device.pressBack()
+
+        // Sem mapa, a página abriu de longe.
+        repeat(5) { phone.waitForButton(R.string.map_closer).click() }
+        phone.waitForButton(R.string.map_title).click()
+        Thread.sleep(1_000)
+        assertFalse(phone.shows(text(R.string.map_station)))
+        showChip(R.string.map_stations).click()
+        Thread.sleep(1_000)
+        phone.waitForButton(R.string.map_title).click()
+        phone.waitForText(text(R.string.map_station))
+        phone.waitForText("Posto de Teste")
+    }
+
+    /** Em tela estreita, o último filtro fica para fora. */
+    private fun showChip(label: Int): UiObject2 {
+        val width = phone.device.displayWidth
+        val first = phone.waitForText(text(R.string.map_radars)).visibleCenter
+        phone.device.swipe(width * 3 / 4, first.y, width / 4, first.y, 20)
+        return phone.waitForText(text(label))
     }
 
     @Test

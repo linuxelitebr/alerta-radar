@@ -28,8 +28,12 @@ class MapLine(val kind: Int, val ref: String, val name: String, val points: Floa
         }
 }
 
-/** [rank]: 0 para capital, 1 para cidade grande, 2 para cidade, 3 para vila ou bairro. */
-class MapPlace(val rank: Int, val name: String, val x: Double, val y: Double)
+/** [rank]: 0 para capital, 1 para cidade grande, 2 para cidade, 3 para vila ou bairro, [FUEL] para posto. */
+class MapPlace(val rank: Int, val name: String, val x: Double, val y: Double) {
+    companion object {
+        const val FUEL = 4
+    }
+}
 
 /**
  * Um pedaço do mapa. As posições dos traços são relativas ao canto ([originX], [originY]),

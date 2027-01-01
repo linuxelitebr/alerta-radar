@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.tan
@@ -69,6 +70,9 @@ class MapFrame(val camera: MapCamera, val width: Float, val height: Float, densi
 
     fun screenX(x: Double) = ((x - west) * scale).toFloat()
     fun screenY(y: Double) = ((y - north) * scale).toFloat()
+
+    /** Em pixels, de um lugar do mapa a um ponto da tela. */
+    fun distance(mapX: Double, mapY: Double, x: Float, y: Float) = hypot(screenX(mapX) - x, screenY(mapY) - y)
 
     /** As células de [side] graus à vista, da mais perto do centro para a mais longe. */
     fun cells(side: Double): List<Pair<Int, Int>> {

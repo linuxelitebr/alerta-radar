@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Adicionado
+
+- "Mapa dos radares": filtro "Postos", desligado ao abrir, mostra os postos de combustível do OpenStreetMap. O toque em um deles diz a marca ou o nome. Quem já baixou o mapa do Brasil precisa atualizá-lo. Os postos não geram alerta.
+
 ## [0.11.0] - 2027-01-02
 
 ### Adicionado
