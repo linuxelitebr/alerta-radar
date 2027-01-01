@@ -1,15 +1,22 @@
 package io.github.linuxelitebr.alertaradar.rain
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,17 +40,37 @@ fun RainLine(rain: RainView) = Column(
         )
         return@Column
     }
-    Text(
-        when {
-            later == null -> stringResource(R.string.rain_now, here)
-            rain.moving -> stringResource(R.string.rain_now_ahead, here, later)
-            else -> stringResource(R.string.rain_now_later, here, later)
-        },
-        color = if (maxOf(here, later ?: 0) >= RainTracker.LIKELY) Palette.Ink else Palette.Muted,
-        fontSize = 20.sp, lineHeight = 25.sp, textAlign = TextAlign.Center,
-    )
+    val likely = maxOf(here, later ?: 0) >= RainTracker.LIKELY
+    val color = if (likely) Palette.Rain else Palette.Muted
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Drop(color)
+        Text(
+            when {
+                later == null -> stringResource(R.string.rain_now, here)
+                rain.moving -> stringResource(R.string.rain_now_ahead, here, later)
+                else -> stringResource(R.string.rain_now_later, here, later)
+            },
+            Modifier.weight(1f, fill = false),
+            color = color, fontSize = 20.sp, lineHeight = 25.sp, textAlign = TextAlign.Center,
+            fontWeight = if (likely) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
     Text(
         stringResource(R.string.rain_source, DateFormat.getTimeFormat(LocalContext.current).format(Date(rain.askedAt))),
         color = Palette.Muted, fontSize = 15.sp, lineHeight = 20.sp, textAlign = TextAlign.Center,
     )
+}
+
+@Composable
+private fun Drop(color: Color) = Canvas(Modifier.size(15.dp, 21.dp)) {
+    val (width, height) = size
+    val drop = Path().apply {
+        moveTo(width / 2, 0f)
+        cubicTo(width * 0.62f, height * 0.24f, width, height * 0.42f, width, height * 0.65f)
+        cubicTo(width, height * 0.86f, width * 0.78f, height, width / 2, height)
+        cubicTo(width * 0.22f, height, 0f, height * 0.86f, 0f, height * 0.65f)
+        cubicTo(0f, height * 0.42f, width * 0.38f, height * 0.24f, width / 2, 0f)
+        close()
+    }
+    drawPath(drop, color)
 }
