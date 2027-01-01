@@ -253,6 +253,7 @@ class PanelTest {
 
     @Test
     fun comUmRadarParaCadaPistaMostraTodosOsLimites() {
+        phone.startAlerts()
         val camera = AlertPoint(-22.0, -46.0, AlertType.FIXED_CAMERA, 60)
         val item = Upcoming(camera, 400.0, announced = true, lanes = listOf(90, 70, 60))
         phone.show {
