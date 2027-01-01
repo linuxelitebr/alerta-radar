@@ -161,13 +161,13 @@ class MapTest {
         requests += name
         if (!connected) throw IOException("sem rede")
         val map = InstrumentationRegistry.getInstrumentation().context.assets.open("br.mapa").readBytes()
-        if (name == "br-teste.mapa") {
+        if (name == "mapas-teste/br-teste.mapa") {
             gate.await()
             return map.inputStream()
         }
         val hash = MessageDigest.getInstance("SHA-256").digest(map).joinToString("") { "%02x".format(it) }
         return listOf("BR;Brasil", "SP;São Paulo").joinToString("") {
-            "$it;2026-12-28;${map.size};$hash;br-teste.mapa\n"
+            "$it;2026-12-28;${map.size};$hash;mapas-teste/br-teste.mapa\n"
         }.byteInputStream()
     }
 }

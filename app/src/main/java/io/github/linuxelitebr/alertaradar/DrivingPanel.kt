@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertEngine
+import io.github.linuxelitebr.alertaradar.core.Phrases
 import io.github.linuxelitebr.alertaradar.core.Upcoming
 import io.github.linuxelitebr.alertaradar.rain.RainLine
 import kotlinx.coroutines.launch
@@ -98,10 +99,15 @@ private class Reading(val monitor: MonitorState) {
     /** O radar mais próximo não tem limite na base. Mostrar o do seguinte faria o motorista confiar no número errado. */
     val unknownLimit = over == null && next != null && next.announced && next.point.type.enforcesSpeed &&
         next.point.speedLimit == null && (warned == null || warned.distance - next.distance > SAME_PLACE_METERS)
-    val limit: Int? = if (unknownLimit) null else (over ?: warned?.point ?: next?.point)?.speedLimit
+    private val reference = warned ?: next
+
+    /** Um número só, entre os de pistas paralelas, contradiria a voz. */
+    val lanes = if (over == null && !unknownLimit) reference?.lanes.orEmpty() else emptyList()
+    val limit: Int? = if (unknownLimit || lanes.isNotEmpty()) null else (over ?: reference?.point)?.speedLimit
+    val lanesText = if (reference == next && lanes.isNotEmpty()) Phrases.limits(lanes) else null
 
     /** Com uma lombada antes do radar, "dentro do limite" soaria como "pode passar". */
-    val withinLimit = over == null && warned != null && warned == next
+    val withinLimit = over == null && warned != null && warned == next && lanes.isEmpty()
     val accent = when {
         over != null -> Palette.Over
         near || lost -> Palette.Amber
@@ -242,6 +248,8 @@ private fun Situation(reading: Reading) {
         over?.speedLimit != null -> stringResource(R.string.reduce_to, over.speedLimit!!)
         reading.lost -> stringResource(reading.lostText)
         reading.unknownLimit -> stringResource(R.string.check_limit)
+        reading.lanesText != null && reading.near -> stringResource(R.string.limit_lanes, reading.lanesText).uppercase()
+        reading.lanesText != null -> stringResource(R.string.limit_lanes, reading.lanesText)
         reading.withinLimit -> stringResource(R.string.within_limit)
         reading.near -> stringResource(R.string.near)
         reading.limit != null -> stringResource(R.string.limit_ahead, reading.limit)
@@ -416,6 +424,7 @@ fun MiniPanel(monitor: MonitorState) {
                         reading.over != null -> stringResource(R.string.over_short)
                         reading.lost -> stringResource(reading.lostText)
                         reading.next != null -> reading.next.point.type.label
+                        monitor.volumeLow -> stringResource(R.string.volume_low_short)
                         else -> stringResource(reading.emptyText)
                     },
                     Modifier.weight(1f),

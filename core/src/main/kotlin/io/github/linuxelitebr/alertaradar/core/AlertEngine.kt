@@ -29,8 +29,16 @@ data class AlertConfig(
     val peakMeters: Int = 100,
 )
 
-/** [announced] indica que o aviso sonoro deste ponto já foi dado. */
-data class Upcoming(val point: AlertPoint, val distance: Double, val announced: Boolean = false)
+/**
+ * [announced] indica que o aviso sonoro deste ponto já foi dado.
+ * [lanes] traz os limites, do maior ao menor, enquanto não dá para saber em qual pista paralela o carro está.
+ */
+data class Upcoming(
+    val point: AlertPoint,
+    val distance: Double,
+    val announced: Boolean = false,
+    val lanes: List<Int> = emptyList(),
+)
 
 sealed interface AlertEvent {
     val point: AlertPoint
@@ -58,8 +66,11 @@ sealed interface AlertEvent {
     data class SlowDown(override val point: AlertPoint, override val distance: Double) : AlertEvent
 }
 
-/** [stage] vai de 1 (longe) a [AlertEngine.PROXIMITY_STAGES] (no pico). [alarm] indica que é preciso reduzir. */
-data class Proximity(val stage: Int, val alarm: Boolean)
+/**
+ * [stage] vai de 1 (longe) a [AlertEngine.PROXIMITY_STAGES] (no pico). [alarm] indica que é preciso reduzir.
+ * Com [unknownLimit], não dá para saber: a base não informa o limite.
+ */
+data class Proximity(val stage: Int, val alarm: Boolean, val unknownLimit: Boolean = false)
 
 /** Por que não dá para dizer o que há à frente. Sem isto, a tela afirmaria que não há nada. */
 enum class Blind { IMPRECISE, NO_HEADING }
@@ -125,7 +136,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             }
         }
         val ahead = ahead(fix, heading, nearby)
-        val overLimit = ahead.firstOrNull { it.announced && isOverLimit(fix, it.point) }?.point
+        val overLimit = ahead.filter { it.announced }.map { it.point.allowing(it.lanes) }.firstOrNull { isOverLimit(fix, it) }
         return EngineResult(events, ahead, overLimit, proximity(fix, heading, nearby))
     }
 
@@ -139,8 +150,10 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         } ?: return null
         val seconds = (target.distance - peakDistance(fix)) / fix.speedMps
         val state = tracked.getValue(target.point)
-        state.alarm = needsAlarm(fix, strictestAround(fix, heading, target.point, nearby), state.alarm)
-        return Proximity(1 + STAGE_SECONDS.count { seconds <= it }, state.alarm)
+        val lanes = unresolvedLanes(fix, heading, target, nearby)
+        val point = if (lanes.isEmpty()) strictestAround(fix, heading, target.point, nearby) else target.point.allowing(lanes)
+        state.alarm = needsAlarm(fix, point, state.alarm)
+        return Proximity(1 + STAGE_SECONDS.count { seconds <= it }, state.alarm, point.hasUnknownLimit)
     }
 
     /** Radares colados tocam juntos: vale o menor limite entre os que ainda não passaram. */
@@ -176,11 +189,18 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         return (others + item).mapNotNull { it.point.speedLimit }.distinct().sortedDescending()
     }
 
+    /** De perto, [isOnOtherLane] já diz a pista. Até lá, sirene e tela seguem a fala, que não manda reduzir pela pista ao lado. */
+    private fun unresolvedLanes(fix: Fix, heading: Double, item: Upcoming, nearby: List<Upcoming>) =
+        if (item.distance > LANE_METERS && item.point.speedLimit != null) lanes(fix, heading, item, nearby) else emptyList()
+
+    /** O maior limite entre as pistas: acima dele, é preciso reduzir em qualquer uma. */
+    private fun AlertPoint.allowing(lanes: List<Int>) = if (lanes.isEmpty()) this else copy(speedLimit = lanes.first())
+
     /** Liga acima da margem e só desliga quando a velocidade exibida chega ao limite, para o som não alternar com a oscilação do GPS. */
     private fun needsAlarm(fix: Fix, point: AlertPoint, active: Boolean): Boolean {
         if (!point.type.enforcesSpeed) return false
-        // Sem saber o limite, avisar demais é o erro menos grave.
-        val limit = point.speedLimit ?: return true
+        // Sem saber o limite, a sirene tocaria também para quem já está certo, e deixaria de ser levada a sério.
+        val limit = point.speedLimit ?: return false
         return if (active) fix.speedKmh.roundToInt() > limit else isOverLimit(fix, point)
     }
 
@@ -198,9 +218,11 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             val visible = if (state != null) !state.passed else isAhead(fix, heading, item)
             val repeated = shown.any {
                 it.point.type.group == item.point.type.group && areNeighbors(it.point, item.point) &&
-                    !isStricter(item.point.speedLimit, it.point.speedLimit)
+                    (!isStricter(item.point.speedLimit, it.point.speedLimit) || item.point.speedLimit in it.lanes)
             }
-            if (visible && !repeated && !isOnOtherLane(fix, heading, item, nearby)) shown += item.copy(announced = state != null)
+            if (visible && !repeated && !isOnOtherLane(fix, heading, item, nearby)) {
+                shown += item.copy(announced = state != null, lanes = unresolvedLanes(fix, heading, item, nearby))
+            }
             if (shown.size == MAX_SHOWN) break
         }
         return shown
@@ -241,8 +263,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             limit = known.speedLimit
         }
         if (leader != null) return null
-        val highest = if (lanes.isEmpty()) known else known.copy(speedLimit = lanes.first())
-        return AlertEvent.Approaching(known, distance, isOverLimit(fix, highest), lanes)
+        return AlertEvent.Approaching(known, distance, isOverLimit(fix, known.allowing(lanes)), lanes)
     }
 
     /** Uma base pode saber o limite que a outra não informa no mesmo lugar. */

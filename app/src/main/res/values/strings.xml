@@ -20,6 +20,7 @@
     <string name="nothing_ahead">Nada nos próximos 2 km</string>
     <string name="waiting_to_move">Aguardando o carro andar</string>
     <string name="limit_ahead">Limite no próximo ponto: %1$d</string>
+    <string name="limit_lanes">Limite %1$s</string>
     <string name="ahead">Próximo ponto</string>
     <string name="near">CHEGANDO</string>
     <string name="within_limit">DENTRO DO LIMITE</string>
@@ -101,7 +102,8 @@
     <string name="maps_offline">Não foi possível baixar. Confira a internet e tente de novo.</string>
     <string name="maps_no_space">Falta espaço no aparelho.</string>
     <string name="maps_damaged">O arquivo chegou com defeito e foi descartado. Tente de novo.</string>
-    <string name="url_maps" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases/download/mapa/</string>
+    <string name="url_maps_list" translatable="false">https://raw.githubusercontent.com/linuxelitebr/alerta-radar/mapas/</string>
+    <string name="url_maps" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases/download/</string>
 
     <string name="weather">Previsão de chuva</string>
     <string name="url_weather" translatable="false">https://www.google.com/search?q=previs%C3%A3o+de+chuva+por+hora</string>
@@ -264,6 +266,7 @@
     <string name="voice_missing">A voz em português não está disponível. O app só vai emitir bipes.</string>
     <string name="install_voice">Instalar voz</string>
     <string name="volume_low">Volume de mídia baixo. Você pode não ouvir os alertas.</string>
+    <string name="volume_low_short">Volume de mídia baixo</string>
     <string name="raise_volume">Aumentar</string>
     <string name="no_app">Nenhum app do aparelho consegue abrir isso.</string>
     <string name="start_failed">O Android não permitiu iniciar os alertas. Tente de novo com o app aberto.</string>
@@ -273,6 +276,7 @@
     <string name="spoken_stopped_pending">Alertas encerrados. Falta classificar o que você marcou no caminho.</string>
     <string name="spoken_gps_lost">Sem sinal de GPS. Alertas suspensos.</string>
     <string name="spoken_gps_imprecise">GPS impreciso. Alertas suspensos.</string>
+    <string name="spoken_interrupted">Atenção! Os alertas foram interrompidos. Abra o app para ligar de novo.</string>
     <string name="spoken_gps_back">GPS recuperado.</string>
 
     <string name="spoken_rain_here">Chuva provável nesta região.</string>
@@ -286,6 +290,8 @@
     <string name="notification_running">Alertas ativos</string>
     <string name="notification_searching">Procurando sinal de GPS</string>
     <string name="notification_confirm_stop">Parar os alertas?</string>
+    <string name="notification_muted">Volume de mídia em zero</string>
+    <string name="notification_muted_detail">Você não vai ouvir os alertas. Aumente o volume.</string>
     <string name="notification_interrupted">Os alertas foram interrompidos</string>
     <string name="notification_interrupted_detail">O sistema encerrou o app. Toque para abrir e iniciar de novo.</string>
 

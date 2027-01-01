@@ -5,7 +5,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 
-/** Um mapa publicado para baixar. [file] é o nome no servidor, que muda a cada edição. */
+/** Um mapa publicado para baixar. [file] é a edição e o nome do arquivo no servidor. */
 data class MapOffer(
     val code: String,
     val name: String,
@@ -16,7 +16,7 @@ data class MapOffer(
 ) {
     companion object {
         private val CODE = Regex("[A-Z]{2}")
-        private val FILE = Regex("[a-z0-9-]+\\.mapa")
+        private val FILE = Regex("mapas-[a-z0-9-]+/[a-z0-9-]+\\.mapa")
         private val HASH = Regex("[0-9a-f]{64}")
         private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
         private const val MAX_BYTES = 200_000_000L

@@ -1,6 +1,6 @@
 name: Mapas
 
-# Gera os mapas que o app baixa e publica no release "mapa". Como funciona: docs/MAPA.md.
+# Gera os mapas que o app baixa e publica num release à parte. Como funciona: docs/MAPA.md.
 on:
   workflow_dispatch:
     inputs:
