@@ -2,15 +2,18 @@ package io.github.linuxelitebr.alertaradar.rain
 
 import android.content.Context
 import android.os.SystemClock
+import android.util.Log
 import io.github.linuxelitebr.alertaradar.AlertSpeaker
 import io.github.linuxelitebr.alertaradar.R
 import io.github.linuxelitebr.alertaradar.core.Fix
 import io.github.linuxelitebr.alertaradar.core.rain.Place
+import io.github.linuxelitebr.alertaradar.core.rain.RainAnswer
 import io.github.linuxelitebr.alertaradar.core.rain.RainForecast
 import io.github.linuxelitebr.alertaradar.core.rain.RainSource
 import io.github.linuxelitebr.alertaradar.core.rain.RainTracker
 import io.github.linuxelitebr.alertaradar.core.rain.RainView
 import io.github.linuxelitebr.alertaradar.core.rain.RainWarning
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,13 +32,22 @@ class RainWatch(private val context: Context, scope: CoroutineScope, private val
     private val job = scope.launch {
         while (isActive) {
             tracker.request(SystemClock.elapsedRealtime())?.let { places ->
-                val answer = source.ask(places)
-                tracker.answered(answer, SystemClock.elapsedRealtime(), System.currentTimeMillis())
+                tracker.answered(ask(places), SystemClock.elapsedRealtime(), System.currentTimeMillis())
                 tracker.forecast?.let { last = it }
             }
             shown.value = tracker.view(System.currentTimeMillis())
             delay(TICK_MS)
         }
+    }
+
+    /** Um erro da fonte que escapasse daqui encerraria o app, e os alertas com ele. */
+    private suspend fun ask(places: List<Place>): RainAnswer = try {
+        source.ask(places)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e("AlertaRadar", "Falha na previsão de chuva: ${e.javaClass.simpleName}")
+        RainAnswer.NoAnswer
     }
 
     /** [calm]: nenhum radar sendo avisado agora. */

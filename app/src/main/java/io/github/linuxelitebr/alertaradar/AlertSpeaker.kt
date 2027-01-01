@@ -180,6 +180,11 @@ class AlertSpeaker private constructor(private val context: Context) {
             releaseFocusIfIdle()
         } else {
             audioManager.requestAudioFocus(focus)
+            // Os bipes esperam a fala terminar, e uma fala que não é de radar não pode calá-los.
+            if (queue.speaking?.background == true) {
+                tts.stop()
+                next()
+            }
             tickPulse()
         }
     }
@@ -235,7 +240,8 @@ class AlertSpeaker private constructor(private val context: Context) {
         if (item.text != null && voice.value == VoiceStatus.READY) applyStyle()
         val started = item.text != null && voice.value == VoiceStatus.READY &&
             tts.speak(item.text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS
-        if (item.text != null && voice.value == VoiceStatus.READY && !started && reconnect()) {
+        // Reconectar leva segundos sem voz: só vale a pena por um aviso de radar.
+        if (item.text != null && !item.background && voice.value == VoiceStatus.READY && !started && reconnect()) {
             waitingVoice = item
             schedule(RECONNECT_WAIT_MS, ::next)
             return

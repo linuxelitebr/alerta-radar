@@ -12,7 +12,9 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
@@ -54,16 +56,29 @@ class OpenMeteo(private val server: String = "https://api.open-meteo.com") : Rai
                 return RainAnswer.Refused
             }
             if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
-            val series = parse(connection.inputStream.use { it.readBytes() }.decodeToString())
+            val series = parse(connection.inputStream.use { read(it) }.decodeToString())
             return if (series.size == places.size) RainAnswer.Forecast(series) else RainAnswer.NoAnswer
         } finally {
             connection.disconnect()
         }
     }
 
+    /** A resposta tem poucos KB. Outra coisa no lugar dela não pode encher a memória. */
+    private fun read(stream: InputStream): ByteArray {
+        val content = ByteArrayOutputStream()
+        val block = ByteArray(8 * 1024)
+        while (true) {
+            val size = stream.read(block)
+            if (size < 0) return content.toByteArray()
+            content.write(block, 0, size)
+            if (content.size() > MAX_BYTES) throw IOException("Resposta grande demais")
+        }
+    }
+
     companion object {
         private const val TAG = "AlertaRadar"
         private const val TIMEOUT_MS = 10_000
+        private const val MAX_BYTES = 256 * 1024
         private const val HOUR_MS = 3_600_000L
         private const val CHANCE = "precipitation_probability"
 

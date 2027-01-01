@@ -74,8 +74,13 @@ class RainTest {
     }
 
     @Test
-    fun comAConsultaPresaORadarAvisaDoMesmoJeito() {
-        answerWith { awaitCancellation() }
+    fun comAConsultaPresaORadarAvisaDoMesmoJeito() = radarWarnsWith { awaitCancellation() }
+
+    @Test
+    fun comErroNaConsultaORadarAvisaDoMesmoJeito() = radarWarnsWith { error("falha de teste") }
+
+    private fun radarWarnsWith(source: RainSource) {
+        answerWith(source)
         turnRain(true)
         phone.at(kmh = 70, latitude = -23.009)
         phone.startAlerts()
