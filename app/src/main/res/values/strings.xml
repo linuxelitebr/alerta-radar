@@ -283,6 +283,7 @@
     <string name="spoken_stopped">Alertas encerrados.</string>
     <string name="spoken_stopped_pending">Alertas encerrados. Falta classificar o que você marcou no caminho.</string>
     <string name="spoken_gps_lost">Sem sinal de GPS. Alertas suspensos.</string>
+    <string name="spoken_gps_saving">Sem sinal de GPS. Alertas suspensos. Desligue a economia de bateria.</string>
     <string name="spoken_gps_imprecise">GPS impreciso. Alertas suspensos.</string>
     <string name="spoken_interrupted">Atenção! Os alertas foram interrompidos. Abra o app para ligar de novo.</string>
     <string name="spoken_gps_back">GPS recuperado.</string>

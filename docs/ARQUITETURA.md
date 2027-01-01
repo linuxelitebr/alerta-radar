@@ -31,7 +31,7 @@ mapa baixado → RoadSource → Roads ────┘
 | Sirene | só em ponto que mede velocidade: liga a mais de 2 km/h acima do limite e desliga ao chegar nele; sem limite na base, bipes fortes no ritmo dos discretos, com a mesma antecedência |
 | Com bipes progressivos | o aviso de radar soma a distância do pico, e o "Reduza" sai 4,5 s antes dele |
 | Repetição | liberada 200 m depois de passar, ou ao se afastar do ponto |
-| Sem avisos | abaixo de 10 km/h ou com precisão do GPS pior que 100 m; nesse caso a tela avisa na hora e a voz, após 15 s |
+| Sem avisos | abaixo de 10 km/h ou com precisão do GPS pior que 100 m; nesse caso a tela avisa na hora e a voz, após 15 s e a cada 5 min |
 
 A busca usa uma grade de células de 0,01°, então o custo por posição não depende do tamanho da base.
 
@@ -79,6 +79,6 @@ A consulta roda em outra thread. A fala não tem bipe, só sai sem radar por per
 - **Internet só a pedido.** A exceção é a chance de chuva, que consulta sozinha depois que a pessoa a liga. O app consulta a última versão no GitHub quando a pessoa toca no botão, sem tarefa em segundo plano, e o download da versão é no navegador. Os mapas são a outra exceção, também só a pedido. Lê só o desvio de `releases/latest`, porque a API limita consultas por IP. Sozinho, ele apenas lembra de verificar, 60 dias depois da instalação ou da última verificação. Num APK pessoal com o MapaRadar embutido, o lembrete espera a primeira importação e a verificação avisa que a versão pública por cima tira essa base.
 - **Mapa fora do APK, em formato próprio.** O app continua pequeno, e quem só quer os alertas não baixa nada. Detalhes em [MAPA.md](MAPA.md).
 - **Sempre escuro, com fundo preto.** Emite menos luz à noite.
-- **Bipe independente da voz.** Se a síntese falhar, o alerta ainda soa. O app reconecta ao sintetizador, no máximo a cada 30 s, e repete a fala.
+- **Bipe independente da voz.** Se a síntese falhar, o alerta ainda soa. O app reconecta ao sintetizador, no máximo a cada 30 s, e repete a fala. As chamadas a ele saem de uma thread própria (`Voice`): congelado, ele prenderia o GPS e os bipes.
 - **Nada falha calado.** Sem GPS, sem som ou encerrado pelo Android, o app avisa por voz ou notificação. Um caso novo de falha precisa do seu aviso.
 - **Importação atômica.** O arquivo novo só substitui o atual depois de lido com sucesso.

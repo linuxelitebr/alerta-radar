@@ -16,6 +16,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - Com o mapa do Brasil baixado, os alertas também o usam: um radar depois de uma curva é avisado com a mesma antecedência de uma reta, e o radar de uma via paralela ou da pista contrária, quando afastado da sua, avisa sem mandar reduzir.
 
+### Corrigido
+
+- Se o app de voz do Android congelasse, o GPS, os bipes e o painel paravam junto, sem aviso. Agora eles seguem, e o painel diz que a voz falta.
+- A falta de GPS era dita uma vez só. Agora a voz repete a cada 5 minutos, enquanto durar, e manda desligar a economia de bateria se for o caso.
+
 ## [0.11.0] - 2027-01-02
 
 ### Adicionado

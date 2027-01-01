@@ -3,6 +3,7 @@ package io.github.linuxelitebr.alertaradar
 import android.app.NotificationManager
 import android.content.Intent
 import android.media.AudioManager
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.linuxelitebr.alertaradar.core.Proximity
@@ -52,7 +53,7 @@ class VoiceTest {
         phone.waitFor("voz $expected") { speaker!!.voice.value == expected }
     }
 
-    private fun waitToReconnect() = Thread.sleep(AlertSpeaker.RECONNECT_INTERVAL_MS + 1_000)
+    private fun waitToReconnect() = Thread.sleep(Voice.RECONNECT_INTERVAL_MS + 1_000)
 
     @Test
     fun vozQueFaltouNoInicioVoltaNaMesmaViagem() {
@@ -75,6 +76,34 @@ class VoiceTest {
         mode("normal")
         announce("Lombada à frente")
         phone.waitFor("as duas falas") { said("Radar fixo à frente") && said("Lombada à frente") }
+    }
+
+    /** Chamar um app congelado prende quem chama: o GPS, os bipes e o painel paravam junto com a voz. */
+    @Test
+    fun vozCongeladaNaoParaOsAlertas() {
+        phone.at(kmh = 70, latitude = -23.03)
+        phone.startAlerts()
+        connect(VoiceStatus.READY)
+        mode("congelada")
+        announce("Primeira")
+        Thread.sleep(1_500)
+        mode("normal")
+        announce("Segunda")
+        // Seis segundos de avisos e posições, com a voz parada: cada passo na thread principal tem de ser rápido.
+        repeat(12) { step ->
+            val begin = SystemClock.elapsedRealtime()
+            phone.at(kmh = 70, latitude = -23.02 + step * 1e-4)
+            onMain { speaker!!.announce("Aviso $step") }
+            val spent = SystemClock.elapsedRealtime() - begin
+            assertTrue("a thread principal ficou presa por $spent ms", spent < 1_500)
+            Thread.sleep(500)
+        }
+        assertEquals(GpsStatus.OK, Monitor.state.value.gps)
+        phone.waitFor("voz dada como ausente") { speaker!!.voice.value == VoiceStatus.MISSING }
+        phone.waitFor("voz de volta") { speaker!!.voice.value == VoiceStatus.READY }
+        announce("Radar fixo à frente")
+        phone.waitFor("fala") { said("Radar fixo à frente") }
+        assertFalse("aviso velho dito depois", said("Aviso 0"))
     }
 
     /** A fala da chuva passa por aqui. Se ela não fosse cortada, chegaria ao fim antes do aviso. */
