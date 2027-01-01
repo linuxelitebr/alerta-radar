@@ -6,7 +6,7 @@ CSV → CsvParser → Twins → AlertIndex ─┐
 GPS → MonitorService ─────────────────┘        └→ Monitor.state → MainScreen
 ```
 
-`Twins` junta a base aberta com a importada. `core` decide **se** e **quando** avisar. `app` cuida do Android. Toda regra de alerta deve ficar em `core`, onde é testada sem emulador.
+`Twins` soma as bases que vêm no app e junta o resultado com a importada. `core` decide **se** e **quando** avisar. `app` cuida do Android. Toda regra de alerta deve ficar em `core`, onde é testada sem emulador.
 
 ## Regras de alerta (`AlertEngine`)
 

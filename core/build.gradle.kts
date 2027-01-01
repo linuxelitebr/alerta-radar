@@ -25,6 +25,8 @@ tasks.test {
     inputs.file(rootProject.file("dados/comunidade.csv"))
     systemProperty("baseAberta", rootProject.file("dados/openstreetmap.csv").path)
     inputs.file(rootProject.file("dados/openstreetmap.csv"))
+    systemProperty("baseOficial", rootProject.file("dados/oficiais.csv").path)
+    inputs.file(rootProject.file("dados/oficiais.csv"))
     systemProperty("baseLocal", base?.path.orEmpty())
     inputs.dir(rootProject.file("dados-locais")).optional().withPropertyName("dadosLocais")
     testLogging { showStandardStreams = true }

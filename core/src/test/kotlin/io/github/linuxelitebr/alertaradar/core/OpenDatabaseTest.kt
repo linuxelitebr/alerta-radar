@@ -22,6 +22,26 @@ class OpenDatabaseTest {
         assertTrue(points.points.all { it.latitude in -34.0..5.5 && it.longitude in -74.0..-28.0 })
     }
 
+    @Test
+    fun `radares oficiais somam sem calar nenhum`() {
+        val file = File(System.getProperty("baseOficial"))
+        val header = file.useLines { lines -> lines.takeWhile { it.startsWith("#") }.joinToString() }
+        assertTrue(header, listOf("ANTT", "DER-SP", "Mogi", "Pardal", "OpenStreetMap", "ODbL").all { it in header })
+        val official = file.reader().use(CsvParser::parse)
+        assertEquals(0, official.skippedLines)
+        assertTrue("${official.points.size}", official.points.size > 4_000)
+        assertTrue(official.points.all { it.type.group == AlertType.FIXED_CAMERA.group })
+
+        val union = Twins.union(points.points, official.points)
+        assertTrue(union.size in points.points.size + 1_000..points.points.size + official.points.size)
+        val index = AlertIndex(union)
+        for (point in official.points + points.points.filter { it.type == AlertType.FIXED_CAMERA }) {
+            val near = index.near(point.latitude, point.longitude, 50.0).filter { it.type.group == point.type.group }
+            val limit = point.speedLimit
+            assertTrue("$point", near.any { limit == null || (it.speedLimit ?: limit + 1) <= limit })
+        }
+    }
+
     /** A segunda base é a própria aberta deslocada, com falhas: simula o arquivo importado sem usar dados de terceiros. */
     @Test
     fun `somar outra base nao cala nem atrasa nenhum radar`() {

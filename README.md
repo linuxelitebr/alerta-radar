@@ -45,7 +45,7 @@ Requer Android 8.0 ou mais recente, com GPS. Para os avisos falados, o aparelho 
 ## Uso
 
 1. Baixe e instale o APK em [Releases](https://github.com/linuxelitebr/alerta-radar/releases).
-2. O app já vem com os radares, as lombadas e os pedágios do OpenStreetMap. **No Brasil, é muito recomendado importar também a base do MapaRadar**: há milhares de radares que só existem lá. Ela não vem no app porque a licença não permite. No [MapaRadar](https://www.maparadar.com), entre com a sua conta gratuita, escolha **CSV** em Formato do GPS, marque **todos** em Tipo de Alerta e exporte. O plano gratuito permite um download nacional por mês, com dados do mês anterior.
+2. O app já vem com os radares, as lombadas e os pedágios do OpenStreetMap, e com radares publicados por órgãos oficiais. **No Brasil, é muito recomendado importar também a base do MapaRadar**: há milhares de radares que só existem lá. Ela não vem no app porque a licença não permite. No [MapaRadar](https://www.maparadar.com), entre com a sua conta gratuita, escolha **CSV** em Formato do GPS, marque **todos** em Tipo de Alerta e exporte. O plano gratuito permite um download nacional por mês, com dados do mês anterior.
 3. Abra o arquivo baixado com o Alerta Radar, ou use **Importar arquivo** no app. Dados de outra fonte também servem, no [formato descrito aqui](docs/DADOS.md).
 4. Toque em **Iniciar** e permita a localização **precisa**, "durante o uso do app".
 5. Em **Como avisar**, use **Testar som e voz** antes de dirigir. Os avisos usam o volume de mídia.
@@ -91,11 +91,11 @@ Para um APK de uso pessoal com a base do MapaRadar embutida, veja [Base de ponto
 |---|---|
 | `core/` | Leitura do CSV, busca por proximidade e regras de alerta. Kotlin puro, sem Android. |
 | `app/` | GPS, som, armazenamento, Bluetooth e telas. |
-| `dados/` | Pontos do OpenStreetMap e da comunidade, incluídos no APK. |
+| `dados/` | Pontos do OpenStreetMap, de órgãos oficiais e da comunidade, incluídos no APK. |
 | `docs/` | [Arquitetura](docs/ARQUITETURA.md), [dados](docs/DADOS.md), [privacidade](docs/PRIVACIDADE.md), [desempenho](docs/DESEMPENHO.md) e [publicação](docs/PUBLICACAO.md). |
 
 Quer contribuir? Comece por [CONTRIBUTING.md](CONTRIBUTING.md). O que vem a seguir está no [roadmap](docs/ROADMAP.md).
 
 ## Licença
 
-[Apache 2.0](LICENSE). A licença cobre o código, não as bases de pontos. Os dados em `dados/openstreetmap.csv` são © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Os pontos em `dados/comunidade.csv` são de domínio público (CC0). A fonte Barlow usa a [SIL Open Font License](docs/licencas/Barlow-OFL.txt).
+[Apache 2.0](LICENSE). A licença cobre o código, não as bases de pontos. Os dados em `dados/openstreetmap.csv` são © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Os de `dados/oficiais.csv` vêm de [órgãos oficiais](docs/DADOS.md#radares-oficiais), reunidos pelo projeto Pardal sob a mesma licença. Os pontos em `dados/comunidade.csv` são de domínio público (CC0). A fonte Barlow usa a [SIL Open Font License](docs/licencas/Barlow-OFL.txt).

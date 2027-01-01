@@ -18,11 +18,12 @@ Descrições reconhecidas: `Radar Fixo`, `Radar Movel`, `Semaforo com Radar`, `S
 
 ## Origens
 
-O app soma quatro origens, sem apagar pontos.
+O app soma cinco origens.
 
 | Origem | Onde fica | Quem muda |
 |---|---|---|
 | OpenStreetMap | [`dados/openstreetmap.csv`](../dados/openstreetmap.csv), dentro do APK | [automação mensal](PUBLICACAO.md#atualização-automática-do-openstreetmap) |
+| Órgãos oficiais | [`dados/oficiais.csv`](../dados/oficiais.csv), dentro do APK | [automação mensal](PUBLICACAO.md#radares-oficiais) |
 | Arquivo importado | só no aparelho; em geral, do MapaRadar | cada importação o substitui |
 | Comunidade | [`dados/comunidade.csv`](../dados/comunidade.csv), dentro do APK | pull request |
 | Meus pontos de alerta | só no aparelho | botão "+" do painel, depois de classificados |
@@ -34,6 +35,8 @@ O mesmo radar costuma estar nas duas bases, com alguns metros de diferença. O a
 - O par gera **uma fala**, dada pelo ponto que vier primeiro. Os bipes e a sirene seguem até o último.
 - Nenhuma base tem prioridade. Com limites diferentes, só pontos a até 15 m formam par, e vale o menor limite.
 - Pontos da mesma base nunca formam par, e radar móvel não forma par com fixo.
+
+Antes disso, o app soma as duas bases que traz, pela mesma regra de par. Do par entre elas fica só o ponto do OpenStreetMap, com o menor limite dos dois. Um radar oficial sem par entra inteiro.
 
 As distâncias saíram de uma comparação entre bases reais. As regras completas estão em [ARQUITETURA.md](ARQUITETURA.md#regras-de-alerta-alertengine).
 
@@ -48,6 +51,29 @@ python3 scripts/atualizar_osm.py
 ```
 
 Um radar errado ou faltando se corrige no próprio [OpenStreetMap](https://www.openstreetmap.org), e a correção chega na versão seguinte.
+
+## Radares oficiais
+
+`dados/oficiais.csv` traz radares que órgãos de trânsito publicam, reunidos pelo projeto [Pardal](https://github.com/murkiriel/pardal) sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Cada linha diz de quais órgãos veio. Não é uma publicação oficial, e nenhum órgão endossa o app. Parte das posições foi confirmada com dados dos © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+| Abrangência | Fontes |
+|---|---|
+| Rodovias federais | ANTT (CC BY), DNIT |
+| Rodovias estaduais | DER-SP, DER-GO (Goinfra), DER-PE, DER-SE, Seinfra-BA, Ageto-TO, Detran-MA |
+| Cidades | CET-SP, BHTrans (CC BY), prefeituras de Curitiba, Fortaleza, Recife, João Pessoa, Joinville, Santo André, Mogi das Cruzes e Juiz de Fora, Transalvador, EPTC de Porto Alegre, Semtran de Porto Velho |
+
+Alguns órgãos, como a Goinfra e as prefeituras de Santo André e Mogi das Cruzes, publicam a lista sem declarar licença.
+
+Entram só os radares ativos de fontes que dão a coordenada. Ficaram de fora:
+
+- Inmetro e Prefeitura do Rio: a posição é tirada do endereço.
+- DER-MG: a posição é calculada pelo km da rodovia.
+- Detran-DF: os dados são de 2019.
+- PRF: a maioria dos pontos não bate com as outras bases.
+
+O limite de Fortaleza, João Pessoa e Juiz de Fora não é usado, porque divergia das outras bases em cerca de 20% ou mais dos radares comparados.
+
+**Para retirar uma fonte**, apague a linha dela em `SOURCES`, no começo de `scripts/atualizar_oficiais.py`, rode o script e abra um pull request com o resultado. Funciona mesmo com o Pardal fora do ar. Um radar que outra fonte também publica continua.
 
 ## Enviar pontos para a comunidade
 

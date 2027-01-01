@@ -43,6 +43,15 @@ Lombadas e pedágios têm limites próprios. A comparação também para com:
 
 Aplicados a esses nove meses, os limites parariam em um: junho, quando 90 radares sumiram de uma faixa de Santa Catarina. A comparação não percebe um erro pequeno, como um radar falso isolado. Isso se corrige no próprio mapa.
 
+### Radares oficiais
+
+A mesma execução atualiza [`dados/oficiais.csv`](DADOS.md#radares-oficiais), a partir do projeto Pardal. O app não depende dele: a última cópia boa fica no repositório.
+
+- Se o Pardal não responder, mudar de formato ou trouxer algo fora do normal, a cópia anterior fica, o resumo diz o motivo e a atualização do OpenStreetMap segue.
+- "Fora do normal" é mais de 10% dos pontos sumirem ou mudarem, mais de 20% entrarem ou mudarem, ou uma fonte perder mais da metade dos radares. Os limites estão no começo de `scripts/atualizar_oficiais.py`. São uma escolha inicial, ainda sem histórico para conferir.
+- Com a cópia parada há mais de 90 dias, a automação abre uma issue.
+- Mudança só nos radares oficiais não gera versão. Ela sai com a próxima do OpenStreetMap.
+
 ### Configurar, uma vez
 
 1. No computador, crie a chave: `ssh-keygen -t ed25519 -N "" -C base-osm -f base-osm`.

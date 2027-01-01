@@ -26,7 +26,7 @@ import java.io.InputStream
 
 /**
  * [base] é a importada ou a que veio num APK pessoal; [importedAt] é null nesse segundo caso.
- * [open] é a do OpenStreetMap, que vem em todo APK. As duas se somam: importar não substitui a aberta.
+ * [open] soma o OpenStreetMap e os radares de órgãos oficiais, e vem em todo APK. Importar não a substitui.
  * [community] vem do repositório, em dados/comunidade.csv, e [personal] foi marcada pelo usuário.
  */
 class AlertData private constructor(
@@ -202,7 +202,9 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
     /** Uma base importada ilegível ou sem pontos não pode esconder a que veio no APK. */
     private suspend fun readStored(): AlertData = coroutineScope {
         // As duas bases são grandes: lê uma em cada núcleo.
-        val open = async(Dispatchers.Default) { parse { context.assets.open(OPEN_NAME) } }
+        val open = async(Dispatchers.Default) {
+            Twins.union(parse { context.assets.open(OPEN_NAME) }, parse { context.assets.open(OFFICIAL_NAME) })
+        }
         val community = parse { context.assets.open(COMMUNITY_NAME) }
         val personal = if (personalFile.isFile) parse { personalFile.inputStream() } else emptyList()
         // Ilegível: guarda uma cópia, porque o próximo ponto marcado regravaria o arquivo.
@@ -236,6 +238,7 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
         /** Nomes aceitos em dados-locais/, num build pessoal. O segundo é o do arquivo baixado do MapaRadar. */
         private val BUNDLED_NAMES = listOf("alertas.csv", "maparadar.csv.xls", "maparadar.csv")
         private const val OPEN_NAME = "openstreetmap.csv"
+        private const val OFFICIAL_NAME = "oficiais.csv"
         private const val COMMUNITY_NAME = "comunidade.csv"
         private const val MAX_PERSONAL = 5_000
         private const val MAX_IMPORT_BYTES = 20L * 1024 * 1024

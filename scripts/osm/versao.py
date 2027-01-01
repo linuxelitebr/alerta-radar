@@ -16,7 +16,7 @@ TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 CODE = re.compile(r"versionCode = (\d+)")
 NAME = re.compile(r'versionName = "([^"]+)"')
 # Mudanças nestes arquivos não alteram o APK.
-HARMLESS = re.compile(r"(docs|scripts|samples|\.github)/|[^/]+\.md$|LICENSE$|\.git|(app|core)/src/(test|androidTest)/|dados/openstreetmap\.csv$")
+HARMLESS = re.compile(r"(docs|scripts|samples|\.github)/|[^/]+\.md$|LICENSE$|\.git|(app|core)/src/(test|androidTest)/|dados/(openstreetmap|oficiais)\.csv$")
 
 
 def git(*args):

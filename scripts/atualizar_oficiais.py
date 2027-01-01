@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Gera dados/oficiais.csv com os radares que órgãos de trânsito publicam, com a fonte em cada linha.
+
+Os dados vêm do projeto Pardal, que já junta essas fontes. Se ele sumir, mudar de formato ou trouxer algo
+fora do normal, a última cópia boa continua no repositório e o resto da atualização segue sem ele.
+"""
+import argparse
+import collections
+import csv
+import datetime
+import http.client
+import io
+import json
+import os
+import pathlib
+import re
+import time
+import urllib.request
+
+OUTPUT = pathlib.Path(__file__).resolve().parent.parent / "dados" / "oficiais.csv"
+PROJECT = "https://github.com/murkiriel/pardal"
+RAW = "https://raw.githubusercontent.com/murkiriel/pardal/main/"
+Source = collections.namedtuple("Source", "name limits", defaults=[True])
+# Para retirar uma fonte, apague a linha dela e rode este script: funciona mesmo sem o Pardal. O critério e as que
+# ficaram de fora estão em docs/DADOS.md. limits=False: o limite divergia demais das outras bases e não é usado.
+SOURCES = {
+    "ANTT": Source("ANTT"),
+    "DNIT": Source("DNIT"),
+    "DER-SP": Source("DER-SP"),
+    "DER-GO": Source("DER-GO (Goinfra)"),
+    "DER-PE": Source("DER-PE"),
+    "DER-SE": Source("DER-SE"),
+    "SEINFRA-BA": Source("Seinfra-BA"),
+    "AGETO-TO": Source("Ageto-TO"),
+    "DETRAN-MA": Source("Detran-MA"),
+    "CET-SP": Source("CET-SP"),
+    "BHTRANS": Source("BHTrans"),
+    "CURITIBA": Source("Prefeitura de Curitiba"),
+    "PMF": Source("Prefeitura de Fortaleza", limits=False),
+    "PCR": Source("Prefeitura do Recife"),
+    "PMJP": Source("Prefeitura de João Pessoa", limits=False),
+    "TRANSALVADOR": Source("Transalvador"),
+    "EPTC": Source("EPTC de Porto Alegre"),
+    "JOINVILLE": Source("Prefeitura de Joinville"),
+    "SANTO-ANDRE": Source("Prefeitura de Santo André"),
+    "MOGI-SP": Source("Prefeitura de Mogi das Cruzes"),
+    "JUIZ-DE-FORA": Source("Prefeitura de Juiz de Fora", limits=False),
+    "SEMTRAN-PVH": Source("Semtran de Porto Velho"),
+}
+COLUMNS = {"lat", "lng", "kind", "limit_kmh", "source", "active", "end_lat", "end_lng"}
+KINDS = {"FIXED", "SECTION", "RED_LIGHT"}
+MIN_POINTS = 4_000
+# Uma fonte que perde mais que isso costuma ser erro de leitura. Abaixo de 20 radares, a conta não diz nada.
+MAX_SOURCE_DROP, MIN_SOURCE = 0.5, 20
+MAX_REMOVED = 0.10
+MAX_ADDED = 0.20
+STALE_DAYS = 90
+DATE = re.compile(r"Dados de (\d{4}-\d{2}-\d{2})")
+
+
+class Refused(Exception):
+    """A base nova não serve. A mensagem vai para o resumo."""
+
+
+def get(name):
+    request = urllib.request.Request(RAW + name, headers={"User-Agent": "alerta-radar"})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        return response.read().decode("utf-8-sig")
+
+
+def download(attempts=3, pause=30):
+    for attempt in range(attempts):
+        try:
+            return get("brasil/radares.csv"), json.loads(get("catalogo.json"))["built_at"][:10]
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as error:
+            problem = error
+        if attempt + 1 < attempts:
+            time.sleep(pause)
+    raise Refused(f"o Pardal não respondeu ({problem!r})")
+
+
+def describe(kind, limit, sources):
+    name = "Radar Fixo" if kind != "RED_LIGHT" else "Semaforo com Radar" if limit else "Semaforo com Camera"
+    return f"{name} - {'+'.join(sources)}" + (f"@{limit}" if limit else "")
+
+
+def sources_of(line):
+    """As fontes de uma linha que continuam em uso."""
+    return [name for name in line.partition(" - ")[2].partition("@")[0].split("+") if name in SOURCES]
+
+
+def count(lines):
+    return collections.Counter(source for line in lines for source in sources_of(line))
+
+
+def collect(text):
+    """As linhas do nosso formato."""
+    rows = csv.DictReader(io.StringIO(text))
+    missing = COLUMNS - set(rows.fieldnames or ())
+    if missing:
+        raise Refused(f"faltam colunas: {', '.join(sorted(missing))}")
+    points = {}
+    try:
+        for row in rows:
+            sources = [name for name in SOURCES if name in row["source"].split("+")]
+            if row["active"] != "1" or not sources:
+                continue
+            if row["kind"] not in KINDS:
+                raise Refused(f"tipo desconhecido: {row['kind']}")
+            limit = int(row["limit_kmh"] or 0)
+            usable = 10 <= limit <= 130 and any(SOURCES[name].limits for name in sources)
+            text = describe(row["kind"], limit if usable else 0, sources)
+            # Um radar de trecho mede no começo e no fim.
+            places = [(row["lng"], row["lat"])] + [(row["end_lng"], row["end_lat"])] * bool(row["end_lat"])
+            for longitude, latitude in places:
+                longitude, latitude = float(longitude), float(latitude)
+                if not (-34 < latitude < 5.5 and -74 < longitude < -28):
+                    raise Refused(f"ponto fora do Brasil: {latitude}, {longitude}")
+                points.setdefault((f"{longitude:.5f}", f"{latitude:.5f}"), text)
+    except (ValueError, TypeError, AttributeError) as error:
+        raise Refused(f"linha ilegível: {error}") from error
+    return sorted(f"{longitude},{latitude},{text}" for (longitude, latitude), text in points.items())
+
+
+def read(path):
+    """Linhas e data da cópia guardada."""
+    if not path.exists():
+        return [], None
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [line for line in lines if not line.startswith("#")], DATE.search(lines[0]).group(1)
+
+
+def check(lines, before):
+    """Recusa o que parece erro da fonte. Devolve quantos pontos entraram e saíram."""
+    now = count(lines)
+    for source, total in count(before).items():
+        if total >= MIN_SOURCE and now[source] < total * (1 - MAX_SOURCE_DROP):
+            raise Refused(f"{SOURCES[source].name} caiu de {total} para {now[source]} radares")
+    if len(lines) < MIN_POINTS:
+        raise Refused(f"só {len(lines)} pontos")
+    added, removed = len(set(lines) - set(before)), len(set(before) - set(lines))
+    if before and removed > len(before) * MAX_REMOVED:
+        raise Refused(f"{removed} de {len(before)} pontos sumiram ou mudaram")
+    if before and added > len(before) * MAX_ADDED:
+        raise Refused(f"{added} pontos entraram ou mudaram, e havia {len(before)}")
+    return added, removed
+
+
+def write(path, lines, date):
+    path.write_text(
+        f"# Radares oficiais reunidos pelo Pardal, {PROJECT}. Dados de {date}\n"
+        f"# Fontes: {', '.join(source.name for source in SOURCES.values())}\n"
+        "# Parte confirmada com © colaboradores do OpenStreetMap, https://www.openstreetmap.org/copyright\n"
+        "# Licença ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/. Gerado por scripts/atualizar_oficiais.py\n"
+        + "\n".join(lines) + "\n",
+        encoding="utf-8",
+    )
+
+
+def update(path, fetch, today):
+    """Devolve a frase do resumo, a do CHANGELOG (ou None) e se a cópia ficou velha."""
+    stored, date = read(path)
+    before = [line for line in stored if sources_of(line)]
+    if len(before) < len(stored):
+        write(path, before, date)
+    try:
+        text, new_date = fetch()
+        if date and new_date < date:
+            raise Refused(f"os dados são de {new_date}, mais antigos que os nossos")
+        lines = collect(text)
+        added, removed = check(lines, before)
+    except Refused as error:
+        old = not date or (today - datetime.date.fromisoformat(date)).days > STALE_DAYS
+        return f"Radares oficiais: fica a cópia de {date}, porque {error}.", None, old
+    write(path, lines, new_date)
+    old = (today - datetime.date.fromisoformat(new_date)).days > STALE_DAYS
+    if not added and not removed:
+        return f"Radares oficiais: {len(lines)} pontos, sem mudança. Dados de {new_date}.", None, old
+    text = f"{len(lines)} pontos; {added} entraram ou mudaram e {removed} saíram ou mudaram"
+    return f"Radares oficiais: {text}. Dados de {new_date}.", f"- Radares oficiais atualizados: {text}.", old
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--arquivo", type=pathlib.Path, help="radares.csv já baixado, em vez da internet")
+    parser.add_argument("--data", default=datetime.date.today().isoformat(), help="data dos dados do --arquivo")
+    parser.add_argument("--json", type=pathlib.Path, help="resultado de scripts/osm/comparar.py, para somar o resumo")
+    args = parser.parse_args()
+    local = args.arquivo and (lambda: (args.arquivo.read_text(encoding="utf-8-sig"), args.data))
+    report, notes, old = update(OUTPUT, local or download, datetime.date.today())
+    print(report)
+    if args.json:
+        result = json.loads(args.json.read_text(encoding="utf-8"))
+        result["relatorio"] += "\n\n" + report
+        result["notas"] += "\n" + notes if notes else ""
+        args.json.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    if "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            output.write(f"parados={str(old).lower()}\n")
+
+
+if __name__ == "__main__":
+    main()

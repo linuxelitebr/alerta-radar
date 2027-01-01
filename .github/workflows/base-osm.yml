@@ -34,6 +34,7 @@ jobs:
     outputs:
       acao: ${{ steps.versao.outputs.acao }}
       versao: ${{ steps.versao.outputs.versao }}
+      oficiais_parados: ${{ steps.oficiais.outputs.parados }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -52,6 +53,10 @@ jobs:
           python3 scripts/atualizar_osm.py
       - name: Comparar com a base anterior
         run: python3 scripts/osm/comparar.py "$RUNNER_TEMP/anterior.csv" dados/openstreetmap.csv --json "$RUNNER_TEMP/comparacao.json"
+      # Uma falha aqui mantém a cópia anterior e não para a atualização.
+      - name: Atualizar os radares oficiais
+        id: oficiais
+        run: python3 scripts/atualizar_oficiais.py --json "$RUNNER_TEMP/comparacao.json"
       - name: Decidir e preparar a versão
         id: versao
         env:
@@ -68,7 +73,7 @@ jobs:
           python3 scripts/osm/versao.py "$RUNNER_TEMP/comparacao.json" --resumo saida/resumo.md "${opcoes[@]}"
           cat saida/resumo.md >> "$GITHUB_STEP_SUMMARY"
           git diff -- CHANGELOG.md app/build.gradle.kts
-          cp --parents dados/openstreetmap.csv CHANGELOG.md app/build.gradle.kts saida/
+          cp --parents dados/openstreetmap.csv dados/oficiais.csv CHANGELOG.md app/build.gradle.kts saida/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: base-osm
@@ -121,6 +126,7 @@ jobs:
     needs: [preparar, publicar]
     if: >-
       always() && inputs.modo != 'simular' && (needs.preparar.outputs.acao == 'parar' ||
+      needs.preparar.outputs.oficiais_parados == 'true' ||
       contains(fromJSON('["failure", "cancelled"]'), needs.preparar.result) ||
       contains(fromJSON('["failure", "cancelled"]'), needs.publicar.result))
     runs-on: ubuntu-latest
@@ -136,11 +142,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ACAO: ${{ needs.preparar.outputs.acao }}
+          FALHOU: ${{ contains(fromJSON('["failure", "cancelled"]'), needs.preparar.result) || contains(fromJSON('["failure", "cancelled"]'), needs.publicar.result) }}
+          PARADOS: ${{ needs.preparar.outputs.oficiais_parados }}
           EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           titulo="A atualização do OpenStreetMap precisa de você"
           {
-            if [ "$ACAO" != parar ]; then printf 'A execução falhou no meio. O que ela faria:\n\n'; fi
+            if [ "$PARADOS" = true ]; then printf 'Os radares oficiais estão há mais de 90 dias sem atualizar. O app segue com a última cópia boa.\n\n'; fi
+            if [ "$FALHOU" = true ]; then printf 'A execução falhou no meio. O que ela faria:\n\n'; fi
             cat resumo.md || echo "Ela parou antes de comparar as bases."
             printf '\n[Ver a execução](%s) · [O que fazer](%s/%s/blob/main/docs/PUBLICACAO.md#quando-a-automação-para)\n' \
               "$EXECUCAO" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY"
