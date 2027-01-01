@@ -60,6 +60,8 @@ class MonitorService : Service(), LocationListener {
     private var shownGps: GpsStatus? = null
     private var gpsLossSpoken = false
     private var hadFix = false
+    private var audibleAt = 0L
+    private var mutedWarned = false
     private var confirmingStop = false
     private var stopping = false
     private var lastStartId = 0
@@ -74,10 +76,7 @@ class MonitorService : Service(), LocationListener {
             ACTION_ASK_STOP -> if (Monitor.state.value.running) confirmStop() else stopSelf()
             ACTION_KEEP -> if (Monitor.state.value.running) showNotification() else stopSelf()
             // Recriado pelo sistema: sem o app visível, o Android não libera o GPS. Avisa em vez de falhar calado.
-            null -> {
-                notifyInterrupted()
-                stopSelf()
-            }
+            null -> if (!Monitor.state.value.running) warnInterrupted()
         }
         return START_STICKY
     }
@@ -135,11 +134,8 @@ class MonitorService : Service(), LocationListener {
             return
         }
         BluetoothReminder.cancel(this)
-        scope = MainScope()
-        speaker = AlertSpeaker.acquire(this)
-        locationManager = applicationContext.getSystemService(LocationManager::class.java)
-        wakeLock = applicationContext.getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "alertaradar:monitor")
+        cancelProblem(NOTIFICATION_INTERRUPTED_ID)
+        acquire()
         @Suppress("WakelockTimeout") // Vale enquanto o usuário mantiver os alertas ligados; onDestroy libera.
         wakeLock.acquire()
 
@@ -149,6 +145,8 @@ class MonitorService : Service(), LocationListener {
         hadFix = false
         lastFixAt = SystemClock.elapsedRealtime()
         lastUsableAt = lastFixAt
+        audibleAt = lastFixAt
+        mutedWarned = false
         Monitor.state.value = MonitorState(running = true, volumeLow = isVolumeLow(this))
         val settings = Settings.get(this)
         val repository = AlertRepository.get(this)
@@ -160,6 +158,15 @@ class MonitorService : Service(), LocationListener {
         scope.launch { settings.current.collect { engine?.config = it.alerts } }
         scope.launch { watch() }
         requestLocation()
+    }
+
+    /** O que [release] devolve. */
+    private fun acquire() {
+        scope = MainScope()
+        speaker = AlertSpeaker.acquire(this)
+        locationManager = applicationContext.getSystemService(LocationManager::class.java)
+        wakeLock = applicationContext.getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "alertaradar:monitor")
     }
 
     @SuppressLint("MissingPermission") // Verificada em hasPreciseLocation, que o lint não reconhece.
@@ -188,23 +195,28 @@ class MonitorService : Service(), LocationListener {
         )
         Monitor.lastFix = Monitor.LastFix(fix, lastFixAt)
         val result = evaluate(fix)
-        if (result?.blind == Blind.IMPRECISE) {
+        if (result == null) {
+            // Base ainda carregando, ou erro nas regras: sem avaliar, dizer "nada à frente" seria falso.
+            if (lastFixAt - lastUsableAt > GPS_TIMEOUT_MS) setGps(GpsStatus.SEARCHING)
+            return
+        }
+        if (result.blind == Blind.IMPRECISE) {
             setGps(GpsStatus.IMPRECISE)
             return
         }
         lastUsableAt = lastFixAt
         // Um aviso de radar já na primeira posição vale como confirmação e não pode esperar.
-        if (!hadFix && !gpsLossSpoken && result?.events.isNullOrEmpty()) speaker.announce(getString(R.string.spoken_started))
+        if (!hadFix && !gpsLossSpoken && result.events.isEmpty()) speaker.announce(getString(R.string.spoken_started))
         hadFix = true
         val precise = Marking.isPrecise(fix)
-        result?.events?.forEach { speaker.announce(Speech.of(it, fix.speedMps)) }
-        speaker.setPulse(result?.proximity)
+        result.events.forEach { speaker.announce(Speech.of(it, fix.speedMps)) }
+        speaker.setPulse(result.proximity)
         Monitor.state.update {
             it.copy(
-                waitingToMove = result?.blind == Blind.NO_HEADING,
+                waitingToMove = result.blind == Blind.NO_HEADING,
                 speedKmh = fix.speedKmh.roundToInt(),
-                ahead = result?.ahead.orEmpty(),
-                overLimit = result?.overLimit,
+                ahead = result.ahead,
+                overLimit = result.overLimit,
                 stoppedAt = Position(fix.latitude, fix.longitude).takeIf {
                     fix.speedKmh <= STOPPED_KMH && precise
                 },
@@ -243,6 +255,19 @@ class MonitorService : Service(), LocationListener {
             // O primeiro sinal demora mais que uma falha no meio do caminho.
             if (now - lastUsableAt > if (hadFix) GPS_LOSS_MS else GPS_FIRST_FIX_MS) speakGpsLoss()
             Monitor.state.update { it.copy(volumeLow = isVolumeLow(this@MonitorService)) }
+            checkMuted(now)
+        }
+    }
+
+    /** Com outro app na tela, só uma notificação mostra que não sai som nenhum. Trocar de saída de áudio zera por instantes. */
+    private fun checkMuted(now: Long) {
+        if (!isMuted(this)) {
+            audibleAt = now
+            if (mutedWarned) cancelProblem(NOTIFICATION_MUTED_ID)
+            mutedWarned = false
+        } else if (!mutedWarned && now - audibleAt > MUTED_MS) {
+            mutedWarned = true
+            notifyProblem(NOTIFICATION_MUTED_ID, R.string.notification_muted, R.string.notification_muted_detail)
         }
     }
 
@@ -250,7 +275,7 @@ class MonitorService : Service(), LocationListener {
         if (gpsLossSpoken || !Settings.get(this).current.value.gpsLossWarning) return
         gpsLossSpoken = true
         val imprecise = Monitor.state.value.gps == GpsStatus.IMPRECISE
-        speaker.announce(getString(if (imprecise) R.string.spoken_gps_imprecise else R.string.spoken_gps_lost))
+        speaker.announce(Speech.status(getString(if (imprecise) R.string.spoken_gps_imprecise else R.string.spoken_gps_lost)))
     }
 
     private fun setGps(status: GpsStatus) {
@@ -264,7 +289,7 @@ class MonitorService : Service(), LocationListener {
         if (status != GpsStatus.OK) speaker.setPulse(null)
         if (status == GpsStatus.OK && gpsLossSpoken) {
             gpsLossSpoken = false
-            speaker.announce(getString(R.string.spoken_gps_back))
+            speaker.announce(Speech.status(getString(R.string.spoken_gps_back)))
         }
         if (shownGps != status) {
             shownGps = status
@@ -275,6 +300,7 @@ class MonitorService : Service(), LocationListener {
     private fun release() {
         if (!::scope.isInitialized || !scope.isActive) return
         scope.cancel()
+        cancelProblem(NOTIFICATION_MUTED_ID)
         locationManager.removeUpdates(this)
         speaker.setPulse(null)
         speaker.release()
@@ -339,17 +365,32 @@ class MonitorService : Service(), LocationListener {
         0, getString(label), PendingIntent.getService(this, 1, intent(this, action), PendingIntent.FLAG_IMMUTABLE),
     )
 
-    private fun notifyInterrupted() {
+    /** A notificação passa despercebida com o celular guardado ou com outro app na tela. Por isso, também por voz. */
+    private fun warnInterrupted() {
         createChannels()
+        notifyProblem(NOTIFICATION_INTERRUPTED_ID, R.string.notification_interrupted, R.string.notification_interrupted_detail)
+        release()
+        acquire()
+        wakeLock.acquire(INTERRUPTED_SPEECH_MS)
+        speaker.announce(Speech.status(getString(R.string.spoken_interrupted)))
+        scope.launch {
+            delay(INTERRUPTED_SPEECH_MS)
+            stopSelf(lastStartId)
+        }
+    }
+
+    private fun cancelProblem(id: Int) = getSystemService(NotificationManager::class.java).cancel(id)
+
+    private fun notifyProblem(id: Int, title: Int, detail: Int) {
         val notification = NotificationCompat.Builder(this, CHANNEL_PROBLEM)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.notification_interrupted))
-            .setContentText(getString(R.string.notification_interrupted_detail))
+            .setContentTitle(getString(title))
+            .setContentText(getString(detail))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openApp())
             .setAutoCancel(true)
             .build()
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_PROBLEM_ID, notification)
+        getSystemService(NotificationManager::class.java).notify(id, notification)
     }
 
     companion object {
@@ -360,7 +401,8 @@ class MonitorService : Service(), LocationListener {
         private const val CHANNEL = "monitor"
         private const val CHANNEL_PROBLEM = "problem"
         private const val NOTIFICATION_ID = 1
-        private const val NOTIFICATION_PROBLEM_ID = 2
+        private const val NOTIFICATION_INTERRUPTED_ID = 2
+        private const val NOTIFICATION_MUTED_ID = 4
 
         /** Só na tela. Distância e velocidade paradas enganam, mas uma ou duas posições perdidas são comuns. */
         private const val GPS_TIMEOUT_MS = 4_000L
@@ -368,6 +410,10 @@ class MonitorService : Service(), LocationListener {
         private const val GPS_FIRST_FIX_MS = 60_000L
         private const val STOP_SPEECH_MS = 3_500L
         private const val STOP_LONG_SPEECH_MS = 6_500L
+        private const val MUTED_MS = 5_000L
+
+        /** Inclui o tempo de conectar ao sintetizador, que também pode ter sido encerrado. */
+        private const val INTERRUPTED_SPEECH_MS = 15_000L
         private const val CONFIRM_STOP_MS = 8_000L
         private const val LOW_VOLUME = 0.25
         const val STOPPED_KMH = 5
@@ -378,6 +424,10 @@ class MonitorService : Service(), LocationListener {
             val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
             return audio.getStreamVolume(AudioManager.STREAM_MUSIC) < max * LOW_VOLUME
         }
+
+        /** Também no Não perturbe com silêncio total, em que o Android zera a mídia. */
+        fun isMuted(context: Context) =
+            context.getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_MUSIC) == 0
 
         fun raiseVolume(context: Context) {
             val audio = context.getSystemService(AudioManager::class.java)

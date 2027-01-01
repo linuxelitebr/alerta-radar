@@ -415,6 +415,7 @@ fun MiniPanel(monitor: MonitorState) {
                         reading.over != null -> stringResource(R.string.over_short)
                         reading.lost -> stringResource(reading.lostText)
                         reading.next != null -> reading.next.point.type.label
+                        monitor.volumeLow -> stringResource(R.string.volume_low_short)
                         else -> stringResource(reading.emptyText)
                     },
                     Modifier.weight(1f),
