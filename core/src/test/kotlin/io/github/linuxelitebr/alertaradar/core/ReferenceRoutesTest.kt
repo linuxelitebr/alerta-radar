@@ -57,8 +57,8 @@ class ReferenceRoutesTest {
         assertEquals(6, routes.size)
         val now = drive(bases(File(System.getProperty("baseAberta")), File(System.getProperty("baseOficial"))))
         for ((name, drive) in now) {
-            val silent = drive.opposite.size
-            println("$name: ${drive.onRoad.size} radares na pista, ${drive.spoken.size} falas, ${drive.aside} fora, $silent calados")
+            val (road, silent) = drive.onRoad.size to drive.opposite.size
+            println("$name: $road radares na pista, ${drive.spoken.size} falas, ${drive.aside} fora, $silent calados")
             assertEquals("$name: sem aviso", emptyList<AlertPoint>(), drive.missed(drive.onRoad))
         }
         assertTrue(now.values.sumOf { it.onRoad.size } > 100)
