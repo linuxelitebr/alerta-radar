@@ -81,6 +81,7 @@
     <string name="map_need_location">Para mostrar onde você está, libere em Permissões > Localização.</string>
     <string name="source_base" translatable="false">MapaRadar</string>
     <string name="source_open" translatable="false">OpenStreetMap</string>
+    <string name="source_official">Órgãos oficiais</string>
     <string name="source_community">Comunidade</string>
     <string name="source_mine">Meus pontos</string>
 
@@ -102,7 +103,8 @@
     <string name="maps_offline">Não foi possível baixar. Confira a internet e tente de novo.</string>
     <string name="maps_no_space">Falta espaço no aparelho.</string>
     <string name="maps_damaged">O arquivo chegou com defeito e foi descartado. Tente de novo.</string>
-    <string name="url_maps" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases/download/mapa/</string>
+    <string name="url_maps_list" translatable="false">https://raw.githubusercontent.com/linuxelitebr/alerta-radar/mapas/</string>
+    <string name="url_maps" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases/download/</string>
 
     <string name="weather">Previsão de chuva</string>
     <string name="url_weather" translatable="false">https://www.google.com/search?q=previs%C3%A3o+de+chuva+por+hora</string>
@@ -147,7 +149,7 @@
     <string name="data_old_detail">Já deve existir uma mais recente no MapaRadar. Baixe o novo CSV e importe para incluir os radares novos.</string>
     <string name="data_empty_help">Importe os pontos do MapaRadar, gratuitos para uso pessoal.</string>
     <string name="data_title">Atualizar base do MapaRadar</string>
-    <string name="data_detail">O app já traz os pontos do OpenStreetMap. No Brasil, recomendamos muito somar os do MapaRadar, gratuitos para uso pessoal: há milhares de radares que só existem lá. O app junta as duas bases sem repetir o aviso.</string>
+    <string name="data_detail">O app já traz os pontos do OpenStreetMap e de órgãos oficiais. No Brasil, recomendamos muito somar os do MapaRadar, gratuitos para uso pessoal: há milhares de radares que só existem lá. O app junta as duas bases sem repetir o aviso.</string>
     <string name="step_open">Abra o MapaRadar e entre com a sua conta.</string>
     <string name="step_format">Em Formato do GPS, escolha &lt;b>CSV&lt;/b>.</string>
     <string name="step_types">Em Tipo de Alerta, marque &lt;b>todos&lt;/b> os tipos.</string>
@@ -160,11 +162,13 @@
     <string name="data_ready">%1$s pontos de alerta prontos</string>
     <string name="data_row">Base de pontos</string>
     <string name="data_points">%1$s pontos</string>
-    <string name="data_open">Do OpenStreetMap</string>
+    <string name="data_open">Que vêm no app</string>
     <string name="data_mine">Do MapaRadar</string>
     <string name="open_credit">© colaboradores do OpenStreetMap</string>
     <string name="open_license" translatable="false">ODbL 1.0</string>
     <string name="url_open_credit" translatable="false">https://www.openstreetmap.org/copyright</string>
+    <string name="official_credit">Radares oficiais, reunidos pelo Pardal</string>
+    <string name="url_official_credit" translatable="false">https://github.com/linuxelitebr/alerta-radar/blob/main/docs/DADOS.md#radares-oficiais</string>
     <string name="data_bundled">Incluída no app</string>
     <string name="data_imported">Importada em %1$s</string>
     <string name="base_missing">Importe também o MapaRadar</string>
@@ -234,7 +238,7 @@
     <string name="need_notifications">As notificações estão bloqueadas, e o lembrete não vai aparecer.</string>
 
     <string name="open_with">Importar no Alerta Radar</string>
-    <string name="confirm_import">Importar %1$s? Ele substitui o arquivo importado antes. Os pontos do OpenStreetMap e os seus continuam.</string>
+    <string name="confirm_import">Importar %1$s? Ele substitui o arquivo importado antes. Os pontos que vêm no app e os seus continuam.</string>
     <string name="confirm_import_yes">Importar</string>
     <string name="this_file">este arquivo</string>
 

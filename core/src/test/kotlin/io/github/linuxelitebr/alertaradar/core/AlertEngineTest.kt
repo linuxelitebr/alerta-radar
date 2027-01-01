@@ -35,6 +35,31 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `radar da pista contraria so se cala com sentido certo`() {
+        val loud = engine(point()).drive(lat, lon, 0.0, 60.0)
+        for (heading in listOf(0, 45, 134, 226, 359)) {
+            assertEquals("$heading", loud.size, engine(point().copy(heading = heading)).drive(lat, lon, 0.0, 60.0).size)
+        }
+        for (heading in listOf(136, 180, 224)) {
+            val engine = engine(point().copy(heading = heading), config = AlertConfig(progressiveBeeps = true))
+            assertEquals("$heading", emptyList<AlertEvent>(), engine.drive(lat, lon, 0.0, 90.0))
+        }
+        // Ao lado, um radar sem sentido continua avisando.
+        assertEquals(loud.size, engine(point(right = 10.0).copy(heading = 180), point()).drive(lat, lon, 0.0, 60.0).size)
+    }
+
+    @Test
+    fun `depois do aviso, uma curva nao cala o radar`() {
+        val engine = engine(point().copy(heading = 130), config = AlertConfig(progressiveBeeps = true))
+        fun at(meters: Double, heading: Double): EngineResult {
+            val (y, x) = move(lat, lon, 0.0, meters)
+            return engine.update(Fix(y, x, 20.0, heading, 5.0))
+        }
+        assertEquals(1, at(-250.0, 0.0).events.size)
+        assertTrue(at(-230.0, 350.0).proximity != null)
+    }
+
+    @Test
     fun `bipe de chegada so dentro do limite e so em fiscalizacao`() {
         val on = AlertConfig()
         val within = engine(point(), config = on).drive(lat, lon, 0.0, 55.0)

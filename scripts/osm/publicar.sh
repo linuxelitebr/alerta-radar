@@ -58,7 +58,7 @@ wait_for_release() {
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git switch -C "$branch"
-git add dados/openstreetmap.csv CHANGELOG.md app/build.gradle.kts
+git add dados/openstreetmap.csv dados/oficiais.csv CHANGELOG.md app/build.gradle.kts
 git commit -m "$title"
 git push --force origin "$branch"
 

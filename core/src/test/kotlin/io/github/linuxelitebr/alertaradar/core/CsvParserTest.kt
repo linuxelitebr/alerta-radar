@@ -15,6 +15,14 @@ class CsvParserTest {
     }
 
     @Test
+    fun `le o sentido so quando a base informa`() {
+        val lines = listOf("ANTT+DNIT rumo 92@80", "ANTT rumo 92", "ANTT@80", "ANTT rumo 400@80", "rumo norte@80")
+        val points = lines.flatMap { parse("-43.0,-22.0,Radar Fixo - $it").points }
+        assertEquals(listOf(92, 92, null, null, null), points.map { it.heading })
+        assertEquals(listOf(80, null, 80, 80, 80), points.map { it.speedLimit })
+    }
+
+    @Test
     fun `velocidade zero significa sem limite`() {
         assertNull(parse("-43.0,-22.0,Lombada - 0 kmh@0").points.single().speedLimit)
     }
