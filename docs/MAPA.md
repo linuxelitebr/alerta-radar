@@ -2,13 +2,15 @@
 
 A página **Mapa dos radares** mostra os pontos sobre estradas e ruas, sem internet depois de baixar o mapa. É para consultar parado: com os alertas ligados, o painel ocupa a tela.
 
+O mapa do Brasil também melhora os alertas: o radar depois de uma curva é avisado mais cedo, e o de outra via deixa de mandar reduzir. As regras estão em [ARQUITETURA.md](ARQUITETURA.md).
+
 ## Os arquivos
 
 O mapa não vem no APK. Cada pessoa baixa o que quer, dentro do app:
 
 | Arquivo | O que traz |
 |---|---|
-| Brasil | rodovias, avenidas, cidades, bairros, rios, lagos e mar |
+| Brasil | rodovias, avenidas, cidades, bairros, rios, lagos, mar e postos de combustível |
 | Um por estado | as outras ruas, que aparecem de perto sobre as do Brasil |
 
 Cada edição fica num release próprio, `mapas-data-número`, porque os releases deste repositório são imutáveis: depois de publicados, não aceitam arquivos novos. A lista da edição atual é o `mapas.csv` do branch [`mapas`](https://github.com/linuxelitebr/alerta-radar/tree/mapas) (`sigla;nome;data;bytes;sha256;edição/arquivo`).
@@ -42,6 +44,7 @@ Próprio, lido por `core/map/MapFile.kt` e gravado por `scripts/mapa/formato.py`
 
 - O país é dividido em células de 2° a 0,1°, conforme a ampliação. Só o índice fica na memória; cada célula é lida quando aparece na tela.
 - Cada célula é comprimida com zlib. As posições são diferenças de 0,00001° (cerca de 1 m), com largura variável.
+- Os postos têm um nível só deles, lido apenas com o filtro ligado. As versões que não o conhecem o ignoram. Entram os `amenity=fuel` abertos ao público, com a marca ou, na falta dela, o nome.
 - O nome das vias vai como `sigla|nome`: de longe, só cabe a sigla.
 
 Mudança incompatível exige aumentar a versão no cabeçalho e publicar a lista em outro branch: os apps antigos continuam lendo o `mapas`.

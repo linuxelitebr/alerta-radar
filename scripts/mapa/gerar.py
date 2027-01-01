@@ -26,11 +26,11 @@ MAIN = ["motorway", "trunk", "primary", "secondary", "tertiary"]
 STREETS = ["unclassified", "residential", "living_street", "road"]
 KIND = {name: kind for kind, name in enumerate(MAIN)} | {name: 5 for name in STREETS}
 WATER, SEA, BORDER = 8, 9, 10
-CAPITAL, CITY, TOWN, VILLAGE = range(4)
+CAPITAL, CITY, TOWN, VILLAGE, FUEL = range(5)
 
-# Visão do país, da região, das vias principais de perto e das ruas.
-COUNTRY, REGION, NEAR, STREET = range(4)
-CELL = {COUNTRY: 2.0, REGION: 0.5, NEAR: 0.2, STREET: 0.1}
+# Visão do país, da região, das vias principais de perto e das ruas. Os postos ficam à parte: só são lidos se ligados.
+COUNTRY, REGION, NEAR, STREET, STATIONS = range(5)
+CELL = {COUNTRY: 2.0, REGION: 0.5, NEAR: 0.2, STREET: 0.1, STATIONS: 0.5}
 # Quanto o traço pode se afastar do real, em graus: 1e-5 é cerca de 1 m.
 TOLERANCE = {COUNTRY: 0.008, REGION: 0.0008, NEAR: 0.00005, STREET: 0.00004}
 # A margem dos rios não precisa da precisão das ruas, e pesaria um terço do arquivo.
@@ -39,6 +39,8 @@ MAX_KIND = {COUNTRY: 2, REGION: 3, NEAR: 4}
 MIN_WATER = {COUNTRY: 0.02, REGION: 0.0005, NEAR: 0.00002}
 MIN_LENGTH = {COUNTRY: 0.05, REGION: 0.004, NEAR: 0, STREET: 0}
 MAX_PLACE = {COUNTRY: CITY, REGION: TOWN, NEAR: VILLAGE}
+# O mesmo posto pode estar no mapa como ponto e como área. Cerca de 40 m.
+SAME_STATION = 0.0004
 # Só para a linha da costa: do Uruguai ao Amapá.
 SEA_BOUNDS = (-54.5, -34.5, -32.0, 5.5)
 
@@ -189,10 +191,35 @@ def add_place(cells, tags, lon, lat):
             cells.add_place(level, kind, tags["name"][:40], int(population), lon, lat)
 
 
+def fuel_station(tags):
+    """Nome a mostrar, ou None se não é um posto aberto ao público. A marca diz mais ao motorista que a razão social."""
+    if tags.get("amenity") != "fuel" or tags.get("access") in ("private", "no"):
+        return None
+    name = tags.get("brand") or tags.get("name") or tags.get("operator") or ""
+    return re.sub(r"^Posto (de )?(combustíve(l|is)|gasolina)$", "", name.strip(), flags=re.IGNORECASE)[:40]
+
+
+def add_stations(cells, stations):
+    """stations: (nome, lon, lat). De dois no mesmo lugar, fica o que tem nome."""
+    kept = collections.defaultdict(list)
+    for name, lon, lat in sorted(stations, key=lambda station: (not station[0], station)):
+        column, row = math.floor(lon / SAME_STATION), math.floor(lat / SAME_STATION)
+        near = (other for dx in (-1, 0, 1) for dy in (-1, 0, 1) for other in kept[column + dx, row + dy])
+        if any(math.hypot(lon - x, lat - y) < SAME_STATION for x, y in near):
+            continue
+        kept[column, row].append((lon, lat))
+        cells.add_place(STATIONS, FUEL, name, 0, lon, lat)
+
+
 def country(source, borders, output, date):
-    cells, coast = Cells(), []
+    cells, coast, stations = Cells(), [], []
     for tags, geometry in features(source, "linestring,polygon,point"):
-        if geometry["type"] == "Point":
+        station = fuel_station(tags)
+        if station is not None:
+            if geometry["type"] != "LineString":
+                center = shape(geometry).centroid
+                stations.append((station, center.x, center.y))
+        elif geometry["type"] == "Point":
             add_place(cells, tags, *geometry["coordinates"])
         elif tags.get("natural") == "coastline":
             # As ilhas, que são linhas fechadas, vêm também como área.
@@ -205,7 +232,8 @@ def country(source, borders, output, date):
             for level, minimum in MIN_WATER.items():
                 if area.area >= minimum:
                     cells.add_area(level, WATER, area.simplify(WATER_TOLERANCE[level]))
-    print(f"{len(coast)} trechos de costa", flush=True)
+    add_stations(cells, stations)
+    print(f"{len(coast)} trechos de costa, {len(stations)} postos", flush=True)
     sea = costa.sea(coast, SEA_BOUNDS)
     for level in MAX_KIND:
         for area in sea:
@@ -214,7 +242,7 @@ def country(source, borders, output, date):
     for line in getattr(linemerge(land), "geoms", [land]):
         for level in (COUNTRY, REGION):
             cells.add_line(level, BORDER, "", line)
-    write(output / "br.mapa", "BR", "Brasil", date, list(MAX_KIND), cells)
+    write(output / "br.mapa", "BR", "Brasil", date, [*MAX_KIND, STATIONS], cells)
 
 
 def state(source, code, name, output, date):
@@ -251,7 +279,7 @@ def prepare(source, work):
     osmium("tags-filter", source, "r/ISO3166-2=BR-*", "-o", work / "limites.osm.pbf", "-O")
     highways = [f"{kind},{kind}_link" for kind in MAIN]
     osmium("tags-filter", source, "w/highway=" + ",".join(highways + STREETS), "wr/natural=water,coastline",
-           "n/place=city,town,village,suburb", "-o", work / "filtro.osm.pbf", "-O")
+           "n/place=city,town,village,suburb", "nwr/amenity=fuel", "-o", work / "filtro.osm.pbf", "-O")
     osmium("renumber", work / "filtro.osm.pbf", "-o", work / "tudo.osm.pbf", "-O")
     states = {}
     for tags, geometry in features(work / "limites.osm.pbf", "polygon"):
@@ -269,7 +297,7 @@ def prepare(source, work):
     (work / "recortes.json").write_text(json.dumps({"extracts": config}))
     osmium("extract", "-c", work / "recortes.json", "-s", "complete_ways", "-d", work, work / "tudo.osm.pbf", "-O")
     osmium("tags-filter", work / "BR.osm.pbf", "w/highway=" + ",".join(highways), "wr/natural=water",
-           "n/place=city,town,village,suburb", "-o", work / "principais.osm.pbf", "-O")
+           "n/place=city,town,village,suburb", "nwr/amenity=fuel", "-o", work / "principais.osm.pbf", "-O")
     # A costa vem do arquivo inteiro: cortada no limite do Brasil, ela não fecharia o mar.
     osmium("tags-filter", work / "tudo.osm.pbf", "w/natural=coastline", "-o", work / "costa.osm.pbf", "-O")
     osmium("merge", work / "principais.osm.pbf", work / "costa.osm.pbf", "-o", work / "pais.osm.pbf", "-O")

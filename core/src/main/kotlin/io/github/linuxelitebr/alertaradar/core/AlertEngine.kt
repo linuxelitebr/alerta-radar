@@ -1,5 +1,7 @@
 package io.github.linuxelitebr.alertaradar.core
 
+import io.github.linuxelitebr.alertaradar.core.road.RoadAhead
+import io.github.linuxelitebr.alertaradar.core.road.Roads
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -93,6 +95,8 @@ data class EngineResult(
  *
  * Poucos pontos informam o sentido da via. Nos demais, o filtro usa o rumo do veículo e o
  * afastamento lateral do ponto, o que não elimina avisos da pista contrária.
+ * Com [roads], o mapa antecipa o aviso em curvas e tira o "Reduza" de radares
+ * de outra via, mas nunca deixa de avisar um ponto.
  */
 class AlertEngine(private val index: AlertIndex, var config: AlertConfig = AlertConfig()) {
 
@@ -113,6 +117,12 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     private val tracked = HashMap<AlertPoint, Tracked>()
     private var heading: Double? = null
 
+    /** As vias em volta do carro, se houver mapa baixado. Sem elas, valem só o rumo e o afastamento lateral. */
+    var roads: Roads? = null
+
+    /** O caminho à frente na posição atual e nas anteriores, da mais antiga para a atual. */
+    private val paths = ArrayDeque<RoadAhead>()
+
     internal val trackedCount get() = tracked.size
 
     fun update(fix: Fix): EngineResult {
@@ -126,6 +136,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             .map { Upcoming(it, Geo.distance(fix.latitude, fix.longitude, it.latitude, it.longitude)) }
             .sortedBy { it.distance }
 
+        lookAhead(fix, heading, moving && nearby.any { it.point.type.group == AlertGroup.ENFORCEMENT })
         rearm(fix, heading)
 
         val events = ArrayList<AlertEvent>()
@@ -136,24 +147,51 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             }
         }
         val ahead = ahead(fix, heading, nearby)
-        val overLimit = ahead.filter { it.announced }.map { it.point.allowing(it.lanes) }.firstOrNull { isOverLimit(fix, it) }
+        val overLimit = ahead.firstOrNull {
+            it.announced && isOverLimit(fix, it.point.allowing(it.lanes)) && !isOffRoad(fix, it, nearby)
+        }?.let { it.point.allowing(it.lanes) }
         return EngineResult(events, ahead, overLimit, proximity(fix, heading, nearby))
     }
 
     /** As etapas seguem o tempo que falta até o pico, para o ritmo ser o mesmo em qualquer velocidade. */
     private fun proximity(fix: Fix, heading: Double, nearby: List<Upcoming>): Proximity? {
         if (!beepsProgressively(fix)) return null
-        val target = nearby.firstOrNull {
+        val targets = nearby.filter {
             val state = tracked[it.point]
             it.point.type.group == AlertGroup.ENFORCEMENT && state != null && !state.passed &&
                 !isOnOtherLane(fix, heading, it, nearby)
-        } ?: return null
+        }
+        val target = targets.firstOrNull() ?: return null
         val seconds = (target.distance - peakDistance(fix)) / fix.speedMps
         val state = tracked.getValue(target.point)
         val lanes = unresolvedLanes(fix, heading, target, nearby)
         val point = if (lanes.isEmpty()) strictestAround(fix, heading, target.point, nearby) else target.point.allowing(lanes)
-        state.alarm = needsAlarm(fix, point, state.alarm)
+        // Um radar de outra via, mais perto, não cala a sirene do que vem depois na via do carro.
+        state.alarm = needsAlarm(fix, point, state.alarm) &&
+            (!isOffRoad(fix, target, nearby) || targets.any { isOverLimit(fix, it.point) && !isOffRoad(fix, it, nearby) })
         return Proximity(1 + STAGE_SECONDS.count { seconds <= it }, state.alarm, point.hasUnknownLimit)
+    }
+
+    private fun lookAhead(fix: Fix, heading: Double, needed: Boolean) {
+        val path = if (needed) roads?.let { RoadAhead.of(it, fix.latitude, fix.longitude, heading) } else null
+        if (path != null) paths += path
+        // No bico de uma curva fechada o mapa falha por uma posição. As anteriores ainda servem, mas saem aos poucos.
+        if (paths.size > SURE_FIXES || path == null) paths.removeFirstOrNull()
+    }
+
+    /** Uma posição ruim do GPS não pode calar um "Reduza": o mapa precisa dizer o mesmo várias vezes seguidas. */
+    private fun isExcluded(point: AlertPoint) = paths.size == SURE_FIXES && paths.all { it.excludes(point) }
+
+    private fun isOnPath(point: AlertPoint, meters: ClosedRange<Double>) =
+        point.type.group == AlertGroup.ENFORCEMENT && paths.lastOrNull()?.follows(point, meters) == true
+
+    /** O mapa mostra o ponto em outra via. Ele ainda é avisado e bipa, mas não manda reduzir. */
+    private fun isOffRoad(fix: Fix, item: Upcoming, nearby: List<Upcoming>): Boolean {
+        if (item.point.type.group != AlertGroup.ENFORCEMENT || !isExcluded(item.point)) return false
+        // Uma fala vale para todos os colados: se um deles é da via do carro, o "Reduza" também é dele.
+        return nearby.none {
+            it.point != item.point && isOverLimit(fix, it.point) && areNeighbors(it.point, item.point) && !isExcluded(it.point)
+        }
     }
 
     /** Radares colados tocam juntos: vale o menor limite entre os que ainda não passaram. */
@@ -239,7 +277,9 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     private fun approaching(fix: Fix, heading: Double, item: Upcoming, nearby: List<Upcoming>): AlertEvent? {
         val (point, distance) = item
         val warnDistance = warnDistance(point.type, fix)
-        if (distance > warnDistance || !isAhead(fix, heading, item)) return null
+        if (distance > warnDistance) return null
+        // Depois de uma curva, o radar fica fora do corredor, mas o mapa mostra que a via passa por ele.
+        if (!isAhead(fix, heading, item) && !isOnPath(point, 1.0..warnDistance)) return null
 
         // Só um ponto que foi anunciado representa os vizinhos; senão uma fila deles ficaria muda.
         val leader = tracked.filter { (it, state) ->
@@ -263,7 +303,8 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             limit = known.speedLimit
         }
         if (leader != null) return null
-        return AlertEvent.Approaching(known, distance, isOverLimit(fix, known.allowing(lanes)), lanes)
+        val overLimit = isOverLimit(fix, known.allowing(lanes)) && !isOffRoad(fix, item, nearby)
+        return AlertEvent.Approaching(known, distance, overLimit, lanes)
     }
 
     /** Uma base pode saber o limite que a outra não informa no mesmo lugar. */
@@ -285,13 +326,14 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             if (lateral(fix, heading, item) > SAME_ROAD_METERS) return@let
             state.leader = null
             state.arrivalDone = true
-            val overLimit = config.overspeedWarning && isOverLimit(fix, item.point)
+            val overLimit = config.overspeedWarning && isOverLimit(fix, item.point) && !isOffRoad(fix, item, nearby)
             if (overLimit) markSlowDown(item.point)
             followNext(item.point)
             return AlertEvent.Another(item.point, item.distance, overLimit)
         }
         if (state.slowDownDone || item.distance > closeDistance(fix)) return null
         if (config.overspeedWarning && isOverLimit(fix, item.point)) {
+            if (isOffRoad(fix, item, nearby)) return null
             markSlowDown(item.point)
             return AlertEvent.SlowDown(item.point, item.distance)
         }
@@ -329,7 +371,8 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             val (point, state) = iterator.next()
             val distance = Geo.distance(fix.latitude, fix.longitude, point.latitude, point.longitude)
             val angle = angleTo(fix, heading, point)
-            state.passed = angle > 90
+            // Numa curva fechada, o radar que ainda vem chega a ficar para trás do rumo.
+            state.passed = angle > 90 && !isOnPath(point, TURN_METERS)
             if ((state.passed && distance > PASSED_REARM_METERS) || distance > state.rearmDistance) iterator.remove()
         }
     }
@@ -383,6 +426,10 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         private const val SAME_SPOT_METERS = 30.0
         private const val SAME_ROAD_METERS = 15.0
         private const val PASSED_REARM_METERS = 200.0
+
+        /** De menos, o radar que acaba de passar pareceria estar à frente, pelo erro do GPS. */
+        private val TURN_METERS = 60.0..1000.0
+        private const val SURE_FIXES = 3
         private const val CLOSE_SECONDS = 6.0
         private const val SPEECH_SECONDS = 4.5
         private const val GPS_DELAY_SECONDS = 1.0

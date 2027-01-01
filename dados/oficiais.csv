@@ -1,4 +1,4 @@
-# Radares oficiais reunidos pelo Pardal, https://github.com/murkiriel/pardal. Dados de 2026-12-28
+# Radares oficiais reunidos pelo Pardal, https://github.com/murkiriel/pardal. Dados de 2026-12-27
 # Fontes: ANTT, DNIT, DER-SP, DER-GO (Goinfra), DER-PE, DER-SE, Seinfra-BA, Ageto-TO, Detran-MA, CET-SP, BHTrans, Prefeitura de Curitiba, Prefeitura de Fortaleza, Prefeitura do Recife, Prefeitura de João Pessoa, Transalvador, EPTC de Porto Alegre, Prefeitura de Joinville, Prefeitura de Santo André, Prefeitura de Mogi das Cruzes, Prefeitura de Juiz de Fora, Semtran de Porto Velho
 # Parte confirmada com © colaboradores do OpenStreetMap, https://www.openstreetmap.org/copyright
 # Licença ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/. Gerado por scripts/atualizar_oficiais.py
@@ -1506,7 +1506,7 @@
 -41.47137,-16.22528,Radar Fixo - DNIT@60
 -41.47264,-16.23248,Radar Fixo - DNIT@60
 -41.48079,-17.06744,Radar Fixo - DNIT@60
--41.48398,-20.74642,Radar Fixo - DNIT rumo 224@40
+-41.48398,-20.74642,Radar Fixo - DNIT@40
 -41.48522,-17.07966,Radar Fixo - DNIT@50
 -41.48565,-20.74816,Radar Fixo - DNIT@40
 -41.48620,-17.51300,Radar Fixo - DNIT@60

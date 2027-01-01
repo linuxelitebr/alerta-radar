@@ -54,12 +54,11 @@ def cycle(phone, times):
         phone.drive(10, RATE, turn)
 
 
-def measure_map(phone, maps):
+def measure_map(phone):
     """Lê a memória já fora do mapa. Com ele na tela, só informa: o tamanho depende do lugar e dos mapas baixados."""
     samples, opened = [], []
     phone.turn_off()
     phone.close()
-    phone.put_maps(*maps)
     phone.open()
     for _ in range(2):
         phone.browse_map()
@@ -80,13 +79,18 @@ def measure_memory(phone, apk, maps):
         phone.drive(DRIVE_POSITIONS, DRIVE_RATE)
         drive.append(phone.memory())
         print("trajeto", drive[-1], flush=True)
+    # Daqui em diante há mapa baixado, e os alertas também leem as vias dele.
+    phone.turn_off()
+    phone.close()
+    phone.put_maps(*maps)
+    phone.turn_on()
     # Os primeiros ciclos ainda criam threads e caches que depois são reaproveitados.
     cycle(phone, 2 * CYCLES_PER_SAMPLE)
     for _ in range(CYCLE_SAMPLES):
         cycle(phone, CYCLES_PER_SAMPLE)
         cycles.append(phone.memory())
         print("ciclos", cycles[-1], flush=True)
-    return {"trajeto": drive, "ciclos": cycles, "mapa": measure_map(phone, maps)}
+    return {"trajeto": drive, "ciclos": cycles, "mapa": measure_map(phone)}
 
 
 def main():

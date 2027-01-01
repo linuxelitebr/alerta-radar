@@ -6,10 +6,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- "Mapa dos radares": filtro "Postos", desligado ao abrir, mostra os postos de combustível do OpenStreetMap. O toque em um deles diz a marca ou o nome. Quem já baixou o mapa do Brasil precisa atualizá-lo. Os postos não geram alerta.
 - Radares publicados por ANTT, DNIT, DERs, prefeituras e outros órgãos, reunidos pelo projeto Pardal. Somam-se aos do OpenStreetMap, sem repetir o aviso do mesmo radar. Fontes em [docs/DADOS.md](docs/DADOS.md#radares-oficiais).
 - Radares oficiais com sentido confirmado não avisam quem vem na pista contrária. Na dúvida, o app avisa.
 - "Chance de chuva", em "Como avisar": com os alertas ligados, o painel mostra a chance de chuva agora e na próxima hora, no caminho que você está seguindo. Quando é provável, a linha fica azul, cor usada só para chuva. São três centros de previsão (americano, alemão e europeu), e a chuva só é tratada como provável quando pelo menos dois dão 60% ou mais. Se só um prevê, o painel diz "1 de 3 previsões". A voz avisa uma vez quando a chuva é provável, sem bipe e nunca por cima de um radar. Sem sinal, fica a última previsão com a hora dela, e o app tenta de novo.
 - Ela começa desligada, porque envia a sua localização ao Open-Meteo a cada 15 minutos. O resto do app continua sem enviar a localização a ninguém.
+
+### Mudado
+
+- Com o mapa do Brasil baixado, os alertas também o usam: um radar depois de uma curva é avisado com a mesma antecedência de uma reta, e o radar de uma via paralela ou da pista contrária, quando afastado da sua, avisa sem mandar reduzir.
 
 ## [0.11.0] - 2027-01-02
 

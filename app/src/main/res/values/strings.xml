@@ -66,7 +66,12 @@
     <string name="map_bumps">Lombadas</string>
     <string name="map_tolls">Pedágios</string>
     <string name="map_others">Outros</string>
+    <string name="map_stations">Postos</string>
+    <string name="map_station">Posto de combustível</string>
     <string name="map_bumps_far">Aproxime o mapa para ver as lombadas.</string>
+    <string name="map_stations_far">Aproxime o mapa para ver os postos.</string>
+    <string name="map_both_far">Aproxime o mapa para ver as lombadas e os postos.</string>
+    <string name="map_stations_missing">Atualizar o mapa do Brasil para ver os postos</string>
     <string name="map_locate">Minha posição</string>
     <string name="map_closer">Aproximar</string>
     <string name="map_farther">Afastar</string>

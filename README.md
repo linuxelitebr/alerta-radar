@@ -22,7 +22,7 @@ Não é navegador: não traça rota. Faz uma coisa só: avisar do radar antes qu
 
 **Com o carro parado**
 
-- Mostra num mapa onde estão os radares, as lombadas e os pedágios. O toque em um deles diz o tipo, o limite e de qual base ele veio.
+- Mostra num mapa onde estão os radares, as lombadas e os pedágios. O toque em um deles diz o tipo, o limite e de qual base ele veio. Os postos de combustível também podem ser ligados.
 - O mapa funciona sem internet e é opcional: você baixa no app o do Brasil, com estradas e avenidas, e os dos estados que quiser, com as ruas.
 
 **Do seu jeito**
