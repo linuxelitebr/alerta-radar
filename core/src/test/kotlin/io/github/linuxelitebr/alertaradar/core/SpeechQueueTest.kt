@@ -38,6 +38,12 @@ class SpeechQueueTest {
     }
 
     @Test
+    fun `aviso em cima da hora sai sempre`() {
+        queue.add(Speech.of(AlertEvent.Another(radar(0.0, 60), 30.0, false), 30.0), 0)
+        assertEquals("Outro radar à frente.", queue.next(0)?.text)
+    }
+
+    @Test
     fun `fala sem radar velha nao sai`() {
         queue.add(Speech("Sinal de GPS recuperado"), 0)
         assertNull(queue.next(6_500))

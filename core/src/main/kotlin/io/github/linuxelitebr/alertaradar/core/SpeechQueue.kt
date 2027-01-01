@@ -73,9 +73,8 @@ class SpeechQueue {
     private fun Item.valid(now: Long): Item? {
         val age = now - createdAt
         return when {
-            speech.late != null && age > speech.usefulMs -> null
             age <= FRESH_MS -> this
-            speech.late != null -> Item(speech.copy(text = speech.late), createdAt)
+            speech.late != null && age <= speech.usefulMs -> Item(speech.copy(text = speech.late), createdAt)
             else -> null
         }
     }
