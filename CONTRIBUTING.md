@@ -2,7 +2,7 @@
 
 1. Abra uma issue antes de mudanças grandes ou de alterar regras de alerta.
 2. Crie um branch a partir de `main`.
-3. Rode `./gradlew ktlintCheck test :app:lintDebug`.
+3. Rode `./gradlew ktlintCheck test :app:lintDebug`. Se mexeu em `scripts/`, rode também `python3 -m unittest discover -s` com a pasta alterada, como `scripts/osm`. Os de `scripts/mapa` precisam de `pip install -r scripts/mapa/requirements.txt`.
 4. Abra um pull request pequeno, explicando o motivo da mudança.
 
 ## Convenções

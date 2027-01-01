@@ -5,7 +5,6 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 ## Próxima versão
 
 - **Sentido da via nos radares do OpenStreetMap.** O mapa permite saber o sentido de cerca de 70% deles. Reduziria os avisos da pista contrária.
-- **Base aberta da ANTT, se a qualidade for boa.** Mais pontos das rodovias federais concedidas, somados aos do OpenStreetMap.
 
 ## Depois
 
