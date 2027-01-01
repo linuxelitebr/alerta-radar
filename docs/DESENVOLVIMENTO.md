@@ -27,7 +27,7 @@ No Linux, se o aparelho não aparecer, instale as regras de USB (`android-sdk-pl
 
 ## 4. Base de pontos
 
-O APK já traz os pontos do OpenStreetMap. Para somar os do MapaRadar, o jeito mais simples é importar o CSV pelo próprio app, uma vez. Ele permanece nas atualizações.
+O APK já traz os pontos do OpenStreetMap, de órgãos oficiais e da comunidade. Para somar os do MapaRadar, o jeito mais simples é importar o CSV pelo próprio app, uma vez. Ele permanece nas atualizações.
 
 Para um APK **de uso pessoal** já com a base do MapaRadar, copie o arquivo do MapaRadar para `dados-locais/`, com o nome original (`maparadar.csv.xls`) ou como `alertas.csv`, e compile:
 
@@ -50,10 +50,14 @@ O APK sai em `app/build/outputs/apk/debug` e instala ao lado da versão oficial.
 | Quando e a que distância avisar | `core/.../AlertEngine.kt` |
 | O que é falado | `core/.../Phrases.kt` e `AlertPoint.kt` |
 | Leitura do CSV | `core/.../CsvParser.kt` |
-| Tela | `app/.../MainScreen.kt` |
+| Painel com os alertas ligados | `app/.../DrivingPanel.kt` |
+| Outras telas | `app/.../MainScreen.kt`, `HomePage.kt` e `SettingsPages.kt` |
 | Textos da tela | `app/src/main/res/values/strings.xml` |
 | Marcar pontos | `core/.../PendingPoint.kt`, `app/.../PointMarker.kt` e `PendingPage.kt` |
 | Bipe e voz | `app/.../AlertSpeaker.kt` |
+| Mapa | `core/.../map/` e `app/.../map/` |
+| Alertas que seguem a via | `core/.../road/` |
+| Chance de chuva | `core/.../rain/` e `app/.../rain/` |
 | GPS e segundo plano | `app/.../MonitorService.kt` |
 
 Antes de cada commit, rode `./gradlew ktlintCheck test :app:lintDebug`. Se a formatação falhar, `./gradlew ktlintFormat` corrige quase tudo. No Windows, use `gradlew.bat`.

@@ -4,8 +4,7 @@ on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   tela:
@@ -16,8 +15,12 @@ jobs:
     needs: tela
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
@@ -31,7 +34,7 @@ jobs:
         run: |
           awk -v v="## [${GITHUB_REF_NAME#v}]" 'index($0, "## [") == 1 { on = index($0, v) == 1; next } on' CHANGELOG.md > notas.md
           grep -q '[^[:space:]]' notas.md || { echo "Falta a seção desta versão no CHANGELOG.md"; exit 1; }
-          printf '\n---\n\nO APK traz os pontos do [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores, ODbL 1.0). No Brasil, é muito recomendado importar também o CSV do [MapaRadar](https://www.maparadar.com), que não vem no app.\n' >> notas.md
+          printf '\n---\n\nO APK traz os pontos do [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores, ODbL 1.0) e radares de [órgãos oficiais](https://github.com/linuxelitebr/alerta-radar/blob/main/docs/DADOS.md#radares-oficiais), reunidos pelo projeto [Pardal](https://github.com/murkiriel/pardal) (ODbL 1.0). No Brasil, é muito recomendado importar também o CSV do [MapaRadar](https://www.maparadar.com), que não vem no app.\n' >> notas.md
       - name: Testar
         run: ./gradlew ktlintCheck test :app:lintDebug
       - name: Compilar e assinar

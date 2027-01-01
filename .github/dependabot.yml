@@ -9,6 +9,10 @@ updates:
       dependencias:
         patterns: ["*"]
         update-types: [minor, patch]
+  - package-ecosystem: pip
+    directory: /scripts/mapa
+    schedule:
+      interval: monthly
   - package-ecosystem: github-actions
     directory: /
     schedule:
