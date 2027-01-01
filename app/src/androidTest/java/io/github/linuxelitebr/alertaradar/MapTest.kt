@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.map.MapStore
@@ -131,9 +132,13 @@ class MapTest {
         Thread.sleep(1_000)
         assertFalse(phone.shows(text(R.string.map_station)))
         showChip(R.string.map_stations).click()
-        Thread.sleep(1_000)
-        phone.waitForButton(R.string.map_title).click()
-        phone.waitForText(text(R.string.map_station))
+        val on = By.checked(true).hasDescendant(By.text(text(R.string.map_stations)))
+        phone.waitFor("filtro ligado") { phone.device.hasObject(on) }
+        // Num emulador lento, os postos demoram a ser lidos, e antes disso o toque não acha nada.
+        phone.waitFor("cartão do posto") {
+            phone.waitForButton(R.string.map_title).click()
+            phone.device.wait(Until.hasObject(By.text(text(R.string.map_station))), 2_000)
+        }
         phone.waitForText("Posto de Teste")
     }
 
