@@ -28,7 +28,7 @@ Saíram da 0.9.0, medida em quatro máquinas do GitHub com Android 11, em 31/12/
 | Telas na memória ao mesmo tempo | 1 | 1 |
 | CPU por posição, contra a versão anterior | de -5% a +5% | +30% |
 
-O crescimento compara o começo com o fim de 2.400 posições (40 minutos de trajeto), de 8 ciclos de desligar, fechar, abrir e ligar e de 8 de abrir o mapa, mexer nele e voltar. Com o mapa na tela, a medição só informa a memória: ela é do mapa, e sai com ele.
+O crescimento compara o começo com o fim de 2.400 posições (40 minutos de trajeto), de 8 ciclos de desligar, fechar, abrir e ligar e de 8 de abrir o mapa, mexer nele e voltar. Antes dessas 8 há 6 idas ao mapa que não contam: nelas a memória nativa ainda sobe em degraus, até um patamar que se repete em todas as medições. Com o mapa na tela, a medição só informa a memória: ela é do mapa, e sai com ele.
 
 ## Quando reprovar
 
