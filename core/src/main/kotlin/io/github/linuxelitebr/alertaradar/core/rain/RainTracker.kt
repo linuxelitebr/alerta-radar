@@ -56,7 +56,7 @@ class RainTracker(private val last: RainForecast? = null) {
 
     private fun decide(new: RainForecast, now: Long, time: Long) {
         val chances = new.chances(time)
-        val index = chances.indexOfFirst { it != null && it >= LIKELY }
+        val index = chances.indexOfFirst { it != null && it.percent >= RainChance.LIKELY }
         if (index >= 0) {
             if (!warned) {
                 saying = Saying(RainWarning(MINUTES[index], new.moving), now)
@@ -66,7 +66,7 @@ class RainTracker(private val last: RainForecast? = null) {
         } else {
             saying = null
             // Entre os dois limites nada muda: uma chance que oscila não pode repetir o aviso.
-            if (chances.all { it == null || it < UNLIKELY }) warned = false
+            if (chances.all { it == null || it.percent < UNLIKELY }) warned = false
         }
     }
 
@@ -75,7 +75,9 @@ class RainTracker(private val last: RainForecast? = null) {
         val shown = forecast ?: last
         val chances = shown?.chances(time) ?: return RainView(null)
         val current = chances[0] ?: return RainView(null)
-        return RainView(current, chances.drop(1).filterNotNull().maxOrNull(), shown.moving, shown.askedAt)
+        val later = chances.drop(1).filterNotNull().maxOfOrNull { it.percent }
+        val most = chances.filterNotNull().maxBy { it.votes }
+        return RainView(current.percent, later, shown.moving, shown.askedAt, most.votes, most.of)
     }
 
     /** O aviso à espera de um momento calmo. Depois de [EXPIRY_MS], os minutos ditos já estariam errados. */
@@ -105,9 +107,8 @@ class RainTracker(private val last: RainForecast? = null) {
 
         const val PERIOD_MS = 15 * 60_000L
 
-        /** Chance que merece ser falada, e abaixo da qual um novo aviso volta a valer. */
-        const val LIKELY = 60
-        const val UNLIKELY = 40
+        /** Abaixo disto, um novo aviso volta a valer. */
+        private const val UNLIKELY = 40
 
         private const val COURSE_MS = 5 * 60_000L
         private const val POSITION_MS = 2 * 60_000L

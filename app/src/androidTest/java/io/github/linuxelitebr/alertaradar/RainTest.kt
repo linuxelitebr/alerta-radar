@@ -4,9 +4,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.linuxelitebr.alertaradar.core.rain.Place
 import io.github.linuxelitebr.alertaradar.core.rain.RainAnswer
+import io.github.linuxelitebr.alertaradar.core.rain.RainChance
 import io.github.linuxelitebr.alertaradar.core.rain.RainHour
 import io.github.linuxelitebr.alertaradar.core.rain.RainSeries
 import io.github.linuxelitebr.alertaradar.core.rain.RainSource
+import io.github.linuxelitebr.alertaradar.core.rain.RainTracker
+import io.github.linuxelitebr.alertaradar.core.rain.RainView
 import io.github.linuxelitebr.alertaradar.rain.OpenMeteo
 import io.github.linuxelitebr.alertaradar.rain.RainWatch
 import kotlinx.coroutines.awaitCancellation
@@ -31,7 +34,7 @@ class RainTest {
         phone.turnOn()
         answerWith { places ->
             val hour = System.currentTimeMillis() / HOUR_MS * HOUR_MS
-            RainAnswer.Forecast(places.map { RainSeries(listOf(RainHour(hour, 20), RainHour(hour + HOUR_MS, 20))) })
+            RainAnswer.Forecast(places.map { RainSeries(List(2) { RainHour(hour + it * HOUR_MS, listOf(20, 20, 20)) }) })
         }
     }
 
@@ -108,30 +111,50 @@ class RainTest {
 
     @Test
     fun leUmLugarOuVarios() {
-        val one = """{"latitude":-22.0,"hourly":{"time":[7200,10800],"precipitation_probability":[35,null]}}"""
+        val one = """{"hourly":{"time":[7200,10800],"precipitation_probability":[35,null]}}"""
         val series = OpenMeteo.parse(one).single()
         assertNull("o valor das 2h vale de 1h às 2h", series.at(0))
-        assertEquals(35, series.at(HOUR_MS))
+        assertEquals(35, series.at(HOUR_MS)?.percent)
         assertNull("valor ausente", series.at(2 * HOUR_MS))
-        assertEquals(listOf(35, 35), OpenMeteo.parse("[$one,$one]").map { it.at(HOUR_MS) })
+        assertEquals(listOf(35, 35), OpenMeteo.parse("[$one,$one]").map { it.at(HOUR_MS)?.percent })
     }
 
-    /** Resposta do serviço em 1º de janeiro de 2027, consultada às 15h26 de Greenwich. */
     @Test
-    fun leUmaRespostaReal() {
+    fun semOsCentrosPedeAPrevisaoPadrao() {
+        val places = listOf(Place(-22.0, -46.0))
+        assertTrue("&models=ncep_gfs_seamless,dwd_icon_seamless,ecmwf_ifs" in OpenMeteo.path(places))
+        assertFalse("models" in OpenMeteo.path(places, models = null))
+    }
+
+    /** Resposta do serviço em 1º de janeiro de 2027, consultada às 15h38 de Greenwich: só o centro americano previa chuva. */
+    @Test
+    fun leUmaRespostaRealDosTresCentros() {
         val first = 1_798_815_600L
-        val percents = listOf(0, 2, 5, 6, 3, 0, 0, 15, 37, 49, 42, 26, 16)
-        val json = """{"latitude":-22.952549,"longitude":-43.215027,"generationtime_ms":0.05424022674560547,
-            "utc_offset_seconds":0,"timezone":"GMT","timezone_abbreviation":"GMT","elevation":5.0,
-            "hourly_units":{"time":"unixtime","precipitation_probability":"%"},
-            "hourly":{"time":${List(13) { first + it * 3_600 }},"precipitation_probability":$percents}}"""
-        val asked = (first + 26 * 60) * 1_000
+        val json = """{"latitude":-22.902695,"longitude":-43.242188,"utc_offset_seconds":0,"timezone":"GMT",
+            "hourly_units":{"time":"unixtime","precipitation_probability_ncep_gfs_seamless":"%"},
+            "hourly":{"time":${List(12) { first + it * 3_600 }},
+            "precipitation_probability_ncep_gfs_seamless":[0,25,60,87,98,100,100,94,85,77,74,73],
+            "precipitation_probability_dwd_icon_seamless":[15,15,15,25,18,20,5,5,5,10,8,18],
+            "precipitation_probability_ecmwf_ifs":[0,2,5,6,3,0,0,15,37,49,42,26]}}"""
+        val asked = (first + 38 * 60) * 1_000
         val series = OpenMeteo.parse(json).single()
-        assertEquals("a hora em curso termina às 16h", 2, series.at(asked))
-        assertEquals(5, series.at(asked + HOUR_MS))
-        assertEquals(49, series.at(asked + 8 * HOUR_MS))
-        assertEquals("a última hora prevista", 16, series.at(asked + 11 * HOUR_MS))
-        assertNull(series.at(asked + 12 * HOUR_MS))
+        assertEquals("a hora em curso termina às 16h", RainChance(15, votes = 0, of = 3), series.at(asked))
+        assertEquals(RainChance(15, votes = 1, of = 3), series.at(asked + HOUR_MS))
+        assertEquals(RainChance(49, votes = 1, of = 3), series.at(asked + 8 * HOUR_MS))
+        assertNull(series.at(asked + 11 * HOUR_MS))
+
+        val tracker = RainTracker()
+        tracker.answered(RainAnswer.Forecast(listOf(series)), 0, asked)
+        assertEquals(RainView(15, 15, askedAt = asked, votes = 1, of = 3), tracker.view(asked))
+        assertNull("um centro só não fala", tracker.toSay(0))
+    }
+
+    /** Um centro fora do ar some da resposta ou vem sem valores. */
+    @Test
+    fun semUmDosCentrosUsaOsOutros() {
+        val json = """{"hourly":{"time":[7200],"precipitation_probability_a":[80],
+            "precipitation_probability_b":[null],"precipitation_probability_c":[30]}}"""
+        assertEquals(RainChance(30, votes = 1, of = 2), OpenMeteo.parse(json).single().at(HOUR_MS))
     }
 
     private companion object {

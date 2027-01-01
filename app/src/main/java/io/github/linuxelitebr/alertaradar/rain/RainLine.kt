@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -22,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.Palette
 import io.github.linuxelitebr.alertaradar.R
-import io.github.linuxelitebr.alertaradar.core.rain.RainTracker
 import io.github.linuxelitebr.alertaradar.core.rain.RainView
 import java.util.Date
 
@@ -40,8 +40,7 @@ fun RainLine(rain: RainView) = Column(
         )
         return@Column
     }
-    val likely = maxOf(here, later ?: 0) >= RainTracker.LIKELY
-    val color = if (likely) Palette.Rain else Palette.Muted
+    val color = if (rain.likely) Palette.Rain else Palette.Muted
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Drop(color)
         Text(
@@ -52,7 +51,15 @@ fun RainLine(rain: RainView) = Column(
             },
             Modifier.weight(1f, fill = false),
             color = color, fontSize = 20.sp, lineHeight = 25.sp, textAlign = TextAlign.Center,
-            fontWeight = if (likely) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (rain.likely) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
+    // Diz quantos centros preveem chuva, e também quando algum faltou. Com todos sem chuva, não há o que dizer.
+    if (rain.votes > 0 || rain.of < CENTERS) {
+        Text(
+            pluralStringResource(R.plurals.rain_votes, rain.votes, rain.votes, rain.of),
+            color = if (rain.votes > 0) Palette.Ink else Palette.Muted,
+            fontSize = 17.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
         )
     }
     Text(
@@ -60,6 +67,8 @@ fun RainLine(rain: RainView) = Column(
         color = Palette.Muted, fontSize = 15.sp, lineHeight = 20.sp, textAlign = TextAlign.Center,
     )
 }
+
+private const val CENTERS = 3
 
 @Composable
 private fun Drop(color: Color) = Canvas(Modifier.size(15.dp, 21.dp)) {

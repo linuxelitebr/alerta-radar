@@ -53,7 +53,10 @@ Desligada por padrão. Funciona só com os alertas ligados.
 | Sem resposta | tenta de novo em 1, 2 e depois a cada 5 min; pedido recusado espera 15 min |
 | Lugares | aqui e, na estrada, onde o veículo estará em 30 e 60 min, pelo caminho dos últimos 10 min |
 | Na cidade ou parado | um lugar só, se em meia hora o veículo andaria menos de 12 km |
-| Voz | uma vez, com 60% ou mais; só volta a valer depois de todas as chances caírem abaixo de 40% |
+| Consenso | três centros na mesma consulta: GFS (americano), ICON (alemão) e ECMWF (europeu). Um centro prevê chuva com 60% ou mais, e a chuva é provável quando a maioria prevê: 2 de 3, 2 de 2 ou 1 de 1, conforme quantos responderam |
+| Número no painel | a chance do meio entre as três; com dois centros, a menor |
+| Um centro só | o painel diz "1 de 3 previsões diz que chove", sem azul e sem voz |
+| Voz | uma vez, quando a chuva é provável; só volta a valer depois de todas as chances caírem abaixo de 40% |
 | Sem sinal | mostra a última previsão, com a hora da consulta, por até 12 h |
 
 A consulta roda em outra thread. A fala não tem bipe, só sai sem radar por perto e com a voz livre, e qualquer aviso a corta na hora. Cortada, tenta de novo até três vezes em 10 minutos. Para trocar o serviço de clima, implemente `RainSource`.

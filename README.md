@@ -29,7 +29,7 @@ Não é navegador: não traça rota. Faz uma coisa só: avisar do radar antes qu
 
 - Liga e desliga cada tipo de alerta.
 - Ajusta a antecedência, o jeito de falar e a voz, entre as instaladas no aparelho.
-- Se você ligar, mostra a chance de chuva no painel e avisa por voz da chuva à frente. Os radares têm sempre a vez.
+- Se você ligar, mostra a chance de chuva no painel e avisa por voz da chuva à frente, quando pelo menos dois de três centros de previsão concordam. Os radares têm sempre a vez.
 - Atalho para a previsão de chuva, no app de clima do aparelho, na tela de clima do Google ou no navegador.
 - Início rápido: botão nas Configurações rápidas do Android e lembrete quando o Bluetooth do carro ou do capacete conecta.
 

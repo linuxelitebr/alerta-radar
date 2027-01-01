@@ -18,8 +18,14 @@ class RainTrackerTest {
 
     /** Uma série com a mesma chance em todas as horas, ou uma chance para cada. */
     private fun series(vararg percents: Int) = RainSeries(
-        List(12) { RainHour(morning + it * HOUR, percents.getOrElse(it) { percents.last() }) },
+        List(12) { hour -> RainHour(morning + hour * HOUR, List(3) { percents.getOrElse(hour) { percents.last() } }) },
     )
+
+    /** A mesma hora o tempo todo, com uma chance para cada centro. */
+    private fun centers(vararg percents: Int) = RainSeries(List(12) { RainHour(morning + it * HOUR, percents.toList()) })
+
+    private fun view(here: Int, later: Int, moving: Boolean = false, askedAt: Long = 0, votes: Int = 0) =
+        RainView(here, later, moving, time(askedAt), votes, of = 3)
 
     private fun answer(now: Long, vararg series: RainSeries) =
         tracker.answered(RainAnswer.Forecast(series.toList()), now, time(now))
@@ -109,13 +115,13 @@ class RainTrackerTest {
     @Test
     fun `mostra a chance de agora e a maior da proxima hora`() {
         answer(0, series(20), series(70), series(50))
-        assertEquals(RainView(20, 70, moving = true, askedAt = time(0)), tracker.view(time(0)))
+        assertEquals(view(20, 70, moving = true, votes = 3), tracker.view(time(0)))
     }
 
     @Test
     fun `parado usa as horas seguintes do mesmo lugar`() {
         answer(40 * MINUTE, series(20, 80))
-        assertEquals(RainView(20, 80, moving = false, askedAt = time(40 * MINUTE)), tracker.view(time(40 * MINUTE)))
+        assertEquals(view(20, 80, askedAt = 40 * MINUTE, votes = 3), tracker.view(time(40 * MINUTE)))
     }
 
     @Test
@@ -123,7 +129,7 @@ class RainTrackerTest {
         assertNull("nada antes da primeira resposta", tracker.view(time(0)))
         answer(0, series(20, 30, 40, 50))
         tracker.answered(RainAnswer.NoAnswer, 15 * MINUTE, time(15 * MINUTE))
-        assertEquals(RainView(40, 50, askedAt = time(0)), tracker.view(time(150 * MINUTE)))
+        assertEquals(view(40, 50), tracker.view(time(150 * MINUTE)))
         assertEquals("acabaram as horas previstas", RainView(null), tracker.view(time(13 * HOUR)))
     }
 
@@ -138,7 +144,7 @@ class RainTrackerTest {
         val again = RainTracker(RainForecast(listOf(series(35)), time(0)))
         assertNull(again.view(time(MINUTE)))
         again.answered(RainAnswer.NoAnswer, 0, time(MINUTE))
-        assertEquals(RainView(35, 35, askedAt = time(0)), again.view(time(MINUTE)))
+        assertEquals(view(35, 35), again.view(time(MINUTE)))
         assertNull("previsão antiga não fala", again.toSay(0))
     }
 
@@ -191,6 +197,34 @@ class RainTrackerTest {
         answer(0, series(80))
         answer(5 * MINUTE, series(10))
         assertNull(tracker.toSay(5 * MINUTE))
+    }
+
+    @Test
+    fun `um centro sozinho aparece na tela e nao fala`() {
+        answer(0, centers(100, 15, 2))
+        assertEquals(RainView(15, 15, askedAt = time(0), votes = 1, of = 3), tracker.view(time(0)))
+        assertEquals(false, tracker.view(time(0))!!.likely)
+        assertNull(tracker.toSay(0))
+    }
+
+    @Test
+    fun `dois de tres centros bastam para avisar`() {
+        answer(0, centers(100, 15, 60))
+        assertEquals(RainView(60, 60, askedAt = time(0), votes = 2, of = 3), tracker.view(time(0)))
+        assertEquals(true, tracker.view(time(0))!!.likely)
+        assertNotNull(tracker.toSay(0))
+    }
+
+    @Test
+    fun `faltando um centro os dois restantes precisam concordar`() {
+        assertEquals(RainChance(15, votes = 1, of = 2), RainChance.of(listOf(100, 15)))
+        assertEquals(RainChance(70, votes = 2, of = 2), RainChance.of(listOf(100, 70)))
+    }
+
+    @Test
+    fun `um centro so decide se for o unico que respondeu`() {
+        assertEquals(RainChance(70, votes = 1, of = 1), RainChance.of(listOf(70)))
+        assertNull(RainChance.of(emptyList()))
     }
 
     private companion object {

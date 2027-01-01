@@ -2,12 +2,29 @@ package io.github.linuxelitebr.alertaradar.core.rain
 
 data class Place(val latitude: Double, val longitude: Double)
 
-/** Chance de chuva na hora que começa em [start], em milissegundos desde 1970. */
-data class RainHour(val start: Long, val percent: Int)
+/** As chances de chuva, uma por centro de previsão que respondeu, na hora que começa em [start] (milissegundos desde 1970). */
+data class RainHour(val start: Long, val percents: List<Int>)
+
+/**
+ * O que os centros dizem juntos. [percent] é a chance que a maioria deles alcança: a do meio entre três e a menor entre duas.
+ * Assim, ela só chega a [LIKELY] quando a maioria prevê chuva, e um centro sozinho não decide.
+ */
+data class RainChance(val percent: Int, val votes: Int, val of: Int) {
+    companion object {
+        /** Chance com que se diz que um centro prevê chuva. */
+        const val LIKELY = 60
+
+        fun of(percents: List<Int>): RainChance? {
+            if (percents.isEmpty()) return null
+            return RainChance(percents.sorted()[(percents.size - 1) / 2], percents.count { it >= LIKELY }, percents.size)
+        }
+    }
+}
 
 /** A previsão de um lugar, hora a hora. */
 class RainSeries(private val hours: List<RainHour>) {
-    fun at(time: Long): Int? = hours.firstOrNull { time >= it.start && time - it.start < HOUR_MS }?.percent
+    fun at(time: Long): RainChance? =
+        hours.firstOrNull { time >= it.start && time - it.start < HOUR_MS }?.let { RainChance.of(it.percents) }
 
     private companion object {
         const val HOUR_MS = 3_600_000L
@@ -40,13 +57,25 @@ class RainForecast(private val series: List<RainSeries>, val askedAt: Long) {
     val moving = series.size > 1
 
     /** A chance onde o veículo deve estar daqui a [RainTracker.MINUTES] minutos, na mesma ordem. */
-    fun chances(now: Long): List<Int?> = RainTracker.MINUTES.mapIndexed { index, minutes ->
+    fun chances(now: Long): List<RainChance?> = RainTracker.MINUTES.mapIndexed { index, minutes ->
         (series.getOrNull(index) ?: series.first()).at(now + minutes * 60_000L)
     }
 }
 
-/** O que mostrar. Sem [here], ainda não há previsão que sirva, e o app continua tentando. */
-data class RainView(val here: Int?, val later: Int? = null, val moving: Boolean = false, val askedAt: Long = 0)
+/**
+ * O que mostrar. Sem [here], ainda não há previsão que sirva, e o app continua tentando.
+ * [votes] de [of] centros preveem chuva, no momento em que mais deles preveem.
+ */
+data class RainView(
+    val here: Int?,
+    val later: Int? = null,
+    val moving: Boolean = false,
+    val askedAt: Long = 0,
+    val votes: Int = 0,
+    val of: Int = 0,
+) {
+    val likely get() = maxOf(here ?: 0, later ?: 0) >= RainChance.LIKELY
+}
 
 /** Chuva provável em [minutes] minutos; 0 é agora. */
 data class RainWarning(val minutes: Int, val moving: Boolean)

@@ -110,6 +110,10 @@
     <string name="rain_now">Chuva: %1$d%% agora</string>
     <string name="rain_now_ahead">Chuva: %1$d%% agora · %2$d%% à frente</string>
     <string name="rain_now_later">Chuva: %1$d%% agora · %2$d%% em 1 h</string>
+    <plurals name="rain_votes">
+        <item quantity="one">%1$d de %2$d previsões diz que chove</item>
+        <item quantity="other">%1$d de %2$d previsões dizem que chove</item>
+    </plurals>
     <string name="rain_source">Open-Meteo, %1$s</string>
     <string name="rain_trying">Chuva: sem previsão, tentando de novo</string>
     <string name="rain_credit">Previsão de chuva: Open-Meteo.com</string>

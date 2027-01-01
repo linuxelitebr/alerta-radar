@@ -10,7 +10,7 @@ Ideias em ordem de prioridade. Sem datas: o projeto avança conforme o uso real.
 ## Depois
 
 - **Sentido nos pontos marcados pelo usuário.** Evitaria avisos da pista contrária. O ponto marcado com o carro andando já guarda a direção até ser classificado. Falta tratar os marcados parado: quem para a moto de lado marcaria o sentido errado.
-- **Comparar fontes de previsão de chuva.** A do Open-Meteo é por hora e por região. Falta medir o acerto contra a chuva que caiu.
+- **Medir o acerto da previsão de chuva.** Os três centros têm o mesmo peso. Dar mais peso a um deles exige comparar muitos dias com a chuva que caiu.
 - Testes automáticos de som.
 - Play Store.
 
