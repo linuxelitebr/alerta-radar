@@ -133,6 +133,16 @@ class PanelTest {
         assertTrue(seen.last().second.ahead.isEmpty())
     }
 
+    @Test
+    fun avisaDoRadarSemVelocidadeNemRumoDoGps() {
+        phone.at(kmh = null, latitude = -23.105, bearing = null)
+        phone.startAlerts()
+        val seen = phone.drive(from = -23.105, to = -23.1005, kmh = 70, informed = false)
+        val (latitude, state) = seen.last()
+        assertEquals("$state", 70.0, state.speedKmh.toDouble(), 15.0)
+        assertTrue("sem aviso em $latitude: $state", state.ahead.first().announced)
+    }
+
     /** A fala de encerramento segura o serviço por 3,5 s. O pedido de iniciar chega bem na hora em que ele ia sair. */
     @Test
     fun iniciarNoFimDoEncerramentoNaoSePerde() {

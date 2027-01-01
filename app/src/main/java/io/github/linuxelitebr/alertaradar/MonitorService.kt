@@ -30,6 +30,7 @@ import io.github.linuxelitebr.alertaradar.core.EngineResult
 import io.github.linuxelitebr.alertaradar.core.Fix
 import io.github.linuxelitebr.alertaradar.core.GpsLoss
 import io.github.linuxelitebr.alertaradar.core.Marking
+import io.github.linuxelitebr.alertaradar.core.Motion
 import io.github.linuxelitebr.alertaradar.core.Speech
 import io.github.linuxelitebr.alertaradar.map.MapDownloads
 import io.github.linuxelitebr.alertaradar.map.NearbyRoads
@@ -58,6 +59,7 @@ class MonitorService : Service(), LocationListener {
     private lateinit var wakeLock: PowerManager.WakeLock
     private var engine: AlertEngine? = null
     private var roads: NearbyRoads? = null
+    private var motion = Motion()
     private var lastFixAt = 0L
     private var loss = GpsLoss(0)
     private var shownGps: GpsStatus? = null
@@ -141,6 +143,7 @@ class MonitorService : Service(), LocationListener {
         wakeLock.acquire()
 
         engine = null
+        motion = Motion()
         shownGps = null
         lastFixAt = SystemClock.elapsedRealtime()
         loss = GpsLoss(lastFixAt)
@@ -187,12 +190,13 @@ class MonitorService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         lastFixAt = SystemClock.elapsedRealtime()
-        val fix = Fix(
+        val fix = motion.fix(
             latitude = location.latitude,
             longitude = location.longitude,
-            speedMps = if (location.hasSpeed()) location.speed.toDouble() else 0.0,
+            speedMps = if (location.hasSpeed()) location.speed.toDouble() else null,
             bearing = if (location.hasBearing()) location.bearing.toDouble() else null,
             accuracyMeters = if (location.hasAccuracy()) location.accuracy.toDouble() else 0.0,
+            at = location.elapsedRealtimeNanos / 1_000_000,
         )
         Monitor.lastFix = Monitor.LastFix(fix, lastFixAt)
         val result = evaluate(fix)
