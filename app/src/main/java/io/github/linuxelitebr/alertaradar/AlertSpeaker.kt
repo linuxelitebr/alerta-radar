@@ -268,6 +268,7 @@ class AlertSpeaker private constructor(private val context: Context) {
     private fun retry() {
         // Uma fala que não é de radar não pode gastar a reconexão, que só se repete depois de um tempo.
         if (queue.speaking?.background == true) {
+            tts.stop()
             next()
             return
         }
