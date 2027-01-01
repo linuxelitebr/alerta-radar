@@ -237,7 +237,7 @@ class MonitorService : Service(), LocationListener {
 
     private suspend fun watch() {
         while (currentCoroutineContext().isActive) {
-            delay(2_000)
+            delay(1_000)
             val now = SystemClock.elapsedRealtime()
             val receiving = Monitor.state.value.gps.let { it == GpsStatus.OK || it == GpsStatus.IMPRECISE }
             if (receiving && now - lastFixAt > GPS_TIMEOUT_MS) setGps(GpsStatus.SEARCHING)
@@ -362,7 +362,9 @@ class MonitorService : Service(), LocationListener {
         private const val CHANNEL_PROBLEM = "problem"
         private const val NOTIFICATION_ID = 1
         private const val NOTIFICATION_PROBLEM_ID = 2
-        private const val GPS_TIMEOUT_MS = 8_000L
+
+        /** Só na tela. Distância e velocidade paradas enganam, mas uma ou duas posições perdidas são comuns. */
+        private const val GPS_TIMEOUT_MS = 4_000L
         private const val GPS_LOSS_MS = 15_000L
         private const val GPS_FIRST_FIX_MS = 60_000L
         private const val STOP_SPEECH_MS = 3_500L

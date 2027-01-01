@@ -45,10 +45,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -59,6 +61,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -104,7 +107,7 @@ private class Reading(val monitor: MonitorState) {
 
 /** Tamanho que acompanha o desenho, não a fonte do sistema: estes números já são enormes. */
 @Composable
-private fun Dp.asText() = with(LocalDensity.current) { toSp() }
+internal fun Dp.asText() = with(LocalDensity.current) { toSp() }
 
 @Composable
 fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, onClassify: (() -> Unit)? = null) {
@@ -157,7 +160,7 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, 
 /** O botão de marcar fica apagado sem boa precisão, mas não some: quem o procura precisa saber por quê. */
 @Composable
 private fun BottomBar(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit) = Row(
-    Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp),
+    Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     HoldToStop(actions.stop, Modifier.weight(1f))
     AddButton(ready = state.monitor.canMark, pending = state.pending.size, onAdd)
@@ -260,8 +263,8 @@ private fun Situation(reading: Reading) {
 private fun NextPoint(reading: Reading, modifier: Modifier) {
     val next = reading.next ?: return
     Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(next.point.type.label, Modifier.weight(1f), fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium)
+        LabelAndDistance {
+            Text(next.point.type.label, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium)
             Text(
                 formatDistance(next.distance),
                 fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
@@ -278,6 +281,26 @@ private fun NextPoint(reading: Reading, modifier: Modifier) {
                     )
                 },
         )
+    }
+}
+
+/** Encolhe o nome quando a maior palavra não cabe ao lado da distância: "Semáforo" partido no meio atrapalha a leitura. */
+@Composable
+private fun LabelAndDistance(content: @Composable () -> Unit) = Layout(content, Modifier.fillMaxWidth()) { items, constraints ->
+    val width = constraints.maxWidth
+    val distance = items[1].measure(Constraints(maxWidth = width))
+    val free = (width - distance.width - 8.dp.roundToPx()).coerceAtLeast(1)
+    val needed = items[0].minIntrinsicWidth(Constraints.Infinity).coerceAtLeast(1)
+    val scale = (free.toFloat() / needed).coerceAtMost(1f)
+    val label = items[0].measure(Constraints(maxWidth = maxOf(free, needed)))
+    val height = maxOf((label.height * scale).roundToInt(), distance.height)
+    layout(width, height) {
+        label.placeWithLayer(0, (height - label.height) / 2) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0.5f)
+        }
+        distance.place(width - distance.width, (height - distance.height) / 2)
     }
 }
 
@@ -315,7 +338,7 @@ private fun HoldToStop(onStop: () -> Unit, modifier: Modifier = Modifier) {
     var progress by remember { mutableFloatStateOf(0f) }
     val description = stringResource(R.string.stop)
     Box(
-        modifier.fillMaxWidth().height(60.dp).clip(CircleShape)
+        modifier.fillMaxWidth().heightIn(min = 60.dp).clip(CircleShape)
             .drawBehind { drawRect(Palette.Outline, size = Size(size.width * progress, size.height)) }
             .border(2.dp, if (progress > 0) Palette.Ink else Palette.Outline, CircleShape)
             .pointerInput(Unit) {
@@ -345,7 +368,8 @@ private fun HoldToStop(onStop: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Text(
             stringResource(if (progress > 0) R.string.keep_holding else R.string.hold_to_stop),
-            fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+            Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         )
     }
 }
