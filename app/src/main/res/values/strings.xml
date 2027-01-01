@@ -67,7 +67,11 @@
     <string name="map_closer">Aproximar</string>
     <string name="map_farther">Afastar</string>
     <string name="map_elsewhere">Abrir em outro app</string>
-    <string name="map_missing">Os pontos já aparecem. Para ver as estradas e cidades, baixe o mapa do Brasil.</string>
+    <string name="map_no_limit">Limite não informado</string>
+    <string name="map_sources">Fonte: %1$s</string>
+    <string name="map_locating">Procurando sua posição…</string>
+    <string name="map_streets">Baixar as ruas deste estado</string>
+    <string name="map_missing">Para ver as estradas e cidades, baixe o mapa do Brasil.</string>
     <string name="map_get">Baixar mapa</string>
     <string name="map_no_position">Não achei a sua posição. Confira se a localização está ligada.</string>
     <string name="map_need_location">Para mostrar onde você está, libere em Permissões > Localização.</string>
@@ -76,9 +80,12 @@
     <string name="source_community">Comunidade</string>
     <string name="source_mine">Meus pontos</string>
 
-    <string name="maps_button">Baixar mapas</string>
+    <string name="maps_button">Mapas</string>
+    <string name="maps_here">No aparelho</string>
+    <string name="maps_available">Para baixar</string>
+    <string name="maps_waiting">Na fila</string>
     <string name="maps_title">Mapas</string>
-    <string name="maps_help">O do Brasil mostra estradas, avenidas e cidades. Os dos estados acrescentam as ruas. Depois de baixar, funcionam sem internet.</string>
+    <string name="maps_help">O do Brasil mostra estradas, avenidas e cidades. Os dos estados acrescentam as ruas. Prefira baixar no Wi-Fi; depois, funcionam sem internet.</string>
     <string name="maps_list">Ver mapas disponíveis</string>
     <string name="maps_listing">Buscando…</string>
     <string name="maps_size">%1$.1f MB</string>
@@ -87,7 +94,7 @@
     <string name="maps_download">Baixar</string>
     <string name="maps_update">Atualizar</string>
     <string name="maps_remove">Apagar</string>
-    <string name="maps_remove_confirm">Apagar o mapa: %1$s? Você pode baixar de novo depois.</string>
+    <string name="maps_remove_confirm">Apagar o mapa “%1$s”? Você pode baixar de novo depois.</string>
     <string name="maps_offline">Não foi possível baixar. Confira a internet e tente de novo.</string>
     <string name="maps_no_space">Falta espaço no aparelho.</string>
     <string name="maps_damaged">O arquivo chegou com defeito e foi descartado. Tente de novo.</string>

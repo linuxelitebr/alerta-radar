@@ -51,6 +51,7 @@ data class ScreenState(
     val me: Position? = null,
     /** Já liberou a localização: o mapa pode abrir nela sem perguntar nada. */
     val canLocate: Boolean = false,
+    val locating: Boolean = false,
 )
 
 class ScreenActions(
@@ -82,7 +83,8 @@ class ScreenActions(
     val addTile: () -> Unit = {},
     val allowBluetooth: () -> Unit = {},
     val openBluetoothSettings: () -> Unit = {},
-    val locate: () -> Unit = {},
+    /** true se a pessoa tocou no botão; false ao abrir o mapa, quando uma falha não merece aviso. */
+    val locate: (Boolean) -> Unit = {},
     val stopLocating: () -> Unit = {},
     /** Lê arquivos. Quem chama fecha. */
     val openMaps: () -> MapSet? = { null },
@@ -90,6 +92,7 @@ class ScreenActions(
     val downloadMap: (MapOffer) -> Unit = {},
     val cancelMap: (String) -> Unit = {},
     val removeMap: (String) -> Unit = {},
+    val dismissMapError: () -> Unit = {},
 )
 
 enum class Page { HOME, TYPES, HOW, ABOUT, DATA, MINE, PENDING, QUICK, MAP, MAP_FILES }

@@ -64,8 +64,9 @@ class MainActivity : ComponentActivity() {
     }
     private val maps by lazy { MapDownloads.get(this) }
     private var me by mutableStateOf<Position?>(null)
+    private var locating by mutableStateOf(false)
     private var canLocate by mutableStateOf(false)
-    private val locator by lazy { Locator(this, { me = it }, { toast(R.string.map_no_position) }) }
+    private val locator by lazy { Locator(this, { me = it }, { toast(R.string.map_no_position) }, { locating = it }) }
     private val demo by lazy { BeepDemo(this, speaker, lifecycleScope) }
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -76,7 +77,7 @@ class MainActivity : ComponentActivity() {
     /** Separada da que inicia os alertas: aqui a pessoa só quer se ver no mapa. */
     private val mapPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         canLocate = Locator.isAllowed(this)
-        if (canLocate) locator.find() else toast(R.string.map_need_location)
+        if (canLocate) locator.find(asked = true) else toast(R.string.map_need_location)
     }
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -227,6 +228,7 @@ class MainActivity : ComponentActivity() {
                             maps = mapFiles,
                             me = me,
                             canLocate = canLocate,
+                            locating = locating,
                         ),
                         actions = actions,
                     )
@@ -285,8 +287,8 @@ class MainActivity : ComponentActivity() {
         addTile = ::addTile,
         allowBluetooth = ::allowBluetooth,
         openBluetoothSettings = screens::bluetoothSettings,
-        locate = {
-            if (Locator.isAllowed(this)) locator.find() else mapPermission.launch(Locator.PERMISSIONS)
+        locate = { asked ->
+            if (Locator.isAllowed(this)) locator.find(asked) else mapPermission.launch(Locator.PERMISSIONS)
         },
         stopLocating = { locator.stop() },
         openMaps = { maps.store.open() },
@@ -294,6 +296,7 @@ class MainActivity : ComponentActivity() {
         downloadMap = { maps.download(it) },
         cancelMap = { maps.cancel(it) },
         removeMap = { maps.remove(it) },
+        dismissMapError = { maps.dismissError() },
     )
 
     private fun updateSeen() = settings.update { it.copy(updateSeenAt = System.currentTimeMillis()) }

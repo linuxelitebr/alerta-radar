@@ -21,11 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.linuxelitebr.alertaradar.MessageDialog
 import io.github.linuxelitebr.alertaradar.Palette
 import io.github.linuxelitebr.alertaradar.PrimaryButton
-import io.github.linuxelitebr.alertaradar.Problem
 import io.github.linuxelitebr.alertaradar.R
 import io.github.linuxelitebr.alertaradar.ScreenActions
 import io.github.linuxelitebr.alertaradar.ScreenState
@@ -34,6 +36,8 @@ import io.github.linuxelitebr.alertaradar.Title
 import io.github.linuxelitebr.alertaradar.core.map.InstalledMap
 import io.github.linuxelitebr.alertaradar.core.map.MapOffer
 import io.github.linuxelitebr.alertaradar.core.map.MapStore
+import java.text.Collator
+import java.util.Locale
 
 /** Os mapas do aparelho e os que dá para baixar. Nada aqui usa a internet antes de um toque. */
 @Composable
@@ -42,10 +46,11 @@ fun MapFilesPage(state: ScreenState, actions: ScreenActions, back: () -> Unit) =
     var removing by remember { mutableStateOf<InstalledMap?>(null) }
     Title(stringResource(R.string.maps_title), back)
     Text(stringResource(R.string.maps_help), Modifier.padding(top = 16.dp, bottom = 16.dp), color = Palette.Muted)
-    maps.error?.let { Problem(it) }
-    if (maps.error != null) Spacer(Modifier.height(16.dp))
+    // Diálogo: no fim da lista, um aviso no topo não seria visto.
+    maps.error?.let { MessageDialog(stringResource(it), actions.dismissMapError) }
 
     val offers = maps.offers.orEmpty().associateBy { it.code }
+    if (maps.installed.isNotEmpty()) Section(R.string.maps_here)
     for (map in maps.installed) {
         val newer = offers[map.code]?.takeIf { it.date > map.date }
         MapRow(map.name, stringResource(R.string.maps_installed, size(map.bytes), day(map.date)), maps.progress[map.code], {
@@ -56,7 +61,9 @@ fun MapFilesPage(state: ScreenState, actions: ScreenActions, back: () -> Unit) =
         }
     }
     val present = maps.installed.map { it.code }.toSet()
-    for (offer in maps.offers.orEmpty().filter { it.code !in present }.sortedWith(order)) {
+    val missing = maps.offers.orEmpty().filter { it.code !in present }.sortedWith(order)
+    if (missing.isNotEmpty()) Section(R.string.maps_available)
+    for (offer in missing) {
         MapRow(offer.name, size(offer.bytes), maps.progress[offer.code], { actions.cancelMap(offer.code) }) {
             RowButton(R.string.maps_download) { actions.downloadMap(offer) }
         }
@@ -82,7 +89,15 @@ fun MapFilesPage(state: ScreenState, actions: ScreenActions, back: () -> Unit) =
     }
 }
 
-private val order = compareBy<MapOffer>({ it.code != MapStore.COUNTRY_CODE }, { it.name })
+/** Em português, "Pará" vem antes de "Paraíba", e não depois de todos sem acento. */
+private val order = compareBy<MapOffer> { it.code != MapStore.COUNTRY_CODE }
+    .thenBy(Collator.getInstance(Locale.forLanguageTag("pt-BR"))) { it.name }
+
+@Composable
+private fun Section(title: Int) = Text(
+    stringResource(title), Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
+    fontWeight = FontWeight.SemiBold,
+)
 
 @Composable
 private fun MapRow(name: String, detail: String, progress: Int?, cancel: () -> Unit, buttons: @Composable () -> Unit) {
@@ -94,7 +109,11 @@ private fun MapRow(name: String, detail: String, progress: Int?, cancel: () -> U
         Column(Modifier.weight(1f)) {
             Text(name)
             Text(
-                if (progress == null) detail else stringResource(R.string.maps_progress, progress),
+                when (progress) {
+                    null -> detail
+                    MapsState.WAITING -> stringResource(R.string.maps_waiting)
+                    else -> stringResource(R.string.maps_progress, progress)
+                },
                 color = Palette.Muted, style = MaterialTheme.typography.bodySmall,
             )
         }

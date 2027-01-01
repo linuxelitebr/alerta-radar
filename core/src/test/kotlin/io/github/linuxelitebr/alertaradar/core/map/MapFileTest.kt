@@ -101,6 +101,17 @@ class MapFileTest {
     }
 
     @Test
+    fun `sabe se ha ruas perto do centro`() {
+        MapSet(listOf(MapFile.open(sample("br.mapa")), MapFile.open(sample("sp.mapa")))).use { maps ->
+            assertTrue(maps.hasStreetsAt(MapCamera.at(-23.0, -46.0, 14.0)))
+            assertFalse(maps.hasStreetsAt(MapCamera.at(-22.0, -45.0, 14.0)))
+        }
+        MapSet(listOf(MapFile.open(sample("br.mapa")))).use {
+            assertFalse(it.hasStreetsAt(MapCamera.at(-23.0, -46.0, 14.0)))
+        }
+    }
+
+    @Test
     fun `um nome por via em cada celula`() {
         fun line(name: String, kind: Int, length: Float) = MapLine(kind, "", name, floatArrayOf(0f, 0f, length, 0f))
         val lines = listOf(line("A", 5, 1f), line("A", 5, 9f), line("", 5, 50f), line("B", 2, 3f))

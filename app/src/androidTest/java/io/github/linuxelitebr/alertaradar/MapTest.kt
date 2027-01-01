@@ -25,6 +25,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 
 /** Usa os mapas fictícios dos testes do core. Nada aqui acessa a rede: o servidor é simulado. */
 @RunWith(AndroidJUnit4::class)
@@ -34,6 +35,7 @@ class MapTest {
     private val scope = CoroutineScope(Job() + Dispatchers.IO)
     private val requests = CopyOnWriteArrayList<String>()
     private var connected = true
+    private var gate = CountDownLatch(0)
     private val camera = AlertPoint(-23.0, -46.0, AlertType.FIXED_CAMERA, 60)
     private val bump = AlertPoint(-23.0, -46.0, AlertType.SPEED_BUMP, null)
 
@@ -47,6 +49,7 @@ class MapTest {
 
     @After
     fun tearDown() {
+        gate.countDown()
         scope.cancel()
         phone.turnOff()
         folder.deleteRecursively()
@@ -57,7 +60,11 @@ class MapTest {
         open(listOf(camera))
         phone.waitForButton(R.string.map_title).click()
         phone.waitForText("Radar fixo")
-        phone.waitForText(text(R.string.limit, 60) + " · OpenStreetMap")
+        phone.waitForText(text(R.string.limit, 60))
+        phone.waitForText(text(R.string.map_sources, "OpenStreetMap"))
+        phone.device.pressBack()
+        phone.waitFor("cartão fechado") { !phone.shows("Radar fixo") }
+        phone.waitForText(text(R.string.map_page))
     }
 
     @Test
@@ -67,6 +74,10 @@ class MapTest {
         Thread.sleep(1_000)
         assertFalse(phone.shows("Lombada"))
         phone.waitForText(text(R.string.map_bumps)).click()
+        // Sem mapa, a página abre de longe, e as lombadas só aparecem de perto.
+        phone.waitForText(text(R.string.map_bumps_far))
+        repeat(4) { phone.waitForButton(R.string.map_closer).click() }
+        phone.waitFor("aviso das lombadas some") { !phone.shows(text(R.string.map_bumps_far)) }
         phone.waitForButton(R.string.map_title).click()
         phone.waitForText("Lombada")
     }
@@ -74,7 +85,7 @@ class MapTest {
     @Test
     fun baixaEApagaUmMapa() {
         val maps = open(listOf(camera))
-        phone.waitForText(text(R.string.map_get)).click()
+        phone.waitForText(text(R.string.maps_button)).click()
         phone.waitForText(text(R.string.maps_list))
         assertEquals("usou a internet sem a pessoa pedir", emptyList<String>(), requests)
         phone.waitForText(text(R.string.maps_list)).click()
@@ -97,12 +108,30 @@ class MapTest {
     }
 
     @Test
+    fun oSegundoDownloadEsperaNaFilaEPodeSerCancelado() {
+        gate = CountDownLatch(1)
+        val maps = open(listOf(camera))
+        phone.waitForText(text(R.string.map_get)).click()
+        phone.waitForText("São Paulo")
+        phone.device.findObjects(By.text(text(R.string.maps_download))).forEach { it.click() }
+        phone.waitForText(text(R.string.maps_progress, 0))
+        phone.waitForText(text(R.string.maps_waiting))
+        phone.device.findObjects(By.text(text(R.string.cancel))).maxBy { it.visibleCenter.y }.click()
+        phone.waitFor("fora da fila") { !phone.shows(text(R.string.maps_waiting)) }
+        gate.countDown()
+        phone.waitFor("só o primeiro baixado") {
+            maps.state.value.run { progress.isEmpty() && installed.map { it.code } == listOf("BR") }
+        }
+    }
+
+    @Test
     fun semInternetAvisaEContinuaNaPagina() {
         connected = false
         open(listOf(camera))
+        // O botão do aviso já pede a lista.
         phone.waitForText(text(R.string.map_get)).click()
-        phone.waitForText(text(R.string.maps_list)).click()
         phone.waitForText(text(R.string.maps_offline))
+        phone.waitForText(text(R.string.ok)).click()
         phone.waitForText(text(R.string.maps_list))
     }
 
@@ -118,7 +147,7 @@ class MapTest {
                 ScreenState(countByType = data.countByType, data = data, maps = files, me = Position(-23.0, -46.0)),
                 ScreenActions(
                     openMaps = { maps.store.open() }, listMaps = maps::list, downloadMap = maps::download,
-                    cancelMap = maps::cancel, removeMap = maps::remove,
+                    cancelMap = maps::cancel, removeMap = maps::remove, dismissMapError = maps::dismissError,
                 ),
             )
         }
@@ -132,8 +161,13 @@ class MapTest {
         requests += name
         if (!connected) throw IOException("sem rede")
         val map = InstrumentationRegistry.getInstrumentation().context.assets.open("br.mapa").readBytes()
-        if (name == "br-teste.mapa") return map.inputStream()
+        if (name == "br-teste.mapa") {
+            gate.await()
+            return map.inputStream()
+        }
         val hash = MessageDigest.getInstance("SHA-256").digest(map).joinToString("") { "%02x".format(it) }
-        return "BR;Brasil;2026-12-28;${map.size};$hash;br-teste.mapa\n".byteInputStream()
+        return listOf("BR;Brasil", "SP;São Paulo").joinToString("") {
+            "$it;2026-12-28;${map.size};$hash;br-teste.mapa\n"
+        }.byteInputStream()
     }
 }

@@ -2,6 +2,7 @@ package io.github.linuxelitebr.alertaradar.map
 
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -63,6 +64,17 @@ class MapPosition(start: MapCamera) {
         }
     }
 
+    fun shift(scope: CoroutineScope, dy: Float, density: Float) {
+        hold()
+        gliding = scope.launch {
+            var last = 0f
+            AnimationState(0f).animateTo(dy) {
+                camera = camera.pan(0f, value - last, density)
+                last = value
+            }
+        }
+    }
+
     fun hold() {
         gliding?.cancel()
     }
@@ -103,7 +115,11 @@ fun MapView(
                     onDoubleTap = { position.camera = position.camera.zoomBy(1.0, it, size, density) },
                     onTap = { tap ->
                         val frame = MapFrame(position.camera, size.width.toFloat(), size.height.toFloat(), density)
-                        onSelect(points?.nearest(frame, shownGroups(groups, frame), tap.x, tap.y, TOUCH * density))
+                        val point = points?.nearest(frame, shownGroups(groups, frame), tap.x, tap.y, TOUCH * density)
+                        onSelect(point)
+                        // O cartão que abre embaixo taparia o ponto.
+                        val hidden = tap.y - (size.height - CARD * density)
+                        if (point != null && hidden > 0) position.shift(scope, -hidden, density)
                     },
                 )
             },
@@ -173,4 +189,7 @@ private fun Offset.isSpecified() = this != Offset.Unspecified
 
 /** Distância do dedo ao ponto, em dp. */
 private const val TOUCH = 28f
+
+/** Altura do cartão do ponto, com folga, em dp. */
+private const val CARD = 180f
 const val BUMP_ZOOM = 12.0

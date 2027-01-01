@@ -9,6 +9,7 @@ import io.github.linuxelitebr.alertaradar.core.map.MapOffer
 import io.github.linuxelitebr.alertaradar.core.map.MapStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,11 +31,15 @@ data class MapsState(
     /** null até a pessoa pedir a lista. */
     val offers: List<MapOffer>? = null,
     val listing: Boolean = false,
-    /** Sigla do mapa e quanto já baixou, de 0 a 100. */
+    /** Sigla do mapa e quanto já baixou, de 0 a 100, ou [WAITING] se outro está na frente. */
     val progress: Map<String, Int> = emptyMap(),
     /** Texto do último problema. */
     val error: Int? = null,
-)
+) {
+    companion object {
+        const val WAITING = -1
+    }
+}
 
 /** Baixa um mapa por vez, só quando a pessoa pede. Continua se ela sair da página, e para se o app fechar. */
 class MapDownloads(val store: MapStore, private val scope: CoroutineScope) {
@@ -42,6 +47,7 @@ class MapDownloads(val store: MapStore, private val scope: CoroutineScope) {
     val state: StateFlow<MapsState> = mutable.asStateFlow()
 
     private val oneAtATime = Mutex()
+    private val waiting = ConcurrentHashMap<String, Job>()
     private val cancelled = ConcurrentHashMap.newKeySet<String>()
 
     init {
@@ -71,9 +77,10 @@ class MapDownloads(val store: MapStore, private val scope: CoroutineScope) {
     fun download(offer: MapOffer) {
         if (offer.code in state.value.progress) return
         cancelled -= offer.code
-        mutable.update { it.copy(progress = it.progress + (offer.code to 0), error = null) }
-        scope.launch {
+        mutable.update { it.copy(progress = it.progress + (offer.code to MapsState.WAITING), error = null) }
+        waiting[offer.code] = scope.launch {
             val result = oneAtATime.withLock {
+                mutable.update { it.copy(progress = it.progress + (offer.code to 0)) }
                 store.install(offer, { offer.code in cancelled }) { bytes ->
                     val percent = (100 * bytes / offer.bytes).toInt().coerceAtMost(100)
                     if (state.value.progress[offer.code] != percent) {
@@ -92,8 +99,14 @@ class MapDownloads(val store: MapStore, private val scope: CoroutineScope) {
         }
     }
 
+    fun dismissError() = mutable.update { it.copy(error = null) }
+
     fun cancel(code: String) {
         cancelled += code
+        // Na fila não há o que interromper: sai dela já, sem esperar a vez.
+        if (state.value.progress[code] != MapsState.WAITING) return
+        waiting[code]?.cancel()
+        mutable.update { it.copy(progress = it.progress - code) }
     }
 
     fun remove(code: String) {

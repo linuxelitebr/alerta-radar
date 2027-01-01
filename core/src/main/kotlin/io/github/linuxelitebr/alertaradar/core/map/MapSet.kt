@@ -1,6 +1,7 @@
 package io.github.linuxelitebr.alertaradar.core.map
 
 import java.io.Closeable
+import kotlin.math.floor
 
 /** Os níveis de detalhe dos arquivos, e em que ampliação cada um aparece. */
 object MapLevel {
@@ -29,6 +30,15 @@ data class CellKey(val file: Int, val level: Int, val column: Int, val row: Int)
 class MapSet(private val files: List<MapFile>) : Closeable {
     val isEmpty get() = files.isEmpty()
     val hasCountry get() = files.any { MapLevel.NEAR in it.levels }
+
+    /** Há ruas de um estado baixado na célula do centro ou nas vizinhas. */
+    fun hasStreetsAt(camera: MapCamera): Boolean = files.any { file ->
+        if (MapLevel.STREET !in file.levels) return@any false
+        val side = file.side(MapLevel.STREET)
+        val column = floor(Mercator.longitude(camera.x) / side).toInt()
+        val row = floor(Mercator.latitude(camera.y) / side).toInt()
+        (-1..1).any { dx -> (-1..1).any { dy -> file.has(MapLevel.STREET, column + dx, row + dy) } }
+    }
 
     fun visible(frame: MapFrame): List<CellKey> = MapLevel.shownAt(frame.camera.zoom).flatMap { level ->
         val owners = files.withIndex().filter { level in it.value.levels }

@@ -163,7 +163,7 @@ fun Notice(
 }
 
 @Composable
-private fun Dismiss(onClick: () -> Unit) {
+fun Dismiss(onClick: () -> Unit) {
     val description = stringResource(R.string.dismiss)
     Box(
         // A área de toque é maior que o X; o deslocamento alinha o desenho à margem do cartão.
