@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
@@ -160,14 +161,14 @@ fun Choice(options: List<Pair<Int, String>>, value: Int, onSelect: (Int) -> Unit
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit) {
     Button(onClick, Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
-        Text(text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text(text, fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
 fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(onClick, modifier.fillMaxWidth().heightIn(min = 60.dp)) {
-        Text(text, color = Palette.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = Palette.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     }
 }
 

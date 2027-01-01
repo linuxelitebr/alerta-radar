@@ -111,7 +111,7 @@ class AlertEngineTest {
         assertEquals(listOf(false, false), alarms(55.0, 61.0))
         // Oscilar em torno do limite não troca o som; chegar ao limite, sim.
         assertEquals(listOf(true, true, true, false, false, true), alarms(80.0, 63.0, 61.0, 60.4, 61.0, 63.0))
-        assertEquals(listOf<Boolean?>(true), alarms(50.0, limit = null))
+        assertEquals(listOf<Boolean?>(false), alarms(80.0, limit = null))
         assertEquals(listOf<Boolean?>(false), alarms(80.0, type = AlertType.TRAFFIC_LIGHT_CAMERA))
     }
 
@@ -239,6 +239,14 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `radar sem limite bipa com a mesma antecedencia, sem sirene`() {
+        fun start(limit: Int?) = beeps(90.0, point(limit = limit)).first { (_, proximity) -> proximity != null }
+        assertEquals(start(60).first, start(null).first, 0.1)
+        assertEquals(Proximity(start(60).second!!.stage, alarm = false, unknownLimit = true), start(null).second)
+        assertFalse(start(60).second!!.unknownLimit)
+    }
+
+    @Test
     fun `radar sem limite nao esconde o limite do vizinho`() {
         // No mesmo lugar, uma fala só, com o limite conhecido; a ordem não importa.
         for (gap in listOf(-20.0, 20.0)) {
@@ -289,6 +297,28 @@ class AlertEngineTest {
         assertTrue(near.isNotEmpty() && near.all { (_, proximity) -> proximity?.alarm == false })
         val after = beeps(88.0, *parallelRoads()).filter { (at, _) -> at > 1 }
         assertTrue(after.all { (_, proximity) -> proximity?.alarm != true })
+    }
+
+    @Test
+    fun `de longe sirene e tela seguem a fala com o limite de cada pista`() {
+        // A base traz primeiro o radar da local: o limite dele não pode valer para quem está na expressa.
+        val slow = point(right = 45.0, limit = 60)
+        val roads = arrayOf(point(forward = 25.0, limit = 90), point(forward = 20.0, right = 22.0, limit = 70), slow)
+        val config = AlertConfig(progressiveBeeps = true)
+        fun far(kmh: Double): List<EngineResult> {
+            val engine = engine(*roads, config = config)
+            return generateSequence(-600.0) { it + kmh / 3.6 }.takeWhile { it < -310 }.map {
+                val (y, x) = move(lat, lon, 0.0, it)
+                engine.update(Fix(y, x, kmh / 3.6, 0.0))
+            }.toList()
+        }
+        val inside = far(88.0)
+        assertTrue(inside.any { it.proximity != null })
+        assertTrue(inside.all { it.overLimit == null && it.proximity?.alarm != true })
+        assertEquals(listOf(listOf(90, 70, 60)), inside.map { it.ahead.single().lanes }.distinct())
+        // Acima do maior limite, é excesso em qualquer pista.
+        assertEquals(90, far(105.0).last().overLimit?.speedLimit)
+        assertEquals(true, far(105.0).last().proximity?.alarm)
     }
 
     @Test

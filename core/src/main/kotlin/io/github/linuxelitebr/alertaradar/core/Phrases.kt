@@ -3,12 +3,16 @@ package io.github.linuxelitebr.alertaradar.core
 import kotlin.math.roundToInt
 
 object Phrases {
+    private const val CHECK_LIMIT = " Confira o limite na placa."
+
     /** Texto falado, ou null quando o aviso é só o bipe. */
     fun of(event: AlertEvent): String? = when (event) {
         is AlertEvent.Arriving -> null
         is AlertEvent.SlowDown -> "Reduza! Limite ${event.point.speedLimit}."
         is AlertEvent.Another -> buildString {
             append(event.point.type.spokenAnother ?: event.point.type.spoken).append(" à frente.")
+            // Sem isto, pareceria valer o limite do radar anterior.
+            if (event.point.hasUnknownLimit) append(CHECK_LIMIT)
             if (event.overLimit) append(" Reduza.")
         }
         is AlertEvent.Approaching -> buildString {
@@ -26,14 +30,15 @@ object Phrases {
     }
 
     private fun limit(event: AlertEvent.Approaching) = when {
-        event.lanes.isNotEmpty() -> " Limite ${options(event.lanes)}, conforme a pista."
+        event.lanes.isNotEmpty() -> " Limite ${limits(event.lanes)}, conforme a pista."
         event.point.speedLimit != null -> " Limite ${event.point.speedLimit}."
         // Calar deixaria o motorista sem saber que falta a informação.
-        event.point.type.enforcesSpeed -> " Confira o limite na placa."
+        event.point.hasUnknownLimit -> CHECK_LIMIT
         else -> ""
     }
 
-    private fun options(limits: List<Int>) = limits.dropLast(1).joinToString(", ") + " ou " + limits.last()
+    /** "90, 70 ou 60". */
+    fun limits(limits: List<Int>) = limits.dropLast(1).joinToString(", ") + " ou " + limits.last()
 
     fun distance(meters: Double): String = when {
         meters < 40 -> "logo à frente"

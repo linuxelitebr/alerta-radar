@@ -20,6 +20,7 @@
     <string name="nothing_ahead">Nada nos próximos 2 km</string>
     <string name="waiting_to_move">Aguardando o carro andar</string>
     <string name="limit_ahead">Limite no próximo ponto: %1$d</string>
+    <string name="limit_lanes">Limite %1$s</string>
     <string name="ahead">Próximo ponto</string>
     <string name="near">CHEGANDO</string>
     <string name="within_limit">DENTRO DO LIMITE</string>
