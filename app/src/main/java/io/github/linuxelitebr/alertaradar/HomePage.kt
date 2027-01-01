@@ -87,6 +87,7 @@ fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
         Spacer(Modifier.weight(1f))
         val alerts = state.settings.alerts
         val shown = shownTypes(state)
+        LinkRow(stringResource(R.string.map_title)) { open(Page.MAP) }
         LinkRow(
             stringResource(R.string.types_title),
             stringResource(R.string.types_count, shown.count { it in alerts.enabledTypes }, shown.size),

@@ -4,6 +4,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não publicado]
 
+### Adicionado
+
+- "Mapa dos radares": mostra onde estão os radares, as lombadas e os pedágios, com filtro por tipo. O toque em um ponto diz o tipo, o limite e de qual base ele veio. É para usar com os alertas desligados.
+- O mapa é baixado dentro do app, se você quiser: o do Brasil traz estradas, avenidas e cidades, e o de cada estado acrescenta as ruas. O tamanho aparece antes, e depois ele funciona sem internet. O app continua pequeno.
+
 ### Mudado
 
 - "Verificar atualizações" agora consulta o GitHub e diz se há versão nova, com um botão para baixar. O lembrete de 60 dias faz a mesma verificação.

@@ -12,6 +12,11 @@ import androidx.compose.ui.Modifier
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.PendingPoint
+import io.github.linuxelitebr.alertaradar.core.map.MapOffer
+import io.github.linuxelitebr.alertaradar.core.map.MapSet
+import io.github.linuxelitebr.alertaradar.map.MapFilesPage
+import io.github.linuxelitebr.alertaradar.map.MapPage
+import io.github.linuxelitebr.alertaradar.map.MapsState
 
 data class ScreenState(
     val monitor: MonitorState = MonitorState(),
@@ -39,6 +44,13 @@ data class ScreenState(
     val notificationsOff: Boolean = false,
     val pairedDevices: List<PairedDevice> = emptyList(),
     val volumeLow: Boolean = false,
+    /** Os pontos, para a página do mapa. */
+    val data: AlertData? = null,
+    val maps: MapsState = MapsState(),
+    /** Onde a pessoa está, se o mapa já procurou. */
+    val me: Position? = null,
+    /** Já liberou a localização: o mapa pode abrir nela sem perguntar nada. */
+    val canLocate: Boolean = false,
 )
 
 class ScreenActions(
@@ -70,9 +82,17 @@ class ScreenActions(
     val addTile: () -> Unit = {},
     val allowBluetooth: () -> Unit = {},
     val openBluetoothSettings: () -> Unit = {},
+    val locate: () -> Unit = {},
+    val stopLocating: () -> Unit = {},
+    /** Lê arquivos. Quem chama fecha. */
+    val openMaps: () -> MapSet? = { null },
+    val listMaps: () -> Unit = {},
+    val downloadMap: (MapOffer) -> Unit = {},
+    val cancelMap: (String) -> Unit = {},
+    val removeMap: (String) -> Unit = {},
 )
 
-enum class Page { HOME, TYPES, HOW, ABOUT, DATA, MINE, PENDING, QUICK }
+enum class Page { HOME, TYPES, HOW, ABOUT, DATA, MINE, PENDING, QUICK, MAP, MAP_FILES }
 
 @Composable
 fun AppScreen(state: ScreenState, actions: ScreenActions) {
@@ -83,7 +103,8 @@ fun AppScreen(state: ScreenState, actions: ScreenActions) {
         }
         var page by rememberSaveable { mutableStateOf(Page.HOME) }
         val back = { page = Page.HOME }
-        BackHandler(page != Page.HOME, back)
+        val backToMap = { page = Page.MAP }
+        BackHandler(page != Page.HOME) { if (page == Page.MAP_FILES) backToMap() else back() }
         when (page) {
             Page.HOME -> Home(state, actions) { page = it }
             Page.TYPES -> Types(state, actions, back)
@@ -93,6 +114,8 @@ fun AppScreen(state: ScreenState, actions: ScreenActions) {
             Page.MINE -> MyPoints(state, actions, back)
             Page.PENDING -> PendingPage(state, actions, back)
             Page.QUICK -> QuickStart(state, actions, back)
+            Page.MAP -> MapPage(state, actions, back) { page = Page.MAP_FILES }
+            Page.MAP_FILES -> MapFilesPage(state, actions, backToMap)
         }
     }
 }

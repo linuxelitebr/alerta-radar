@@ -10,7 +10,13 @@ PACKAGE = "io.github.linuxelitebr.alertaradar"
 ACTIVITY = f"{PACKAGE}/.MainActivity"
 REMOTE = "/data/local/tmp"
 STRINGS = pathlib.Path(__file__).resolve().parents[2] / "app/src/main/res/values/strings.xml"
-GPS_WORKING = re.search(r'name="notification_running">([^<]+)<', STRINGS.read_text(encoding="utf-8"))[1]
+
+
+def text(name):
+    return re.search(rf'name="{name}">([^<]+)<', STRINGS.read_text(encoding="utf-8"))[1]
+
+
+GPS_WORKING = text("notification_running")
 
 
 def adb(*args, check=True, timeout=120):
@@ -80,6 +86,58 @@ class Phone:
         """Fecha a tela, para a próxima abertura criar outra: é aí que uma tela presa na memória aparece."""
         shell("input keyevent KEYCODE_BACK")
         self.wait("tela fechada", lambda: PACKAGE not in shell("dumpsys activity activities | grep -i ResumedActivity"))
+
+    def open(self):
+        """Abre pelo ícone, com os alertas desligados."""
+        shell(f"am start -W -n {ACTIVITY}")
+        self.settle()
+
+    def put_maps(self, *files):
+        folder = f"/data/data/{PACKAGE}/files/mapas"
+        shell(f"mkdir -p {folder}")
+        for file in files:
+            adb("push", str(file), f"{folder}/{file.name[:2]}.mapa")
+        shell(f"chown -R $(stat -c %u:%g /data/data/{PACKAGE}/files) {folder}; restorecon -R {folder}")
+
+    def find(self, label):
+        """O centro do que tem este texto ou descrição, ou None."""
+        shell("uiautomator dump /sdcard/tela.xml")
+        found = re.search(rf'(?:text|content-desc)="{re.escape(label)}"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',
+                          shell("cat /sdcard/tela.xml"))
+        if not found:
+            return None
+        left, top, right, bottom = map(int, found.groups())
+        return (left + right) // 2, (top + bottom) // 2
+
+    def tap(self, name, scroll=False):
+        label, spot = text(name), None
+        for _ in range(8):
+            spot = self.find(label)
+            if spot:
+                break
+            if scroll:
+                shell("input swipe 500 1500 500 600 400")
+            time.sleep(1)
+        if not spot:
+            raise SystemExit(f"Não apareceu na tela: {label}")
+        shell(f"input tap {spot[0]} {spot[1]}")
+
+    def browse_map(self, after=lambda: None):
+        """Abre o mapa, arrasta, aproxima e volta."""
+        self.tap("map_title", scroll=True)
+        x, y = self.wait_for("map_closer")
+        for _ in range(2):
+            shell("input swipe 300 900 600 1100 300; input swipe 600 1100 300 900 300")
+            shell("; ".join([f"input tap {x} {y}"] * 2))
+        time.sleep(1)
+        after()
+        self.tap("back")
+        self.wait_for("start_description")
+
+    def wait_for(self, name):
+        label, found = text(name), []
+        self.wait(label, lambda: found.append(self.find(label)) or found[-1])
+        return found[-1]
 
     def home(self):
         shell("input keyevent KEYCODE_HOME")

@@ -49,6 +49,15 @@ class AlertData private constructor(
     val index = AlertIndex(Merged((merged.points + community + personal).distinct(), merged.twins))
     val countByType: Map<AlertType, Int> = index.countByType()
 
+    /** De onde veio um ponto do mapa. Um radar que está nas duas bases vem das duas. */
+    fun sources(point: AlertPoint): List<Int> {
+        val same = listOfNotNull(point, index.twinOf(point))
+        return listOf(
+            base to R.string.source_base, open to R.string.source_open,
+            community to R.string.source_community, personal to R.string.source_mine,
+        ).filter { (points, _) -> same.any(points::contains) }.map { it.second }
+    }
+
     /** Procurar os pares custa mais que o resto, e marcar um ponto não os muda. */
     fun withPersonal(points: List<AlertPoint>) = AlertData(base, importedAt, open, community, points, merged)
 }

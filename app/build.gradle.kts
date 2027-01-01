@@ -33,6 +33,9 @@ android {
     // Pontos do OpenStreetMap e da comunidade, com licença aberta: entram em todos os APKs.
     sourceSets["main"].assets.directories.add(rootProject.file("dados").path)
 
+    // Os mapas fictícios dos testes do core servem também aos testes de tela.
+    sourceSets["androidTest"].assets.directories.add(rootProject.file("core/src/test/resources").path)
+
     signingConfigs {
         if (keystorePath != null) {
             create("release") {
