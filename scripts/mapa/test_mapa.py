@@ -75,6 +75,23 @@ class Cut(unittest.TestCase):
         self.assertEqual(len(rings), 1)
 
 
+class Stations(unittest.TestCase):
+    def test_public_stations_only(self):
+        self.assertIsNone(gerar.fuel_station({"amenity": "fuel", "access": "private"}))
+        self.assertIsNone(gerar.fuel_station({"place": "city", "name": "Cidade"}))
+        self.assertEqual(gerar.fuel_station({"amenity": "fuel"}), "")
+        self.assertEqual(gerar.fuel_station({"amenity": "fuel", "name": "Posto de Combustível"}), "")
+        self.assertEqual(gerar.fuel_station({"amenity": "fuel", "name": "Posto do Zé"}), "Posto do Zé")
+        self.assertEqual(gerar.fuel_station({"amenity": "fuel", "name": "Posto do Zé", "brand": "Shell"}), "Shell")
+
+    def test_same_station_twice(self):
+        cells = gerar.Cells()
+        gerar.add_stations(cells, [("", -46.0, -23.0), ("Shell", -46.0001, -23.0001), ("Ipiranga", -46.001, -23.0)])
+        names = sorted(name for places in cells.places.values() for _, _, name, _, _ in places)
+        self.assertEqual(names, ["Ipiranga", "Shell"])
+        self.assertEqual({key[0] for key in cells.places}, {gerar.STATIONS})
+
+
 class Coast(unittest.TestCase):
     bounds = (0, 0, 10, 10)
 
