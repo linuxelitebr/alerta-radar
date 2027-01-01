@@ -2,17 +2,19 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [0.12.0] - 2027-01-01
 
 ### Adicionado
 
-- "Mapa dos radares": filtro "Postos", desligado ao abrir, mostra os postos de combustível do OpenStreetMap. O toque em um deles diz a marca ou o nome. Quem já baixou o mapa do Brasil precisa atualizá-lo. Os postos não geram alerta.
-- Radares publicados por ANTT, DNIT, DERs, prefeituras e outros órgãos, reunidos pelo projeto Pardal. Somam-se aos do OpenStreetMap, sem repetir o aviso do mesmo radar. Fontes em [docs/DADOS.md](docs/DADOS.md#radares-oficiais).
+- Radares publicados por 22 órgãos, como ANTT, DNIT, DERs e prefeituras, reunidos pelo projeto Pardal. Somam-se aos do OpenStreetMap, sem repetir o aviso do mesmo radar. Fontes em [docs/DADOS.md](docs/DADOS.md#radares-oficiais).
 - Radares oficiais com sentido confirmado não avisam quem vem na pista contrária. Na dúvida, o app avisa.
+- "Chance de chuva", em "Como avisar": com os alertas ligados, o painel mostra a chance de chuva agora e na próxima hora, no caminho que você está seguindo. Se ela for provável, a linha fica azul, e a voz avisa uma vez, sem bipe e nunca por cima de um radar. "Provável" é quando pelo menos dois de três centros de previsão dão 60% ou mais.
+- A "Chance de chuva" começa desligada, porque envia a sua localização, arredondada para cerca de 1 km, ao Open-Meteo a cada 15 minutos. O resto do app continua sem enviar a localização a ninguém.
+- "Mapa dos radares": o filtro "Postos", desligado ao abrir, mostra os postos de combustível do OpenStreetMap. O toque em um deles diz a marca ou o nome. Os postos não geram alerta.
 
 ### Mudado
 
-- Com o mapa do Brasil baixado, os alertas também o usam: um radar depois de uma curva é avisado com a mesma antecedência de uma reta, e o radar de uma via paralela ou da pista contrária, quando afastado da sua, avisa sem mandar reduzir.
+- Com o mapa do Brasil baixado, os alertas também o usam. Um radar depois de uma curva é avisado com a mesma antecedência de uma reta. Um radar de via paralela ou da pista contrária, quando fica afastado da sua via, avisa sem mandar reduzir. Sem o mapa, os alertas funcionam como antes.
 
 ### Corrigido
 
@@ -20,7 +22,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Se o app de voz do Android congelasse, o GPS, os bipes e o painel paravam junto, sem aviso. Agora eles seguem, e o painel diz que a voz falta.
 - A falta de GPS era dita uma vez só. Agora a voz repete a cada 5 minutos, enquanto durar, e manda desligar a economia de bateria se for o caso.
 
-## [0.11.0] - 2027-01-02
+## [0.11.0] - 2027-01-01
 
 ### Adicionado
 
