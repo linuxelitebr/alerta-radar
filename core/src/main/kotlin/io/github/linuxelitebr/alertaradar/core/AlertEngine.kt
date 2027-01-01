@@ -94,6 +94,9 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
 
         /** Limites que a fala deste ponto já disse, um por pista. */
         var lanes = emptyList<Int>()
+
+        /** Limite dito na fala, que pode ter vindo de outro ponto do mesmo lugar. */
+        var limit: Int? = null
     }
 
     private val tracked = HashMap<AlertPoint, Tracked>()
@@ -220,11 +223,12 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         val leader = tracked.filter { (it, state) ->
             state.announced && it.type.group == point.type.group &&
                 areNeighbors(it, point) &&
-                (!isStricter(point.speedLimit, it.speedLimit) || point.speedLimit in state.lanes)
+                (!isStricter(point.speedLimit, state.limit) || point.speedLimit in state.lanes)
         }.keys.minByOrNull { distance(it, point) }
         // Num par de pistas, o segundo radar não é outro à frente: é o mesmo lugar.
         val sameSpot = leader != null && (isSameSpot(leader, point) || point.speedLimit in tracked[leader]?.lanes.orEmpty())
         val lanes = if (leader == null) lanes(fix, heading, item, nearby) else emptyList()
+        val known = point.copy(speedLimit = point.speedLimit ?: limitAround(fix, heading, point, nearby))
         tracked[point] = Tracked(
             announced = leader == null,
             rearmDistance = maxOf(warnDistance * 1.5, 400.0),
@@ -232,12 +236,21 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         ).apply {
             // Aviso dado já em cima do ponto: um bipe logo depois não acrescenta nada.
             arrivalDone = sameSpot || distance <= closeDistance(fix) * 1.3
-            slowDownDone = sameSpot && !isStricter(point.speedLimit, leader?.speedLimit) && tracked[leader]?.slowDownDone == true
+            slowDownDone = sameSpot && !isStricter(point.speedLimit, leader.speedLimit) && tracked[leader]?.slowDownDone == true
             this.lanes = lanes
+            limit = known.speedLimit
         }
         if (leader != null) return null
-        val highest = if (lanes.isEmpty()) point else point.copy(speedLimit = lanes.first())
-        return AlertEvent.Approaching(point, distance, isOverLimit(fix, highest), lanes)
+        val highest = if (lanes.isEmpty()) known else known.copy(speedLimit = lanes.first())
+        return AlertEvent.Approaching(known, distance, isOverLimit(fix, highest), lanes)
+    }
+
+    /** Uma base pode saber o limite que a outra não informa no mesmo lugar. */
+    private fun limitAround(fix: Fix, heading: Double, point: AlertPoint, nearby: List<Upcoming>): Int? {
+        if (!point.type.enforcesSpeed) return null
+        return nearby.filter {
+            it.point.type.enforcesSpeed && isSameSpot(it.point, point) && angleTo(fix, heading, it.point) <= 90
+        }.mapNotNull { it.point.speedLimit }.minOrNull()
     }
 
     /** A fala repetida some, mas bipes, "Reduza" e sirene seguem até o último ponto da fila. */

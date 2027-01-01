@@ -23,6 +23,7 @@
     <string name="ahead">Próximo ponto</string>
     <string name="near">CHEGANDO</string>
     <string name="within_limit">DENTRO DO LIMITE</string>
+    <string name="check_limit">CONFIRA O LIMITE</string>
     <string name="reduce_to">REDUZA PARA %1$d</string>
     <string name="over_short">REDUZA</string>
 

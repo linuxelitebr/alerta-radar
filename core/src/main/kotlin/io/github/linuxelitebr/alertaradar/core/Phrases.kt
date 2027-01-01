@@ -28,6 +28,8 @@ object Phrases {
     private fun limit(event: AlertEvent.Approaching) = when {
         event.lanes.isNotEmpty() -> " Limite ${options(event.lanes)}, conforme a pista."
         event.point.speedLimit != null -> " Limite ${event.point.speedLimit}."
+        // Calar deixaria o motorista sem saber que falta a informação.
+        event.point.type.enforcesSpeed -> " Confira o limite na placa."
         else -> ""
     }
 

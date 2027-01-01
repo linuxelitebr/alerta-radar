@@ -230,6 +230,32 @@ class AlertEngineTest {
         assertEquals(3, approaching.size)
     }
 
+    @Test
+    fun `radar sem limite avisa com a mesma antecedencia e sem reduza`() {
+        val known = engine(point(limit = 110)).drive(lat, lon, 0.0, 90.0)
+        val unknown = engine(point(limit = null)).drive(lat, lon, 0.0, 90.0)
+        assertEquals(known.single().distance, unknown.single().distance, 0.1)
+        assertNull(unknown.single().point.speedLimit)
+    }
+
+    @Test
+    fun `radar sem limite nao esconde o limite do vizinho`() {
+        // No mesmo lugar, uma fala só, com o limite conhecido; a ordem não importa.
+        for (gap in listOf(-20.0, 20.0)) {
+            val events = engine(point(limit = null), point(forward = gap, limit = 60)).drive(lat, lon, 0.0, 90.0)
+            val first = events.first() as AlertEvent.Approaching
+            assertEquals("$gap", 60, first.point.speedLimit)
+            assertTrue("$gap", first.overLimit)
+            assertEquals("$gap", 1, events.count { it is AlertEvent.Approaching })
+            assertEquals("$gap", 1, events.count { it is AlertEvent.SlowDown })
+        }
+        // Mais longe um do outro, o de limite conhecido ganha a própria fala.
+        val apart = engine(point(limit = null), point(forward = 60.0, limit = 60)).drive(lat, lon, 0.0, 90.0)
+        val spoken = apart.filterIsInstance<AlertEvent.Approaching>().map { it.point.speedLimit }
+        assertEquals(listOf(null, 60), spoken)
+        assertEquals(60, apart.filterIsInstance<AlertEvent.SlowDown>().single().point.speedLimit)
+    }
+
     /** Expressa, central e local, como na Marginal Tietê: um radar e um limite para cada pista. */
     private fun parallelRoads() = arrayOf(
         point(limit = 90),
@@ -360,6 +386,11 @@ class AlertEngineTest {
         assertEquals("Reduza! Limite 60.", Phrases.of(AlertEvent.SlowDown(p, 90.0)))
         assertEquals("Outro radar à frente.", Phrases.of(AlertEvent.Another(p, 50.0, false)))
         assertEquals("Outro radar à frente. Reduza.", Phrases.of(AlertEvent.Another(p, 50.0, true)))
+        val unknown = AlertEvent.Approaching(point(limit = null), 262.0, false)
+        assertEquals("Radar fixo a 250 metros. Confira o limite na placa.", Phrases.of(unknown))
+        assertEquals("Radar fixo à frente. Confira o limite na placa.", Phrases.late(unknown))
+        val light = point(type = AlertType.TRAFFIC_LIGHT_CAMERA, limit = null)
+        assertEquals("Semáforo com câmera a 250 metros.", Phrases.of(AlertEvent.Approaching(light, 262.0, false)))
         val bump = point(type = AlertType.SPEED_BUMP, limit = null)
         assertEquals("Outra lombada à frente.", Phrases.of(AlertEvent.Another(bump, 50.0, false)))
         assertEquals("Lombada a 80 metros.", Phrases.of(AlertEvent.Approaching(bump, 82.0, false)))
