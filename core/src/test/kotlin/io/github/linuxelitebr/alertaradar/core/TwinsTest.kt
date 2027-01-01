@@ -116,4 +116,13 @@ class TwinsTest {
             assertEquals(expected.toSet(), index.near(latitude, longitude, radius).toSet())
         }
     }
+
+    /** O ponto do OpenStreetMap pode ser o da outra pista: o par não herda o sentido. */
+    @Test
+    fun `par com radar oficial avisa dos dois lados`() {
+        val official = at(10.0, right = 5.0).copy(heading = 180)
+        assertEquals(listOf(null), Twins.union(listOf(at(0.0)), listOf(official)).map { it.heading })
+        assertEquals(listOf(180), Twins.union(emptyList(), listOf(official)).map { it.heading })
+        assertEquals(1, drive(listOf(at(0.0)), listOf(official)).size)
+    }
 }

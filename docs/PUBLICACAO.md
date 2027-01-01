@@ -69,7 +69,7 @@ Antes de publicar, `scripts/osm/trechos.py` percorre com o motor de alertas cerc
 
 Nos dois casos, a automação repete o percurso com os radares oficiais anteriores. Se o problema some, só eles ficam para trás. Se continua, a base nova conta como fora do normal. Um radar retirado de verdade também para a automação: confira e rode com `aceitar`.
 
-O teste não percebe o radar da pista contrária a menos de 20 m.
+O teste não percebe o aviso do radar da pista contrária a menos de 20 m. Um segundo teste confere se o [sentido](DADOS.md#radares-oficiais) dos radares oficiais bate com a pista onde eles estão.
 
 ### Configurar, uma vez
 

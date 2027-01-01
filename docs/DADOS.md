@@ -73,6 +73,14 @@ Entram só os radares ativos de fontes que dão a coordenada. Ficaram de fora:
 
 O limite de Fortaleza, João Pessoa, Juiz de Fora e Salvador não é usado, porque divergia das outras bases em cerca de 20% ou mais dos radares comparados.
 
+**Sentido.** Cerca de 940 pontos trazem o rumo do trânsito que o radar fiscaliza (`rumo 92`, em graus). O app não avisa desses radares quem vem na pista contrária. Na dúvida, avisa. O sentido só fica no arquivo quando:
+
+- a lista de ANTT, DNIT, DER-SP ou DER-GO o informa;
+- o ponto está a até 30 m de uma via de mão única nesse mesmo rumo, no OpenStreetMap;
+- a pista contrária também aparece, pelo menos 8 m mais longe.
+
+Se o radar forma par com um ponto do OpenStreetMap ou do arquivo importado, esse outro ponto continua avisando nos dois sentidos.
+
 **Para retirar uma fonte**, apague a linha dela em `SOURCES`, no começo de `scripts/atualizar_oficiais.py`, rode o script e abra um pull request com o resultado. Funciona mesmo com o Pardal fora do ar. Um radar que outra fonte também publica continua.
 
 ## Enviar pontos para a comunidade

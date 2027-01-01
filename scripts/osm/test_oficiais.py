@@ -23,6 +23,8 @@ def row(index=0, source="ANTT", kind="FIXED", limit="60", active="1", end=",", l
     return f"{latitude or -10 - index / 1000},-50.0,{kind},{limit},{source},{active},{end},90\n"
 
 
+# As duas pistas de uma rodovia, com o ponto na de rumo 90, o mesmo de row().
+ROADS = [official.vias.Road(5, 90, "1"), official.vias.Road(20, 270, "1")]
 FIVE = ["ANTT", "DER-SP", "DNIT", "CET-SP", "BHTRANS"]
 
 
@@ -45,14 +47,15 @@ class CollectTest(unittest.TestCase):
         self.assertEqual(2, len(self.lines(*rows)))
 
     def test_kinds_and_limits(self):
-        self.assertEqual(["-50.00000,-10.00000,Radar Fixo - ANTT@60"], self.lines(row()))
-        self.assertEqual(["-50.00000,-10.00000,Radar Fixo - ANTT"], self.lines(row(limit="")))
-        self.assertEqual(["-50.00000,-10.00000,Radar Fixo - ANTT"], self.lines(row(limit="300")))
-        self.assertEqual(["-50.00000,-10.00000,Semaforo com Camera - ANTT"], self.lines(row(kind="RED_LIGHT", limit="")))
-        self.assertEqual(["-50.00000,-10.00000,Semaforo com Radar - ANTT@60"], self.lines(row(kind="RED_LIGHT")))
+        self.assertEqual(["-50.00000,-10.00000,Radar Fixo - ANTT rumo 90@60"], self.lines(row()))
+        self.assertEqual(["-50.00000,-10.00000,Radar Fixo - ANTT rumo 90"], self.lines(row(limit="")))
+        self.assertEqual(["-50.00000,-10.00000,Radar Fixo - ANTT rumo 90"], self.lines(row(limit="300")))
+        self.assertEqual(["-50.00000,-10.00000,Semaforo com Camera - ANTT rumo 90"], self.lines(row(kind="RED_LIGHT", limit="")))
+        self.assertEqual(["-50.00000,-10.00000,Semaforo com Radar - ANTT rumo 90@60"], self.lines(row(kind="RED_LIGHT")))
 
     def test_source_is_kept_and_untrusted_limit_is_not(self):
-        self.assertEqual(["-50.00000,-10.00000,Radar Fixo - DNIT+DER-GO@60"], self.lines(row(source="DER-GO+DNIT+OSM")))
+        self.assertEqual(["-50.00000,-10.00000,Radar Fixo - DNIT+DER-GO rumo 90@60"], self.lines(row(source="DER-GO+DNIT+OSM")))
+        self.assertEqual(["-50.00000,-10.00000,Radar Fixo - DER-SP+CET-SP@60"], self.lines(row(source="CET-SP+DER-SP")))
         self.assertEqual(["-50.00000,-10.00000,Radar Fixo - PMF"], self.lines(row(source="PMF")))
 
     def test_section_has_both_ends(self):
@@ -89,6 +92,32 @@ class QualityTest(unittest.TestCase):
         with self.assertRaisesRegex(official.Refused, "3 pontos"):
             official.on_road(lines, [[]] * 3 + [["via"]] * 37)
 
+    def test_heading_needs_the_road(self):
+        road = official.vias.Road
+        own, other = road(5, 90, "1"), road(17, 271, "1")
+        self.assertTrue(official.is_certain(92, [own, other]))
+        doubts = {
+            "sem via": [],
+            "só a própria pista": [own],
+            "pista contrária": [road(5, 270, "1"), road(17, 90, "1")],
+            "pistas coladas": [own, road(12, 270, "1")],
+            "mão dupla": [road(5, 90, "0"), other],
+            "mão dupla ao lado": [own, road(9, 90, "0"), other],
+            "longe": [road(40, 90, "1"), road(60, 270, "1")],
+        }
+        for name, roads in doubts.items():
+            with self.subTest(name):
+                self.assertFalse(official.is_certain(92, roads))
+        line = "-50.00000,-10.00000,Radar Fixo - ANTT"
+        lines = [f"{line} rumo 92@60", f"{line} rumo 92", f"{line}@60"]
+        self.assertEqual(lines, official.keep_certain_headings(lines, [[own, other]] * 3))
+        self.assertEqual([f"{line}@60", line, f"{line}@60"], official.keep_certain_headings(lines, [[own]] * 3))
+
+    def test_pole_with_two_headings_has_none(self):
+        line = "-50.00000,-10.00000,Radar Fixo - ANTT"
+        for other, joined in ((" rumo 90", " rumo 90"), (" rumo 270", ""), ("", "")):
+            self.assertEqual([line + joined + "@60"], official.join_repeated([f"{line} rumo 90@60", f"{line}{other}@60"]))
+
     def test_without_the_roads_nothing_changes(self):
         with mock.patch.object(official.vias, "download", side_effect=OSError("404")):
             self.assertRaises(official.Refused, official.find_roads, [])
@@ -106,7 +135,7 @@ class UpdateTest(unittest.TestCase):
         self.update(table(), "2027-01-10")
         self.before = self.path.read_text(encoding="utf-8")
 
-    def update(self, text, date="2027-01-31", today=TODAY, roads=lambda lines: [["via"]] * len(lines)):
+    def update(self, text, date="2027-01-31", today=TODAY, roads=lambda lines: [ROADS] * len(lines)):
         return official.update(self.path, lambda: (text, date), today, roads, self.map)
 
     def assert_kept(self, result, reason, old=False):
@@ -128,7 +157,7 @@ class UpdateTest(unittest.TestCase):
         self.assertIsNone(self.update(table(extra=row(9000)))[1])
 
     def test_off_road_points_are_reported(self):
-        report, notes, _ = self.update(table(extra=row(9000)), roads=lambda lines: [[]] + [["via"]] * (len(lines) - 1))
+        report, notes, _ = self.update(table(extra=row(9000)), roads=lambda lines: [[]] + [ROADS] * (len(lines) - 1))
         self.assertIn("4250 pontos; 1 entraram", report)
         self.assertIn("1 ficaram de fora", report)
         self.assertNotIn("ficaram de fora", notes)

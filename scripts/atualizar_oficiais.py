@@ -52,7 +52,7 @@ SOURCES = {
     "JUIZ-DE-FORA": Source("Prefeitura de Juiz de Fora", limits=False),
     "SEMTRAN-PVH": Source("Semtran de Porto Velho"),
 }
-COLUMNS = {"lat", "lng", "kind", "limit_kmh", "source", "active", "end_lat", "end_lng"}
+COLUMNS = {"lat", "lng", "kind", "limit_kmh", "source", "active", "end_lat", "end_lng", "direction_deg"}
 KINDS = {"FIXED", "SECTION", "RED_LIGHT"}
 MIN_POINTS = 4_000
 # Uma fonte que perde mais que isso costuma ser erro de leitura. Abaixo de 20 radares, a conta não diz nada.
@@ -67,6 +67,15 @@ ROAD_METERS, MAX_OFF_ROAD = 100, 0.05
 # Limites conferidos com o radar mais próximo do OpenStreetMap. Com menos comparações, a conta não diz nada.
 SAME_RADAR_METERS, MIN_SAME_LIMIT, MIN_COMPARED = 50, 0.80, 20
 DATE = re.compile(r"Dados de (\d{4}-\d{2}-\d{2})")
+
+# O app cala um radar da pista contrária só quando o sentido é certo. Estas listas informam o sentido, e ele ainda
+# precisa bater com o da via de mão única onde o ponto está. A CET-SP fica de fora: às vezes o sentido dela já sai da via.
+WITH_HEADING = {"ANTT", "DNIT", "DER-SP", "DER-GO"}
+# Podem confirmar um radar dessas listas, mas não dão o sentido.
+CONFIRMING = {"OSM", "INMETRO"}
+CARRIAGEWAY_METERS, SAME_HEADING = 30, 30
+# Quanto a via em outro sentido precisa estar mais longe que a do ponto.
+CLEARANCE_METERS = 8
 
 
 class Refused(Exception):
@@ -90,18 +99,38 @@ def download(attempts=3, pause=30):
     raise Refused(f"o Pardal não respondeu ({problem!r})")
 
 
-def describe(kind, limit, sources):
+def describe(kind, limit, sources, heading=None):
     name = "Radar Fixo" if kind != "RED_LIGHT" else "Semaforo com Radar" if limit else "Semaforo com Camera"
-    return f"{name} - {'+'.join(sources)}" + (f"@{limit}" if limit else "")
+    return f"{name} - {detail(sources, heading, limit)}"
+
+
+def detail(sources, heading, limit):
+    """A parte da linha depois do nome, como "ANTT+DNIT rumo 92@80"."""
+    return "+".join(sources) + (f" rumo {heading}" if heading is not None else "") + (f"@{limit}" if limit else "")
 
 
 def sources_of(line):
     """As fontes de uma linha que continuam em uso."""
-    return [name for name in line.partition(" - ")[2].partition("@")[0].split("+") if name in SOURCES]
+    return [name for name in re.split(" rumo |@", line.partition(" - ")[2])[0].split("+") if name in SOURCES]
+
+
+def heading_of(line):
+    """O rumo do trânsito que o radar fiscaliza, ou None."""
+    found = re.search(r" rumo (\d+)", line)
+    return int(found.group(1)) if found else None
+
+
+def angle(a, b):
+    return abs((a - b + 180) % 360 - 180)
 
 
 def count(lines):
     return collections.Counter(source for line in lines for source in sources_of(line))
+
+
+def published_heading(row):
+    sources = set(row["source"].split("+"))
+    return int(row["direction_deg"]) if row["direction_deg"] and sources <= WITH_HEADING | CONFIRMING else None
 
 
 def collect(text):
@@ -120,7 +149,8 @@ def collect(text):
                 raise Refused(f"tipo desconhecido: {row['kind']}")
             limit = int(row["limit_kmh"] or 0)
             usable = 10 <= limit <= 130 and any(SOURCES[name].limits for name in sources)
-            text = describe(row["kind"], limit if usable else 0, sources)
+            heading = published_heading(row)
+            text = describe(row["kind"], limit if usable else 0, sources, heading)
             # Um radar de trecho mede no começo e no fim.
             places = [(row["lng"], row["lat"])] + [(row["end_lng"], row["end_lat"])] * bool(row["end_lat"])
             for longitude, latitude in places:
@@ -170,8 +200,10 @@ def join_repeated(lines):
             continue
         sources = [name for name in SOURCES if name in sources_of(kept[other]) + sources_of(line)]
         limit = min(filter(None, (place[2], parse(kept[other])[2])), default=0)
-        start = kept[other].partition(" - ")[0]
-        kept[other] = f"{start} - {'+'.join(sources)}" + (f"@{limit}" if limit else "")
+        headings = {heading_of(kept[other]), heading_of(line)}
+        # Um poste com dois sentidos vale para os dois.
+        heading = headings.pop() if len(headings) == 1 else None
+        kept[other] = f"{kept[other].partition(' - ')[0]} - {detail(sources, heading, limit)}"
     return kept
 
 
@@ -190,6 +222,26 @@ def on_road(lines, roads):
     if len(kept) < len(lines) * (1 - MAX_OFF_ROAD):
         raise Refused(f"{len(lines) - len(kept)} pontos estão longe de qualquer via")
     return kept
+
+
+def is_certain(heading, roads):
+    """O ponto está numa via de mão única com este rumo, e a pista contrária aparece, a uma distância que não deixa dúvida."""
+    if not roads:
+        return False
+    nearest = roads[0]
+    if nearest.oneway != "1" or nearest.distance > CARRIAGEWAY_METERS or angle(nearest.heading, heading) > SAME_HEADING:
+        return False
+    others = [road for road in roads if road.oneway != "1" or angle(road.heading, heading) > SAME_HEADING]
+    opposite = any(road.oneway == "1" and angle(road.heading, heading) >= 180 - SAME_HEADING for road in others)
+    return opposite and all(road.distance - nearest.distance >= CLEARANCE_METERS for road in others)
+
+
+def keep_certain_headings(lines, roads):
+    """Tira o sentido de quem não o confirma na via: sem sentido, o app avisa dos dois lados."""
+    return [
+        line if heading_of(line) is None or is_certain(heading_of(line), near) else re.sub(r" rumo \d+", "", line)
+        for line, near in zip(lines, roads)
+    ]
 
 
 def check_limits(lines, map_lines):
@@ -257,7 +309,8 @@ def update(path, fetch, today, roads=find_roads, map_path=MAP):
             raise Refused(f"os dados são de {new_date}, mais antigos que os nossos")
         every = join_repeated(collect(text))
         check_limits(every, map_path.read_text(encoding="utf-8").splitlines())
-        lines = on_road(every, roads(every))
+        near = roads(every)
+        lines = on_road(keep_certain_headings(every, near), near)
         added, removed = check(lines, before)
     except Refused as error:
         old = not date or (today - datetime.date.fromisoformat(date)).days > STALE_DAYS

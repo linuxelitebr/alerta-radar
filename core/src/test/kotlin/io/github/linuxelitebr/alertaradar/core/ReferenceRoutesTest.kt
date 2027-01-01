@@ -13,6 +13,10 @@ import kotlin.math.hypot
 class ReferenceRoutesTest {
     private class Leg(val from: Fix, val to: Fix) {
         val meters = Geo.distance(from.latitude, from.longitude, to.latitude, to.longitude)
+        val heading = Geo.bearing(from.latitude, from.longitude, to.latitude, to.longitude)
+
+        /** O radar só fiscaliza quem vem no outro sentido. */
+        fun isOpposite(point: AlertPoint) = point.heading != null && Geo.angleDifference(point.heading.toDouble(), heading) > 150
 
         /** Distância do ponto ao segmento, em metros. */
         fun distanceTo(point: AlertPoint): Double {
@@ -31,8 +35,13 @@ class ReferenceRoutesTest {
 
     private class Route(val name: String, val legs: List<Leg>)
 
-    /** [onRoad] são os radares da pista percorrida; [spoken], os falados, e [aside], os falados fora dela. */
-    private class Drive(val onRoad: Set<AlertPoint>, val spoken: List<AlertPoint>, val aside: Int) {
+    /**
+     * [onRoad] são os radares da pista percorrida; [opposite], os que só fiscalizam a contrária; [spoken], os falados,
+     * e [aside], os falados fora da pista.
+     */
+    private class Drive(
+        val onRoad: Set<AlertPoint>, val opposite: Set<AlertPoint>, val spoken: List<AlertPoint>, val aside: Int,
+    ) {
         fun missed(points: Set<AlertPoint>) = points.filter { point -> spoken.none { distance(it, point) <= REPRESENTED_METERS } }
     }
 
@@ -48,7 +57,8 @@ class ReferenceRoutesTest {
         assertEquals(6, routes.size)
         val now = drive(bases(File(System.getProperty("baseAberta")), File(System.getProperty("baseOficial"))))
         for ((name, drive) in now) {
-            println("$name: ${drive.onRoad.size} radares na pista, ${drive.spoken.size} falas, ${drive.aside} fora dela")
+            val silent = drive.opposite.size
+            println("$name: ${drive.onRoad.size} radares na pista, ${drive.spoken.size} falas, ${drive.aside} fora, $silent calados")
             assertEquals("$name: sem aviso", emptyList<AlertPoint>(), drive.missed(drive.onRoad))
         }
         assertTrue(now.values.sumOf { it.onRoad.size } > 100)
@@ -59,9 +69,25 @@ class ReferenceRoutesTest {
             for ((name, drive) in now) {
                 val old = before.getValue(name)
                 report.println("avisos;$name;${old.aside};${drive.aside}")
-                for (point in drive.missed(old.onRoad)) report.println("perdido;$name;${point.latitude};${point.longitude}")
+                // Um radar que passou a ter sentido não sumiu.
+                val lost = drive.missed(old.onRoad).filterNot { point -> drive.opposite.any { distance(it, point) < 1 } }
+                for (point in lost) report.println("perdido;$name;${point.latitude};${point.longitude}")
             }
         }
+    }
+
+    /** Um sentido errado calaria um radar verdadeiro: a pista mais próxima do ponto tem de ser a do sentido dele. */
+    @Test
+    fun `o sentido do radar bate com a pista onde ele esta`() {
+        val points = File(System.getProperty("baseOficial")).reader().use(CsvParser::parse).points
+        val legs = routes.flatMap { it.legs }
+        val checked = points.filter { it.heading != null }.mapNotNull { point ->
+            val leg = legs.filter { near(it, point) }.minByOrNull { it.distanceTo(point) }
+            leg?.takeIf { it.distanceTo(point) <= ROAD_METERS }?.let { point to it }
+        }
+        println("${checked.size} radares com sentido nos trechos")
+        assertTrue(checked.size > 10)
+        assertEquals(emptyList<AlertPoint>(), checked.filter { (point, leg) -> leg.isOpposite(point) }.map { it.first })
     }
 
     private fun bases(open: File, official: File): AlertIndex {
@@ -74,20 +100,21 @@ class ReferenceRoutesTest {
     private fun drive(route: Route, index: AlertIndex): Drive {
         val engine = AlertEngine(index, AlertConfig(progressiveBeeps = true))
         val onRoad = LinkedHashSet<AlertPoint>()
+        val opposite = LinkedHashSet<AlertPoint>()
         val spoken = ArrayList<AlertPoint>()
         var next = 0.0
         var driven = 0.0
         for (leg in route.legs) {
             val (from, to) = leg.from to leg.to
-            val heading = Geo.bearing(from.latitude, from.longitude, to.latitude, to.longitude)
             // No começo do trecho não há distância para avisar.
             if (driven > WARM_UP_METERS) {
                 index.near(from.latitude, from.longitude, leg.meters + ROAD_METERS)
-                    .filterTo(onRoad) { it.type.group == AlertGroup.ENFORCEMENT && leg.distanceTo(it) <= ROAD_METERS }
+                    .filter { it.type.group == AlertGroup.ENFORCEMENT && leg.distanceTo(it) <= ROAD_METERS }
+                    .forEach { if (leg.isOpposite(it)) opposite += it else onRoad += it }
             }
             while (next < leg.meters) {
-                val (y, x) = Geo.move(from.latitude, from.longitude, heading, next)
-                for (event in engine.update(Fix(y, x, from.speedMps, heading, 5.0)).events) {
+                val (y, x) = Geo.move(from.latitude, from.longitude, leg.heading, next)
+                for (event in engine.update(Fix(y, x, from.speedMps, leg.heading, 5.0)).events) {
                     val warns = event is AlertEvent.Approaching || event is AlertEvent.Another
                     if (warns && event.point.type.group == AlertGroup.ENFORCEMENT) spoken += event.point
                 }
@@ -97,7 +124,7 @@ class ReferenceRoutesTest {
             driven += leg.meters
         }
         val aside = spoken.count { point -> route.legs.none { near(it, point) && it.distanceTo(point) <= ROAD_METERS } }
-        return Drive(onRoad, spoken, aside)
+        return Drive(onRoad, opposite, spoken, aside)
     }
 
     private fun near(leg: Leg, point: AlertPoint) =

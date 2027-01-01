@@ -67,7 +67,7 @@ Desde 30 de setembro de 2026, o Android exige no Brasil a [verificação do dese
 
 ## Limitações
 
-- As bases não informam o sentido da via. O app filtra pelo seu rumo, mas pode avisar sobre um radar da pista contrária ou de uma rua paralela próxima.
+- Poucos radares vêm com o sentido da via. O app filtra pelo seu rumo, mas pode avisar sobre um radar da pista contrária ou de uma rua paralela próxima.
 - Os avisos são tão bons quanto a base: radar novo só aparece quando você atualiza o app, importa um arquivo mais recente ou marca o ponto. A cobertura do OpenStreetMap varia muito de uma cidade para outra.
 - O app não inicia sozinho. Para isso, o Android exigiria a permissão de localização o tempo todo. O máximo que ele faz é lembrar, se você ativar o lembrete do Bluetooth.
 - Alguns fabricantes encerram apps em segundo plano. Em **Configurações > Apps > Alerta Radar > Bateria**, escolha **Sem restrições**. O caminho pode variar conforme o aparelho.
