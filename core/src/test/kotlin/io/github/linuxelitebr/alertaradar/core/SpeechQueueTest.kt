@@ -44,6 +44,23 @@ class SpeechQueueTest {
     }
 
     @Test
+    fun `perda do gps espera a fala do radar e nao se perde`() {
+        queue.add(ahead(0.0, 60), 0)
+        queue.next(0)
+        queue.add(Speech.status("Sem sinal de GPS."), 500)
+        assertEquals("Sem sinal de GPS.", queue.next(8_500)?.text)
+    }
+
+    @Test
+    fun `perda do gps cortada por um reduza sai depois`() {
+        queue.add(Speech.status("Sem sinal de GPS."), 0)
+        queue.next(0)
+        assertTrue(queue.add(slowDown(0.0, 60), 1_000))
+        assertEquals("Reduza! Limite 60.", queue.next(1_000)?.text)
+        assertEquals("Sem sinal de GPS.", queue.next(3_000)?.text)
+    }
+
+    @Test
     fun `fala sem radar velha nao sai`() {
         queue.add(Speech("Sinal de GPS recuperado"), 0)
         assertNull(queue.next(6_500))

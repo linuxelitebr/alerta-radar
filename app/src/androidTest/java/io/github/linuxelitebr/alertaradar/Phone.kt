@@ -114,6 +114,9 @@ class Phone {
         signal = true
     }
 
+    /** A chave de localização do Android. */
+    fun enableGps(on: Boolean) = location.setTestProviderEnabled(LocationManager.GPS_PROVIDER, on)
+
     fun restrictBattery(on: Boolean) = shell("cmd deviceidle whitelist ${if (on) "-" else "+"}${context.packageName}")
 
     /** Segue para o norte em tempo real e devolve o que o painel mostrou a cada meio segundo. */
