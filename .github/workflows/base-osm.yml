@@ -49,14 +49,22 @@ jobs:
           if [ -n "$aberto" ]; then echo "::error::Faça o merge ou feche antes: $aberto"; exit 1; fi
       - name: Baixar os pontos
         run: |
-          cp dados/openstreetmap.csv "$RUNNER_TEMP/anterior.csv"
+          mkdir "$RUNNER_TEMP/anteriores"
+          cp dados/openstreetmap.csv dados/oficiais.csv "$RUNNER_TEMP/anteriores/"
           python3 scripts/atualizar_osm.py
       - name: Comparar com a base anterior
-        run: python3 scripts/osm/comparar.py "$RUNNER_TEMP/anterior.csv" dados/openstreetmap.csv --json "$RUNNER_TEMP/comparacao.json"
+        run: python3 scripts/osm/comparar.py "$RUNNER_TEMP/anteriores/openstreetmap.csv" dados/openstreetmap.csv --json "$RUNNER_TEMP/comparacao.json"
       # Uma falha aqui mantém a cópia anterior e não para a atualização.
       - name: Atualizar os radares oficiais
         id: oficiais
         run: python3 scripts/atualizar_oficiais.py --json "$RUNNER_TEMP/comparacao.json"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      # Um radar perdido ou mais avisos falsos barram a base nova. Os radares oficiais voltam à cópia anterior.
+      - name: Percorrer os trechos de referência
+        run: python3 scripts/osm/trechos.py "$RUNNER_TEMP/anteriores" "$RUNNER_TEMP/comparacao.json"
       - name: Decidir e preparar a versão
         id: versao
         env:
@@ -78,11 +86,6 @@ jobs:
         with:
           name: base-osm
           path: saida/
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        if: steps.versao.outputs.acao == 'lancar' || steps.versao.outputs.acao == 'pr'
-        with:
-          distribution: temurin
-          java-version: 21
       - name: Testar os alertas com a base nova
         if: steps.versao.outputs.acao == 'lancar' || steps.versao.outputs.acao == 'pr'
         run: ./gradlew :core:test

@@ -71,7 +71,7 @@ Entram só os radares ativos de fontes que dão a coordenada. Ficaram de fora:
 - Detran-DF: os dados são de 2019.
 - PRF: a maioria dos pontos não bate com as outras bases.
 
-O limite de Fortaleza, João Pessoa e Juiz de Fora não é usado, porque divergia das outras bases em cerca de 20% ou mais dos radares comparados.
+O limite de Fortaleza, João Pessoa, Juiz de Fora e Salvador não é usado, porque divergia das outras bases em cerca de 20% ou mais dos radares comparados.
 
 **Para retirar uma fonte**, apague a linha dela em `SOURCES`, no começo de `scripts/atualizar_oficiais.py`, rode o script e abra um pull request com o resultado. Funciona mesmo com o Pardal fora do ar. Um radar que outra fonte também publica continua.
 

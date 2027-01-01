@@ -48,9 +48,28 @@ Aplicados a esses nove meses, os limites parariam em um: junho, quando 90 radare
 A mesma execução atualiza [`dados/oficiais.csv`](DADOS.md#radares-oficiais), a partir do projeto Pardal. O app não depende dele: a última cópia boa fica no repositório.
 
 - Se o Pardal não responder, mudar de formato ou trouxer algo fora do normal, a cópia anterior fica, o resumo diz o motivo e a atualização do OpenStreetMap segue.
-- "Fora do normal" é mais de 10% dos pontos sumirem ou mudarem, mais de 20% entrarem ou mudarem, ou uma fonte perder mais da metade dos radares. Os limites estão no começo de `scripts/atualizar_oficiais.py`. São uma escolha inicial, ainda sem histórico para conferir.
+- Linhas do mesmo poste, a até 5 m, viram um ponto com o menor limite.
+- Um ponto sem nenhuma via a até 60 m no OpenStreetMap fica de fora.
+- A cópia anterior fica se:
+  - mais de 10% dos pontos sumirem ou mudarem, ou mais de 20% entrarem ou mudarem;
+  - uma fonte perder mais da metade dos radares;
+  - menos de 80% dos limites de uma fonte baterem com os do OpenStreetMap, com 20 ou mais comparações;
+  - mais de 5% dos pontos estiverem longe de qualquer via, ou não der para conferir.
 - Com a cópia parada há mais de 90 dias, a automação abre uma issue.
 - Mudança só nos radares oficiais não gera versão. Ela sai com a próxima do OpenStreetMap.
+
+Os limites estão no começo de `scripts/atualizar_oficiais.py`. São uma escolha inicial, ainda sem histórico para conferir.
+
+### Trechos de referência
+
+Antes de publicar, `scripts/osm/trechos.py` percorre com o motor de alertas cerca de 900 km de rodovia, nos dois sentidos: a Dutra com a Serra das Araras, a Marginal Tietê, a Castello Branco e a SP-075. O traçado está em `core/src/test/resources/trechos.csv`.
+
+- **Radar perdido:** um lugar que avisava deixou de avisar.
+- **Avisos fora da pista:** os de radares a mais de 20 m do traçado, como os da pista paralela ou de outra via, subiram mais de 10%, com pelo menos 6 a mais.
+
+Nos dois casos, a automação repete o percurso com os radares oficiais anteriores. Se o problema some, só eles ficam para trás. Se continua, a base nova conta como fora do normal. Um radar retirado de verdade também para a automação: confira e rode com `aceitar`.
+
+O teste não percebe o radar da pista contrária a menos de 20 m.
 
 ### Configurar, uma vez
 

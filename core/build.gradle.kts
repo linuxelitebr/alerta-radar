@@ -27,6 +27,11 @@ tasks.test {
     inputs.file(rootProject.file("dados/openstreetmap.csv"))
     systemProperty("baseOficial", rootProject.file("dados/oficiais.csv").path)
     inputs.file(rootProject.file("dados/oficiais.csv"))
+    // Só na automação mensal: a pasta com as bases de antes da atualização, para comparar os trechos.
+    val previous = providers.gradleProperty("basesAnteriores")
+    systemProperty("basesAnteriores", previous.getOrElse(""))
+    previous.orNull?.let { inputs.dir(it).withPropertyName("basesAnteriores") }
+    systemProperty("relatorioTrechos", layout.buildDirectory.file("trechos.txt").get().asFile.path)
     systemProperty("baseLocal", base?.path.orEmpty())
     inputs.dir(rootProject.file("dados-locais")).optional().withPropertyName("dadosLocais")
     testLogging { showStandardStreams = true }
