@@ -5,7 +5,8 @@ import io.github.linuxelitebr.alertaradar.core.Fix
 import io.github.linuxelitebr.alertaradar.core.Upcoming
 import kotlinx.coroutines.flow.MutableStateFlow
 
-enum class GpsStatus { SEARCHING, OK, DISABLED }
+/** [IMPRECISE]: chegam posições, mas com erro grande demais para avisar. */
+enum class GpsStatus { SEARCHING, IMPRECISE, OK, DISABLED }
 
 /** Onde o veículo está parado, com precisão suficiente para marcar um ponto. */
 data class Position(val latitude: Double, val longitude: Double)
@@ -13,6 +14,8 @@ data class Position(val latitude: Double, val longitude: Double)
 data class MonitorState(
     val running: Boolean = false,
     val gps: GpsStatus = GpsStatus.SEARCHING,
+    /** Ainda sem rumo: o carro não andou desde o início. */
+    val waitingToMove: Boolean = false,
     val speedKmh: Int = 0,
     val ahead: List<Upcoming> = emptyList(),
     val overLimit: AlertPoint? = null,

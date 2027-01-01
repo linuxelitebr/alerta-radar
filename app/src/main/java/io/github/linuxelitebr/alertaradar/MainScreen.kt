@@ -58,6 +58,8 @@ class ScreenActions(
     val dismissUpdate: () -> Unit = {},
     val openWeather: () -> Unit = {},
     val markMoving: () -> Unit = {},
+    /** Parado, antes de o usuário escolher o tipo. */
+    val hold: (PendingPoint) -> Unit = {},
     /** O carro andou com a escolha do tipo aberta. */
     val keepForLater: (PendingPoint) -> Unit = {},
     /** O número é o ajuste em metros, negativo para antes do toque. */
