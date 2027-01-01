@@ -11,9 +11,11 @@ O mapa não vem no APK. Cada pessoa baixa o que quer, dentro do app:
 | Brasil | rodovias, avenidas, cidades, bairros, rios, lagos e mar |
 | Um por estado | as outras ruas, que aparecem de perto sobre as do Brasil |
 
-Eles ficam no release [`mapa`](https://github.com/linuxelitebr/alerta-radar/releases/tag/mapa), com a lista `mapas.csv` (`sigla;nome;data;bytes;sha256;arquivo`). O app busca a lista só quando a pessoa toca em **Ver mapas disponíveis**, mostra o tamanho antes de baixar e confere o tamanho e o SHA-256 depois. O mapa antigo só é trocado quando o novo chegou inteiro.
+Cada edição fica num release próprio, `mapas-data-número`, porque os releases deste repositório são imutáveis: depois de publicados, não aceitam arquivos novos. A lista da edição atual é o `mapas.csv` do branch [`mapas`](https://github.com/linuxelitebr/alerta-radar/tree/mapas) (`sigla;nome;data;bytes;sha256;edição/arquivo`).
 
-Esse release não é uma versão do app e nunca é marcado como o mais recente, porque a verificação de atualizações usa `releases/latest`.
+O app busca a lista só quando a pessoa toca em **Ver mapas disponíveis**, mostra o tamanho antes de baixar e confere o tamanho e o SHA-256 depois. O mapa antigo só é trocado quando o novo chegou inteiro.
+
+Esses releases não são versões do app. Saem como pré-lançamento, que o GitHub nunca trata como o mais recente, porque a verificação de atualizações usa `releases/latest`.
 
 Os dados são © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
@@ -21,7 +23,7 @@ Os dados são © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/
 
 Em [Actions > Mapas](https://github.com/linuxelitebr/alerta-radar/actions/workflows/mapa.yml), use **Run workflow** e marque **Publicar**. Sem marcar, ele só gera os arquivos e mostra os tamanhos. Não há agenda: as estradas mudam pouco, e cada atualização faz a pessoa baixar tudo de novo.
 
-Não precisa de versão nova do app. Quem já baixou vê **Atualizar** ao abrir a lista. Os arquivos da edição anterior ficam no release até a seguinte.
+Não precisa de versão nova do app. Quem já baixou vê **Atualizar** ao abrir a lista. A edição anterior fica publicada até a seguinte.
 
 ## Gerar no computador
 
@@ -42,7 +44,7 @@ Próprio, lido por `core/map/MapFile.kt` e gravado por `scripts/mapa/formato.py`
 - Cada célula é comprimida com zlib. As posições são diferenças de 0,00001° (cerca de 1 m), com largura variável.
 - O nome das vias vai como `sigla|nome`: de longe, só cabe a sigla.
 
-Mudança incompatível exige aumentar a versão no cabeçalho e publicar em outro release: os apps antigos continuam lendo o `mapa`.
+Mudança incompatível exige aumentar a versão no cabeçalho e publicar a lista em outro branch: os apps antigos continuam lendo o `mapas`.
 
 ## Desenho
 
