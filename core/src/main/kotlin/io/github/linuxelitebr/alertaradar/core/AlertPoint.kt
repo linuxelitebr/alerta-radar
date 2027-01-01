@@ -28,6 +28,8 @@ data class AlertPoint(
     val type: AlertType,
     /** Limite em km/h, ou null quando a base não informa. */
     val speedLimit: Int?,
+    /** Rumo do trânsito fiscalizado, em graus. Só quando é certo; null vale para todos os sentidos. */
+    val heading: Int? = null,
 ) {
     /** Mede a velocidade, mas a base não diz o limite. */
     val hasUnknownLimit get() = type.enforcesSpeed && speedLimit == null

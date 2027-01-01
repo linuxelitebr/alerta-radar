@@ -26,7 +26,8 @@ import java.io.InputStream
 
 /**
  * [base] é a importada ou a que veio num APK pessoal; [importedAt] é null nesse segundo caso.
- * [open] é a do OpenStreetMap, que vem em todo APK. As duas se somam: importar não substitui a aberta.
+ * [open] soma o OpenStreetMap e os radares de órgãos oficiais, e vem em todo APK. Importar não a substitui.
+ * [official] são os pontos de [open] que vieram de órgãos oficiais.
  * [community] vem do repositório, em dados/comunidade.csv, e [personal] foi marcada pelo usuário.
  */
 class AlertData private constructor(
@@ -35,6 +36,7 @@ class AlertData private constructor(
     val open: List<AlertPoint>,
     val community: List<AlertPoint>,
     val personal: List<AlertPoint>,
+    val official: Set<AlertPoint>,
     private val merged: Merged,
 ) {
     constructor(
@@ -43,7 +45,8 @@ class AlertData private constructor(
         open: List<AlertPoint>,
         community: List<AlertPoint>,
         personal: List<AlertPoint>,
-    ) : this(base, importedAt, open, community, personal, Twins.merge(base, open))
+        official: Set<AlertPoint> = emptySet(),
+    ) : this(base, importedAt, open, community, personal, official, Twins.merge(base, open))
 
     /** Um ponto pessoal enviado ao repositório volta na base da comunidade; distinct() tira a repetição. */
     val index = AlertIndex(Merged((merged.points + community + personal).distinct(), merged.twins))
@@ -52,14 +55,19 @@ class AlertData private constructor(
     /** De onde veio um ponto do mapa. Um radar que está nas duas bases vem das duas. */
     fun sources(point: AlertPoint): List<Int> {
         val same = listOfNotNull(point, index.twinOf(point))
-        return listOf(
-            base to R.string.source_base, open to R.string.source_open,
-            community to R.string.source_community, personal to R.string.source_mine,
-        ).filter { (points, _) -> same.any(points::contains) }.map { it.second }
+        return buildList {
+            if (same.any(base::contains)) add(R.string.source_base)
+            if (same.any { it in open && it !in official }) add(R.string.source_open)
+            if (same.any(official::contains)) add(R.string.source_official)
+            if (same.any(community::contains)) add(R.string.source_community)
+            if (same.any(personal::contains)) add(R.string.source_mine)
+        }
     }
 
+    fun withBase(points: List<AlertPoint>, importedAt: Long?) = AlertData(points, importedAt, open, community, personal, official)
+
     /** Procurar os pares custa mais que o resto, e marcar um ponto não os muda. */
-    fun withPersonal(points: List<AlertPoint>) = AlertData(base, importedAt, open, community, points, merged)
+    fun withPersonal(points: List<AlertPoint>) = AlertData(base, importedAt, open, community, points, official, merged)
 }
 
 sealed interface ImportResult {
@@ -95,7 +103,7 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
                 if (result.points.isEmpty()) return@withContext ImportResult.NoValidPoints
                 if (!temporary.renameTo(file)) return@withContext ImportResult.Unreadable
                 val current = state.value ?: readStored()
-                state.value = AlertData(result.points, importDate(), current.open, current.community, current.personal)
+                state.value = current.withBase(result.points, importDate())
                 ImportResult.Success(result.points.size, result.skippedLines, missingTypes(result.points))
             } catch (_: IOException) {
                 ImportResult.Unreadable
@@ -211,7 +219,8 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
     /** Uma base importada ilegível ou sem pontos não pode esconder a que veio no APK. */
     private suspend fun readStored(): AlertData = coroutineScope {
         // As duas bases são grandes: lê uma em cada núcleo.
-        val open = async(Dispatchers.Default) { parse { context.assets.open(OPEN_NAME) } }
+        val official = parse { context.assets.open(OFFICIAL_NAME) }
+        val open = async(Dispatchers.Default) { Twins.union(parse { context.assets.open(OPEN_NAME) }, official) }
         val community = parse { context.assets.open(COMMUNITY_NAME) }
         val personal = if (personalFile.isFile) parse { personalFile.inputStream() } else emptyList()
         // Ilegível: guarda uma cópia, porque o próximo ponto marcado regravaria o arquivo.
@@ -224,10 +233,12 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
         }
         if (file.isFile) {
             val points = parse { file.inputStream() }
-            if (points.isNotEmpty()) return@coroutineScope AlertData(points, importDate(), open.await(), community, personal)
+            if (points.isNotEmpty()) {
+                return@coroutineScope AlertData(points, importDate(), open.await(), community, personal, official.toHashSet())
+            }
         }
         val bundled = BUNDLED_NAMES.firstNotNullOfOrNull { name -> parse { context.assets.open(name) }.ifEmpty { null } }
-        AlertData(bundled.orEmpty(), null, open.await(), community, personal)
+        AlertData(bundled.orEmpty(), null, open.await(), community, personal, official.toHashSet())
     }
 
     private fun parse(open: () -> InputStream): List<AlertPoint> = try {
@@ -245,6 +256,7 @@ class AlertRepository @VisibleForTesting internal constructor(private val contex
         /** Nomes aceitos em dados-locais/, num build pessoal. O segundo é o do arquivo baixado do MapaRadar. */
         private val BUNDLED_NAMES = listOf("alertas.csv", "maparadar.csv.xls", "maparadar.csv")
         private const val OPEN_NAME = "openstreetmap.csv"
+        private const val OFFICIAL_NAME = "oficiais.csv"
         private const val COMMUNITY_NAME = "comunidade.csv"
         private const val MAX_PERSONAL = 5_000
         private const val MAX_IMPORT_BYTES = 20L * 1024 * 1024

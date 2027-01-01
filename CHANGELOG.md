@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Adicionado
+
+- Radares publicados por ANTT, DNIT, DERs, prefeituras e outros órgãos, reunidos pelo projeto Pardal. Somam-se aos do OpenStreetMap, sem repetir o aviso do mesmo radar. Fontes em [docs/DADOS.md](docs/DADOS.md#radares-oficiais).
+- Radares oficiais com sentido confirmado não avisam quem vem na pista contrária. Na dúvida, o app avisa.
+
 ## [0.11.0] - 2027-01-02
 
 ### Adicionado

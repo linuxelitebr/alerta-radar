@@ -56,6 +56,13 @@ class MapTest {
     }
 
     @Test
+    fun oMapaDizQueORadarVeioDeOrgaoOficial() {
+        open(listOf(camera), official = setOf(camera))
+        phone.waitForButton(R.string.map_title).click()
+        phone.waitForText(text(R.string.map_sources, text(R.string.source_official)))
+    }
+
+    @Test
     fun oToqueNoRadarMostraOQueEle() {
         open(listOf(camera))
         phone.waitForButton(R.string.map_title).click()
@@ -138,9 +145,9 @@ class MapTest {
     private fun text(id: Int, vararg values: Any) = phone.context.getString(id, *values)
 
     /** Abre o mapa pelo menu, com a pessoa em cima dos [points]. */
-    private fun open(points: List<AlertPoint>): MapDownloads {
+    private fun open(points: List<AlertPoint>, official: Set<AlertPoint> = emptySet()): MapDownloads {
         val maps = MapDownloads(MapStore(folder, ::fetch), scope)
-        val data = AlertData(emptyList(), null, points, emptyList(), emptyList())
+        val data = AlertData(emptyList(), null, points, emptyList(), emptyList(), official)
         phone.show {
             val files by maps.state.collectAsState()
             AppScreen(

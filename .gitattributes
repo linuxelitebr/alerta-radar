@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 dados/openstreetmap.csv -diff linguist-generated
+dados/oficiais.csv -diff linguist-generated
 *.jar binary
 *.png binary
