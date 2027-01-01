@@ -14,6 +14,7 @@ import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.PendingPoint
 import io.github.linuxelitebr.alertaradar.core.map.MapOffer
 import io.github.linuxelitebr.alertaradar.core.map.MapSet
+import io.github.linuxelitebr.alertaradar.core.rain.RainView
 import io.github.linuxelitebr.alertaradar.map.MapFilesPage
 import io.github.linuxelitebr.alertaradar.map.MapPage
 import io.github.linuxelitebr.alertaradar.map.MapsState
@@ -52,6 +53,8 @@ data class ScreenState(
     /** Já liberou a localização: o mapa pode abrir nela sem perguntar nada. */
     val canLocate: Boolean = false,
     val locating: Boolean = false,
+    /** null com a previsão desligada ou antes da primeira resposta. */
+    val rain: RainView? = null,
 )
 
 class ScreenActions(

@@ -25,6 +25,8 @@ data class UserSettings(
     val reminderDevices: Set<String> = emptySet(),
     /** Quando o usuário verificou se há versão nova ou dispensou o lembrete. */
     val updateSeenAt: Long = 0,
+    /** Consulta a chance de chuva. Envia a localização, por isso nasce desligada. */
+    val rainChance: Boolean = false,
 )
 
 class Settings private constructor(context: Context) {
@@ -50,6 +52,7 @@ class Settings private constructor(context: Context) {
             putString(VOICE, new.voice)
             putStringSet(REMINDER_DEVICES, new.reminderDevices)
             putLong(UPDATE_SEEN, new.updateSeenAt)
+            putBoolean(RAIN, new.rainChance)
         }
     }
 
@@ -72,6 +75,7 @@ class Settings private constructor(context: Context) {
             voice = prefs.getString(VOICE, null),
             reminderDevices = prefs.getStringSet(REMINDER_DEVICES, emptySet()).orEmpty().toSet(),
             updateSeenAt = prefs.getLong(UPDATE_SEEN, default.updateSeenAt),
+            rainChance = prefs.getBoolean(RAIN, default.rainChance),
         )
     }
 
@@ -89,6 +93,7 @@ class Settings private constructor(context: Context) {
         private const val VOICE = "voice"
         private const val REMINDER_DEVICES = "reminder_devices"
         private const val UPDATE_SEEN = "update_seen_at"
+        private const val RAIN = "rain_chance"
 
         @Volatile private var instance: Settings? = null
         fun get(context: Context) = instance ?: synchronized(this) {

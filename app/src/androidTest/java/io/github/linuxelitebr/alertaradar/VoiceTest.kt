@@ -6,6 +6,7 @@ import android.media.AudioManager
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.linuxelitebr.alertaradar.core.Proximity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -103,6 +104,49 @@ class VoiceTest {
         announce("Radar fixo à frente")
         phone.waitFor("fala") { said("Radar fixo à frente") }
         assertFalse("aviso velho dito depois", said("Aviso 0"))
+    }
+
+    /** A fala da chuva passa por aqui. Se ela não fosse cortada, chegaria ao fim antes do aviso. */
+    @Test
+    fun falaQueNaoEDeRadarECortadaPorAvisoEPorBipe() {
+        connect(VoiceStatus.READY)
+        var ended = false
+        fun rain() = speaker!!.announceIfFree("Chuva à frente") { ended = true }
+        onMain {
+            assertTrue(rain())
+            speaker!!.announce("Radar fixo à frente")
+            assertFalse("já havia um aviso", rain())
+        }
+        phone.waitFor("aviso") { said("Radar fixo à frente") }
+        assertFalse("o aviso não cortou a chuva", ended)
+        Thread.sleep(2_000)
+        onMain {
+            assertTrue(rain())
+            speaker!!.setPulse(Proximity(1, alarm = false))
+            assertFalse("já havia bipes", rain())
+        }
+        Thread.sleep(2_000)
+        assertFalse("os bipes não cortaram a chuva", ended)
+        onMain {
+            speaker!!.setPulse(null)
+            assertTrue(rain())
+        }
+        phone.waitFor("chuva até o fim") { ended }
+    }
+
+    /** A reconexão só se repete depois de um tempo: gasta com a chuva, faltaria ao radar. */
+    @Test
+    fun falaQueNaoEDeRadarNaoGastaAReconexao() {
+        connect(VoiceStatus.READY)
+        waitToReconnect()
+        mode("travada")
+        onMain { assertTrue(speaker!!.announceIfFree("Chuva à frente") {}) }
+        Thread.sleep(5_000)
+        assertEquals(VoiceStatus.READY, speaker!!.voice.value)
+        announce("Radar fixo à frente")
+        Thread.sleep(2_000)
+        mode("normal")
+        phone.waitFor("aviso") { said("Radar fixo à frente") }
     }
 
     @Test

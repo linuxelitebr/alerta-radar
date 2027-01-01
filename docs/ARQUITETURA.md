@@ -7,7 +7,7 @@ GPS → MonitorService ─────────────────┤   
 mapa baixado → RoadSource → Roads ────┘
 ```
 
-`Twins` soma as bases que vêm no app e junta o resultado com a importada. `core` decide **se** e **quando** avisar. `app` cuida do Android. Toda regra de alerta deve ficar em `core`, onde é testada sem emulador. A tela do mapa (`core/map` e `app/map`) só lê os pontos já carregados.
+`Twins` soma as bases que vêm no app e junta o resultado com a importada. `core` decide **se** e **quando** avisar. `app` cuida do Android. Toda regra de alerta deve ficar em `core`, onde é testada sem emulador. A tela do mapa (`core/map` e `app/map`) só lê os pontos já carregados. A chuva (`core/rain` e `app/rain`) não participa dos alertas.
 
 ## Regras de alerta (`AlertEngine`)
 
@@ -47,6 +47,24 @@ A busca usa uma grade de células de 0,01°, então o custo por posição não d
 
 Os pendentes ficam em `pontos-pendentes.csv`, fora do índice de alertas.
 
+## Chance de chuva (`RainTracker`)
+
+Desligada por padrão. Funciona só com os alertas ligados.
+
+| Regra | Valor |
+|---|---|
+| Consulta | a cada 15 min; no começo da viagem, uma vez aos 5 min, quando já se sabe a direção |
+| Sem resposta | tenta de novo em 1, 2 e depois a cada 5 min; pedido recusado espera 15 min |
+| Lugares | aqui e, na estrada, onde o veículo estará em 30 e 60 min, pelo caminho dos últimos 10 min |
+| Na cidade ou parado | um lugar só, se em meia hora o veículo andaria menos de 12 km |
+| Consenso | três centros na mesma consulta: GFS (americano), ICON (alemão) e ECMWF (europeu). Um centro prevê chuva com 60% ou mais, e a chuva é provável quando a maioria prevê: 2 de 3, 2 de 2 ou 1 de 1, conforme quantos responderam |
+| Número no painel | a chance do meio entre as três; com dois centros, a menor |
+| Um centro só | o painel diz "1 de 3 previsões diz que chove", sem azul e sem voz |
+| Voz | uma vez, quando a chuva é provável; só volta a valer depois de todas as chances caírem abaixo de 40% |
+| Sem sinal | mostra a última previsão, com a hora da consulta, por até 12 h |
+
+A consulta roda em outra thread. A fala não tem bipe, só sai sem radar por perto e com a voz livre, e qualquer aviso a corta na hora. Cortada, tenta de novo até três vezes em 10 minutos. Para trocar o serviço de clima, implemente `RainSource`.
+
 ## Decisões
 
 - **Nenhum radar perde a fala por causa de outro** (`SpeechQueue`). O "Reduza" passa na frente e corta o que estiver tocando. A fala cortada, ou a que esperou mais de 6 s, sai depois sem a distância, se o carro ainda não chegou ao radar.
@@ -59,7 +77,7 @@ Os pendentes ficam em `pontos-pendentes.csv`, fora do índice de alertas.
 - **Sem reinício automático.** Um serviço recriado pelo sistema não recebe o GPS. O app mostra uma notificação em vez de parecer ativo.
 - **Segurar para parar.** Um toque acidental não pode deixar o motorista sem alertas. O tempo é contado por quadro, porque o Android pode estar com as animações desligadas.
 - **Janelinha em picture-in-picture.** Dispensa a permissão de sobrepor outros apps.
-- **Internet só a pedido.** O app consulta a última versão no GitHub quando a pessoa toca no botão, sem tarefa em segundo plano, e o download da versão é no navegador. Os mapas são a outra exceção, também só a pedido. Lê só o desvio de `releases/latest`, porque a API limita consultas por IP. Sozinho, ele apenas lembra de verificar, 60 dias depois da instalação ou da última verificação. Num APK pessoal com o MapaRadar embutido, o lembrete espera a primeira importação e a verificação avisa que a versão pública por cima tira essa base.
+- **Internet só a pedido.** A exceção é a chance de chuva, que consulta sozinha depois que a pessoa a liga. O app consulta a última versão no GitHub quando a pessoa toca no botão, sem tarefa em segundo plano, e o download da versão é no navegador. Os mapas são a outra exceção, também só a pedido. Lê só o desvio de `releases/latest`, porque a API limita consultas por IP. Sozinho, ele apenas lembra de verificar, 60 dias depois da instalação ou da última verificação. Num APK pessoal com o MapaRadar embutido, o lembrete espera a primeira importação e a verificação avisa que a versão pública por cima tira essa base.
 - **Mapa fora do APK, em formato próprio.** O app continua pequeno, e quem só quer os alertas não baixa nada. Detalhes em [MAPA.md](MAPA.md).
 - **Sempre escuro, com fundo preto.** Emite menos luz à noite.
 - **Bipe independente da voz.** Se a síntese falhar, o alerta ainda soa. O app reconecta ao sintetizador, no máximo a cada 30 s, e repete a fala. As chamadas a ele saem de uma thread própria (`Voice`): congelado, ele prenderia o GPS e os bipes.

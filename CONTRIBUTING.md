@@ -11,7 +11,7 @@
 - Código em inglês. Comentários, textos e documentação em português.
 - Regra de alerta nova ou alterada fica em `core` e vem com teste.
 - Textos de tela ficam em `strings.xml`.
-- Toda dependência nova precisa de justificativa. Não aceitamos SDKs de anúncio ou rastreamento, nem uso novo da internet sem discussão prévia. Ela só é usada quando a pessoa pede, nunca com a localização.
+- Toda dependência nova precisa de justificativa. Não aceitamos SDKs de anúncio ou rastreamento, nem uso novo da internet sem discussão prévia. Ela só é usada para o que a pessoa pede ou liga, e só a chance de chuva envia a localização.
 
 ## Testar no emulador
 

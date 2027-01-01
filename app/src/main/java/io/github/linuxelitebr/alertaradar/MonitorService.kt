@@ -34,13 +34,16 @@ import io.github.linuxelitebr.alertaradar.core.Motion
 import io.github.linuxelitebr.alertaradar.core.Speech
 import io.github.linuxelitebr.alertaradar.map.MapDownloads
 import io.github.linuxelitebr.alertaradar.map.NearbyRoads
+import io.github.linuxelitebr.alertaradar.rain.RainWatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -59,6 +62,7 @@ class MonitorService : Service(), LocationListener {
     private lateinit var wakeLock: PowerManager.WakeLock
     private var engine: AlertEngine? = null
     private var roads: NearbyRoads? = null
+    private var rain: RainWatch? = null
     private var motion = Motion()
     private var lastFixAt = 0L
     private var loss = GpsLoss(0)
@@ -91,6 +95,7 @@ class MonitorService : Service(), LocationListener {
             return
         }
         locationManager.removeUpdates(this)
+        stopRain()
         scope.coroutineContext.cancelChildren()
         Monitor.state.value = MonitorState()
         Monitor.lastFix = null
@@ -160,6 +165,12 @@ class MonitorService : Service(), LocationListener {
         val nearby = NearbyRoads(MapDownloads.get(this).store).also { roads = it }
         scope.launch { nearby.load { loaded -> engine?.roads = loaded } }
         scope.launch { settings.current.collect { engine?.config = it.alerts } }
+        scope.launch {
+            settings.current.map { it.rainChance }.distinctUntilChanged().collect { on ->
+                stopRain()
+                if (on) rain = RainWatch(applicationContext, scope, speaker)
+            }
+        }
         scope.launch { watch() }
         requestLocation()
     }
@@ -228,6 +239,16 @@ class MonitorService : Service(), LocationListener {
             )
         }
         setGps(GpsStatus.OK)
+        // Por último: nada da chuva pode passar na frente de um radar.
+        rain?.onFix(
+            fix,
+            calm = result.events.isEmpty() && result.proximity == null && result.ahead.none { it.announced },
+        )
+    }
+
+    private fun stopRain() {
+        rain?.stop()
+        rain = null
     }
 
     private fun newEngine(index: AlertIndex) =
@@ -315,6 +336,7 @@ class MonitorService : Service(), LocationListener {
 
     private fun release() {
         if (!::scope.isInitialized || !scope.isActive) return
+        stopRain()
         scope.cancel()
         roads = null
         cancelProblem(NOTIFICATION_MUTED_ID)
