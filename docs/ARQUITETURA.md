@@ -15,6 +15,8 @@ GPS → MonitorService ─────────────────┘   
 | Distância do aviso | velocidade × antecedência (10, 15 ou 25 s), entre 150 m e 1 km |
 | Lombada | 60% dessa distância, entre 80 m e 500 m |
 | Ponto à frente | até 45° do rumo e até 30 m + 15% da distância de afastamento lateral (máximo de 180 m) |
+| Radar em estrada, acima de 95 km/h | o afastamento vai a 30 m + 35% da distância, porque depois de uma curva ele aparece fora do rumo |
+| Pistas paralelas (expressa, central e local) | radares a até 80 m um do outro, com limites diferentes e mais de 8 m de afastamento lateral entre si: uma fala com todos os limites. A menos de 300 m, só o mais próximo do trajeto manda reduzir |
 | Exibição na tela | até 3 pontos à frente, a até 2 km em linha reta |
 | Excesso na tela | só depois do aviso do ponto, se mais de 2 km/h acima do limite |
 | Pontos colados | mesmo grupo a até 30 m: uma fala só, salvo se o limite for menor; bipes e sirene seguem até o último, com o menor limite |

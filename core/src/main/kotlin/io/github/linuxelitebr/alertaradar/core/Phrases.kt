@@ -13,10 +13,13 @@ object Phrases {
         }
         is AlertEvent.Approaching -> buildString {
             append(event.point.type.spoken).append(' ').append(distance(event.distance)).append('.')
-            event.point.speedLimit?.let { append(" Limite ").append(it).append('.') }
+            if (event.lanes.isNotEmpty()) append(" Limite ").append(options(event.lanes)).append(", conforme a pista.")
+            else event.point.speedLimit?.let { append(" Limite ").append(it).append('.') }
             if (event.overLimit) append(" Reduza.")
         }
     }
+
+    private fun options(limits: List<Int>) = limits.dropLast(1).joinToString(", ") + " ou " + limits.last()
 
     fun distance(meters: Double): String = when {
         meters < 40 -> "logo à frente"

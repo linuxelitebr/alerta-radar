@@ -230,6 +230,49 @@ class AlertEngineTest {
         assertEquals(3, approaching.size)
     }
 
+    /** Expressa, central e local, como na Marginal Tietê: um radar e um limite para cada pista. */
+    private fun parallelRoads() = arrayOf(
+        point(limit = 90),
+        point(forward = 20.0, right = 22.0, limit = 70),
+        point(forward = 25.0, right = 45.0, limit = 60),
+    )
+
+    @Test
+    fun `pistas paralelas dao uma fala com o limite de cada uma`() {
+        val events = engine(*parallelRoads()).drive(lat, lon, 0.0, 90.0)
+        assertEquals("quem está na expressa a 90 não pode ouvir Reduza", 1, events.size)
+        val warning = events.single() as AlertEvent.Approaching
+        assertEquals(listOf(90, 70, 60), warning.lanes)
+        val phrase = Phrases.of(warning.copy(distance = 400.0))
+        assertEquals("Radar fixo a 400 metros. Limite 90, 70 ou 60, conforme a pista.", phrase)
+    }
+
+    @Test
+    fun `reduza usa o limite da pista em que o carro esta`() {
+        for ((right, limit) in listOf(0.0 to 90, 22.0 to 70, 45.0 to 60)) {
+            val (y, x) = move(lat, lon, 0.0, 0.0, right)
+            val events = engine(*parallelRoads()).drive(y, x, 0.0, limit + 15.0)
+            val slowDown = events.filterIsInstance<AlertEvent.SlowDown>()
+            assertEquals("pista de $limit", listOf(limit), slowDown.map { it.point.speedLimit }.distinct())
+        }
+    }
+
+    @Test
+    fun `sirene ignora o radar da pista ao lado`() {
+        val near = beeps(88.0, *parallelRoads()).filter { (at, _) -> at in -200.0..-1.0 }
+        assertTrue(near.isNotEmpty() && near.all { (_, proximity) -> proximity?.alarm == false })
+        val after = beeps(88.0, *parallelRoads()).filter { (at, _) -> at > 1 }
+        assertTrue(after.all { (_, proximity) -> proximity?.alarm != true })
+    }
+
+    @Test
+    fun `em estrada avisa cedo o radar que fica depois da curva`() {
+        // A 300 m do radar, a estrada ainda aponta para outro lado: ele aparece 100 m fora do rumo.
+        val events = engine(point(right = 100.0, limit = 80)).drive(lat, lon, 0.0, 110.0, to = -250.0)
+        assertEquals(1, events.size)
+        assertTrue(engine(point(right = 100.0, limit = 80)).drive(lat, lon, 0.0, 80.0, to = -250.0).isEmpty())
+    }
+
     @Test
     fun `avisa de novo na volta`() {
         val engine = engine(point())
