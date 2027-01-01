@@ -23,6 +23,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - A falta de GPS era dita uma vez só. Agora a voz repete a cada 5 minutos, enquanto durar, e manda desligar a economia de bateria se for o caso.
 - Com várias lombadas antes de um radar já avisado, o painel não mostrava esse radar nem "REDUZA", mesmo com a sirene tocando.
 - Cancelar o download de um mapa com a internet parada mostrava o erro "Não foi possível baixar".
+- O app abria com um clarão cinza antes da tela preta.
 
 ## [0.11.0] - 2027-01-01
 

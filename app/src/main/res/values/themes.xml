@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.AlertaRadar" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.AlertaRadar" parent="android:Theme.Material.NoActionBar">
+        <!-- Sem isto, o app abre com um clarão cinza antes da tela preta. -->
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>
