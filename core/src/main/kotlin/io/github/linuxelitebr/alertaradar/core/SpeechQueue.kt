@@ -14,6 +14,10 @@ data class Speech(
 ) {
     companion object {
         private const val ARRIVAL_MS = 2_000L
+        private const val STATUS_MS = 60_000L
+
+        /** Situação dos alertas, como a perda do GPS: continua valendo depois de esperar outra fala, e não pode se perder. */
+        fun status(text: String) = Speech(text, late = text, usefulMs = STATUS_MS)
 
         fun of(event: AlertEvent, speedMps: Double) = Speech(
             text = Phrases.of(event),

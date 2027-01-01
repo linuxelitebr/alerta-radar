@@ -23,6 +23,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Na pista expressa, o app mandava reduzir para o limite do radar da pista ao lado. Agora, de perto, vale o radar da pista em que o carro está.
 - Acima de 95 km/h, o aviso de um radar logo depois de uma curva saía em cima da hora.
 - Com vários radares em sequência, a fala de um deles podia ser cortada pelo "Reduza" de outro ou sumir por ter esperado demais. Agora ela sai em seguida, sem a distância: "Radar fixo à frente. Limite 60".
+- Se a voz do Android caísse ou demorasse a carregar, o app passava só a bipar até ser reiniciado. Agora ele tenta de novo a cada 30 s e repete a fala que faltou.
+- Se o Android encerrasse o app no meio da viagem, só uma notificação avisava. Agora a voz também diz "Atenção! Os alertas foram interrompidos".
+- Com o volume de mídia em zero e outro app na tela, nada avisava. Agora uma notificação avisa, e a janelinha mostra "Volume de mídia baixo".
+- O aviso de perda do GPS podia se perder se outra fala estivesse em andamento. Agora ele espera a vez.
 - Com o GPS impreciso (erro acima de 100 m), o painel dizia "Nada nos próximos 2 km", sem nenhum aviso. Agora ele mostra "GPS impreciso: sem alertas", e a voz avisa se isso durar.
 - Antes de o carro andar, o painel também dizia "Nada nos próximos 2 km". Agora diz "Aguardando o carro andar".
 - Com uma lombada antes do radar, o painel mostra "CHEGANDO" em vez de "DENTRO DO LIMITE".

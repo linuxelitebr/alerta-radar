@@ -56,5 +56,6 @@ Os pendentes ficam em `pontos-pendentes.csv`, fora do índice de alertas.
 - **Internet só a pedido.** O app consulta a última versão no GitHub quando a pessoa toca no botão, sem tarefa em segundo plano, e o download da versão é no navegador. Os mapas são a outra exceção, também só a pedido. Lê só o desvio de `releases/latest`, porque a API limita consultas por IP. Sozinho, ele apenas lembra de verificar, 60 dias depois da instalação ou da última verificação. Num APK pessoal com o MapaRadar embutido, o lembrete espera a primeira importação e a verificação avisa que a versão pública por cima tira essa base.
 - **Mapa fora do APK, em formato próprio.** O app continua pequeno, e quem só quer os alertas não baixa nada. Detalhes em [MAPA.md](MAPA.md).
 - **Sempre escuro, com fundo preto.** Emite menos luz à noite.
-- **Bipe independente da voz.** Se a síntese falhar, o alerta ainda soa.
+- **Bipe independente da voz.** Se a síntese falhar, o alerta ainda soa. O app reconecta ao sintetizador, no máximo a cada 30 s, e repete a fala.
+- **Nada falha calado.** Sem GPS, sem som ou encerrado pelo Android, o app avisa por voz ou notificação. Um caso novo de falha precisa do seu aviso.
 - **Importação atômica.** O arquivo novo só substitui o atual depois de lido com sucesso.
