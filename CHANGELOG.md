@@ -4,6 +4,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não publicado]
 
+### Adicionado
+
+- Radares publicados por ANTT, DNIT, DERs, prefeituras e outros órgãos, reunidos pelo projeto Pardal. Somam-se aos do OpenStreetMap, sem repetir o aviso do mesmo radar. Fontes em [docs/DADOS.md](docs/DADOS.md#radares-oficiais).
+- Radares oficiais com sentido confirmado não avisam quem vem na pista contrária. Na dúvida, o app avisa.
+
 ### Mudado
 
 - Com o mapa do Brasil baixado, os alertas também o usam: um radar depois de uma curva é avisado com a mesma antecedência de uma reta, e o radar de uma via paralela ou da pista contrária, quando afastado da sua, avisa sem mandar reduzir.

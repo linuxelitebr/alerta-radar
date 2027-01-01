@@ -43,6 +43,34 @@ Lombadas e pedágios têm limites próprios. A comparação também para com:
 
 Aplicados a esses nove meses, os limites parariam em um: junho, quando 90 radares sumiram de uma faixa de Santa Catarina. A comparação não percebe um erro pequeno, como um radar falso isolado. Isso se corrige no próprio mapa.
 
+### Radares oficiais
+
+A mesma execução atualiza [`dados/oficiais.csv`](DADOS.md#radares-oficiais), a partir do projeto Pardal. O app não depende dele: a última cópia boa fica no repositório.
+
+- Se o Pardal não responder, mudar de formato ou trouxer algo fora do normal, a cópia anterior fica, o resumo diz o motivo e a atualização do OpenStreetMap segue.
+- Linhas do mesmo poste, a até 5 m, viram um ponto com o menor limite.
+- Um ponto sem nenhuma via a até 100 m fica de fora. As vias são as do OpenStreetMap que o Pardal publica por estado (cerca de 65 MB, baixados só para a conferência).
+- A cópia anterior fica se:
+  - mais de 10% dos pontos sumirem ou mudarem, ou mais de 20% entrarem ou mudarem;
+  - uma fonte perder mais da metade dos radares;
+  - menos de 80% dos limites de uma fonte baterem com os do OpenStreetMap, com 20 ou mais comparações;
+  - mais de 5% dos pontos estiverem longe de qualquer via, ou não der para conferir.
+- Com a cópia parada há mais de 90 dias, a automação abre uma issue.
+- Mudança só nos radares oficiais não gera versão. Ela sai com a próxima do OpenStreetMap.
+
+Os limites estão no começo de `scripts/atualizar_oficiais.py`. São uma escolha inicial, ainda sem histórico para conferir.
+
+### Trechos de referência
+
+Antes de publicar, `scripts/osm/trechos.py` percorre com o motor de alertas cerca de 900 km de rodovia, nos dois sentidos: a Dutra com a Serra das Araras, a Marginal Tietê, a Castello Branco e a SP-075. O traçado está em `core/src/test/resources/trechos.csv`.
+
+- **Radar perdido:** um lugar que avisava deixou de avisar.
+- **Avisos fora da pista:** os de radares a mais de 20 m do traçado, como os da pista paralela ou de outra via, subiram mais de 10%, com pelo menos 6 a mais.
+
+Nos dois casos, a automação repete o percurso com os radares oficiais anteriores. Se o problema some, só eles ficam para trás. Se continua, a base nova conta como fora do normal. Um radar retirado de verdade também para a automação: confira e rode com `aceitar`.
+
+O teste não percebe o aviso do radar da pista contrária a menos de 20 m. Um segundo teste confere se o [sentido](DADOS.md#radares-oficiais) dos radares oficiais bate com a pista onde eles estão.
+
 ### Configurar, uma vez
 
 1. No computador, crie a chave: `ssh-keygen -t ed25519 -N "" -C base-osm -f base-osm`.

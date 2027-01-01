@@ -7,7 +7,7 @@ GPS → MonitorService ─────────────────┤   
 mapa baixado → RoadSource → Roads ────┘
 ```
 
-`Twins` junta a base aberta com a importada. `core` decide **se** e **quando** avisar. `app` cuida do Android. Toda regra de alerta deve ficar em `core`, onde é testada sem emulador. A tela do mapa (`core/map` e `app/map`) só lê os pontos já carregados.
+`Twins` soma as bases que vêm no app e junta o resultado com a importada. `core` decide **se** e **quando** avisar. `app` cuida do Android. Toda regra de alerta deve ficar em `core`, onde é testada sem emulador. A tela do mapa (`core/map` e `app/map`) só lê os pontos já carregados.
 
 ## Regras de alerta (`AlertEngine`)
 

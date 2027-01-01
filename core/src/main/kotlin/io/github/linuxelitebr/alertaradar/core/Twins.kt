@@ -37,6 +37,21 @@ object Twins {
         return Merged((first + others).mapTo(LinkedHashSet()) { adjusted[it] ?: it }.toList(), twins)
     }
 
+    /**
+     * Soma as bases que vêm no app numa só. De cada par fica o ponto de [main], com o menor limite dos dois:
+     * assim a base importada continua formando par com um ponto só.
+     */
+    fun union(main: List<AlertPoint>, extra: List<AlertPoint>): List<AlertPoint> {
+        val others = extra - main.toHashSet()
+        val pairs = pairs(others, main)
+        val repeated = pairs.values.toHashSet()
+        val points = main.map { point ->
+            val limit = listOfNotNull(point.speedLimit, pairs[point]?.speedLimit).minOrNull()
+            if (limit == point.speedLimit) point else point.copy(speedLimit = limit)
+        }
+        return points + others.filterNot(repeated::contains)
+    }
+
     /** Só o mais próximo de cada lado, e só se a escolha for recíproca: uma fila de radares não vira um. */
     private fun pairs(first: List<AlertPoint>, second: List<AlertPoint>): Map<AlertPoint, AlertPoint> {
         if (first.isEmpty() || second.isEmpty()) return emptyMap()

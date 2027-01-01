@@ -86,6 +86,16 @@ class TwinsTest {
     }
 
     @Test
+    fun `bases do app viram uma, sem repetir o radar e com o menor limite`() {
+        val main = listOf(at(0.0, limit = null), at(500.0), at(900.0, limit = 80))
+        val extra = listOf(at(30.0, limit = 60), at(500.0), at(905.0, limit = 50), at(940.0, limit = 50), at(2000.0))
+        val union = Twins.union(main, extra)
+        assertEquals(listOf(at(0.0), at(500.0), at(900.0, limit = 50), at(940.0, limit = 50), at(2000.0)), union)
+        assertEquals(main, Twins.union(main, emptyList()))
+        assertEquals(extra, Twins.union(emptyList(), extra))
+    }
+
+    @Test
     fun `contagem nao repete os pares`() {
         val index = AlertIndex(Twins.merge(listOf(at(0.0), at(500.0)), listOf(at(10.0), at(900.0))))
         assertEquals(mapOf(AlertType.FIXED_CAMERA to 3), index.countByType())
@@ -105,5 +115,14 @@ class TwinsTest {
             val expected = points.filter { Geo.distance(latitude, longitude, it.latitude, it.longitude) <= radius }
             assertEquals(expected.toSet(), index.near(latitude, longitude, radius).toSet())
         }
+    }
+
+    /** O ponto do OpenStreetMap pode ser o da outra pista: o par não herda o sentido. */
+    @Test
+    fun `par com radar oficial avisa dos dois lados`() {
+        val official = at(10.0, right = 5.0).copy(heading = 180)
+        assertEquals(listOf(null), Twins.union(listOf(at(0.0)), listOf(official)).map { it.heading })
+        assertEquals(listOf(180), Twins.union(emptyList(), listOf(official)).map { it.heading })
+        assertEquals(1, drive(listOf(at(0.0)), listOf(official)).size)
     }
 }

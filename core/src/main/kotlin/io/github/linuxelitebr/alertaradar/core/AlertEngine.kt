@@ -93,7 +93,7 @@ data class EngineResult(
  * Decide quando alertar. Mantém estado do trajeto e não é thread-safe:
  * chame [update] sempre da mesma thread, com posições em ordem.
  *
- * A base não informa o sentido da via. O filtro usa o rumo do veículo e o
+ * Poucos pontos informam o sentido da via. Nos demais, o filtro usa o rumo do veículo e o
  * afastamento lateral do ponto, o que não elimina avisos da pista contrária.
  * Com [roads], o mapa antecipa o aviso em curvas e tira o "Reduza" de radares
  * de outra via, mas nunca deixa de avisar um ponto.
@@ -132,7 +132,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         val heading = heading ?: return EngineResult(blind = Blind.NO_HEADING)
 
         val nearby = index.near(fix.latitude, fix.longitude, VISIBLE_METERS)
-            .filter { it.type in config.enabledTypes }
+            .filter { it.type in config.enabledTypes && (it in tracked || !isOpposite(it, heading)) }
             .map { Upcoming(it, Geo.distance(fix.latitude, fix.longitude, it.latitude, it.longitude)) }
             .sortedBy { it.distance }
 
@@ -377,6 +377,10 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         }
     }
 
+    /** Um aviso já dado segue até o fim: numa curva, o rumo do veículo muda antes do ponto. */
+    private fun isOpposite(point: AlertPoint, heading: Double) =
+        point.heading != null && Geo.angleDifference(point.heading.toDouble(), heading) > OPPOSITE_ANGLE
+
     private fun isAhead(fix: Fix, heading: Double, item: Upcoming) = angleTo(fix, heading, item.point) <= MAX_ANGLE &&
         lateral(fix, heading, item) <= (LATERAL_BASE_METERS + slope(fix, item) * item.distance).coerceAtMost(LATERAL_MAX_METERS)
 
@@ -430,6 +434,9 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         private const val SPEECH_SECONDS = 4.5
         private const val GPS_DELAY_SECONDS = 1.0
         private const val MAX_ANGLE = 45.0
+
+        /** Com folga: numa serra, a própria pista chega a virar mais de 90 graus antes do radar. */
+        private const val OPPOSITE_ANGLE = 135.0
         private const val LATERAL_BASE_METERS = 30.0
         private const val LATERAL_SLOPE = 0.15
         private const val LATERAL_MAX_METERS = 180.0
