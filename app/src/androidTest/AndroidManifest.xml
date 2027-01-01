@@ -13,5 +13,15 @@
                 <category android:name="android.intent.category.APP_WEATHER" />
             </intent-filter>
         </activity>
+        <!-- Voz em português que registra as falas e sabe falhar. Veja VoiceTest. -->
+        <service
+            android:name="io.github.linuxelitebr.alertaradar.FakeVoice"
+            android:exported="true"
+            android:label="Voz de teste">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
