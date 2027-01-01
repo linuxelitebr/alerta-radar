@@ -4,7 +4,7 @@ on:
   push:
     # base-osm: o branch que base-osm.yml testa antes de lançar.
     branches: [main, base-osm/**]
-  workflow_dispatch:
+  pull_request:
 
 permissions:
   contents: read
