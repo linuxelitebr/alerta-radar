@@ -1,7 +1,8 @@
 # Privacidade
 
 - A localização é usada somente na memória, enquanto os alertas estão ativos. O app não grava trajetos. A posição só é gravada quando você marca um ponto no "+". Com o carro andando, a direção e a hora vão junto, para você reconhecer o ponto depois, e são apagadas quando você o classifica ou descarta.
-- O app não declara a permissão `INTERNET`, então não consegue enviar dados.
+- O app só usa a internet quando você pede, e nunca envia a sua localização nem os seus pontos.
+- **Verificar atualizações** pergunta ao GitHub qual é a última versão. Como em qualquer acesso, o GitHub vê o seu endereço IP. O app não manda a versão instalada nem o modelo do aparelho.
 - O Bluetooth é opcional e serve só para o lembrete de iniciar. O app guarda o endereço dos aparelhos que você escolheu e não busca outros por perto.
 - O atalho de previsão de chuva só abre outro app ou o navegador, sem enviar a sua posição. A partir dali vale a política de quem abriu.
 - Ficam no aparelho apenas a base importada, os seus pontos e as suas preferências. Desinstalar o app apaga tudo: exporte os seus pontos antes.

@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 class UpdateNoticeTest {
     private val phone = Phone()
     private val notice = phone.context.getString(R.string.update_notice)
-    private var opened = false
+    private var checked = false
     private var dismissed = false
 
     @Before
@@ -29,10 +29,10 @@ class UpdateNoticeTest {
     fun recemInstaladoNaoLembra() = assertFalse(phone.shows(notice))
 
     @Test
-    fun oToqueNoAvisoAbreAPaginaDeVersoes() {
+    fun oToqueNoAvisoVerifica() {
         showHome(updateDue = true)
         phone.waitForText(notice).click()
-        phone.waitFor("página aberta") { opened }
+        phone.waitFor("verificação pedida") { checked }
         assertFalse(dismissed)
     }
 
@@ -41,7 +41,7 @@ class UpdateNoticeTest {
         showHome(updateDue = true)
         phone.waitForButton(R.string.dismiss).click()
         phone.waitFor("aviso dispensado") { dismissed }
-        assertFalse(opened)
+        assertFalse(checked)
     }
 
     @Test
@@ -57,6 +57,6 @@ class UpdateNoticeTest {
 
     private fun showHome(updateDue: Boolean) = phone.show(
         ScreenState(countByType = mapOf(AlertType.FIXED_CAMERA to 10), updateDue = updateDue),
-        ScreenActions(openReleases = { opened = true }, dismissUpdate = { dismissed = true }),
+        ScreenActions(checkUpdate = { checked = true }, dismissUpdate = { dismissed = true }),
     )
 }

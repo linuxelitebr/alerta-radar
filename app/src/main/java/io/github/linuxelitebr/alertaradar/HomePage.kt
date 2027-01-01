@@ -76,7 +76,7 @@ fun Home(state: ScreenState, actions: ScreenActions, open: (Page) -> Unit) {
                 HomeNotice.BASE_OLD -> Notice(R.string.data_old) { open(Page.DATA) }
                 HomeNotice.UPDATE -> Notice(
                     R.string.update_notice, R.string.update_notice_detail,
-                    onDismiss = actions.dismissUpdate, onClick = actions.openReleases,
+                    onDismiss = actions.dismissUpdate, onClick = actions.checkUpdate,
                 )
                 HomeNotice.BASE_MISSING ->
                     Notice(R.string.base_missing, R.string.base_missing_detail) { open(Page.DATA) }

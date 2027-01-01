@@ -57,7 +57,7 @@ fun About(
             Text(stringResource(R.string.version, state.version), color = Palette.Muted)
         }
     }
-    PrimaryButton(stringResource(R.string.check_updates)) { actions.openReleases() }
+    PrimaryButton(stringResource(R.string.check_updates)) { actions.checkUpdate() }
     Text(
         stringResource(R.string.check_updates_detail),
         Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 24.dp),
