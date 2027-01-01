@@ -30,6 +30,7 @@ mapa baixado → RoadSource → Roads ────┘
 | Bipes progressivos | ligados por padrão, a mais de 20 km/h; mudam a 7 e 3,5 s do pico, que fica 50 a 200 m antes do ponto (padrão de 100 m, mais 1 s para compensar o atraso do GPS) |
 | Sirene | só em ponto que mede velocidade: liga a mais de 2 km/h acima do limite e desliga ao chegar nele; sem limite na base, bipes fortes no ritmo dos discretos, com a mesma antecedência |
 | Com bipes progressivos | o aviso de radar soma a distância do pico, e o "Reduza" sai 4,5 s antes dele |
+| GPS sem velocidade ou rumo | calculados pelo deslocamento dos últimos 3 a 10 s (`Motion`), desde que supere o erro do GPS; o que o GPS informa não muda |
 | Repetição | liberada 200 m depois de passar, ou ao se afastar do ponto |
 | Sem avisos | abaixo de 10 km/h ou com precisão do GPS pior que 100 m; nesse caso a tela avisa na hora e a voz, após 15 s e a cada 5 min |
 

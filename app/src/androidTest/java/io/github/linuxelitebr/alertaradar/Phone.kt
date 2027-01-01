@@ -93,14 +93,14 @@ class Phone {
         Thread.sleep(4_000)
     }
 
-    /** Longe de qualquer ponto, para nenhum aviso atrapalhar. */
-    fun at(kmh: Int, accuracy: Float = 5f, latitude: Double = -22.5, bearing: Float? = 0f) {
+    /** Longe de qualquer ponto, para nenhum aviso atrapalhar. Com [kmh] null, o GPS não informa a velocidade. */
+    fun at(kmh: Int?, accuracy: Float = 5f, latitude: Double = -22.5, bearing: Float? = 0f) {
         fix = Location(LocationManager.GPS_PROVIDER).apply {
             this.latitude = latitude
             longitude = -46.0
             altitude = 0.0
             this.accuracy = accuracy
-            speed = kmh / 3.6f
+            if (kmh != null) speed = kmh / 3.6f
             if (bearing != null) this.bearing = bearing
         }
     }
@@ -120,10 +120,10 @@ class Phone {
     fun restrictBattery(on: Boolean) = shell("cmd deviceidle whitelist ${if (on) "-" else "+"}${context.packageName}")
 
     /** Segue para o norte em tempo real e devolve o que o painel mostrou a cada meio segundo. */
-    fun drive(from: Double, to: Double, kmh: Int): List<Pair<Double, MonitorState>> {
+    fun drive(from: Double, to: Double, kmh: Int, informed: Boolean = true): List<Pair<Double, MonitorState>> {
         val step = kmh / 3.6 / 2 / Geo.METERS_PER_DEGREE
         return generateSequence(from) { it + step }.takeWhile { it <= to }.map {
-            at(kmh, latitude = it)
+            if (informed) at(kmh, latitude = it) else at(kmh = null, latitude = it, bearing = null)
             Thread.sleep(500)
             it to Monitor.state.value
         }.toList()
