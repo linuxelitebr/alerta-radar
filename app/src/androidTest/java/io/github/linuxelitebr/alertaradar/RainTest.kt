@@ -116,6 +116,24 @@ class RainTest {
         assertEquals(listOf(35, 35), OpenMeteo.parse("[$one,$one]").map { it.at(HOUR_MS) })
     }
 
+    /** Resposta do serviço em 1º de janeiro de 2027, consultada às 15h26 de Greenwich. */
+    @Test
+    fun leUmaRespostaReal() {
+        val first = 1_798_815_600L
+        val percents = listOf(0, 2, 5, 6, 3, 0, 0, 15, 37, 49, 42, 26, 16)
+        val json = """{"latitude":-22.952549,"longitude":-43.215027,"generationtime_ms":0.05424022674560547,
+            "utc_offset_seconds":0,"timezone":"GMT","timezone_abbreviation":"GMT","elevation":5.0,
+            "hourly_units":{"time":"unixtime","precipitation_probability":"%"},
+            "hourly":{"time":${List(13) { first + it * 3_600 }},"precipitation_probability":$percents}}"""
+        val asked = (first + 26 * 60) * 1_000
+        val series = OpenMeteo.parse(json).single()
+        assertEquals("a hora em curso termina às 16h", 2, series.at(asked))
+        assertEquals(5, series.at(asked + HOUR_MS))
+        assertEquals(49, series.at(asked + 8 * HOUR_MS))
+        assertEquals("a última hora prevista", 16, series.at(asked + 11 * HOUR_MS))
+        assertNull(series.at(asked + 12 * HOUR_MS))
+    }
+
     private companion object {
         const val HOUR_MS = 3_600_000L
     }
