@@ -22,6 +22,8 @@ CPU_ROUNDS, CPU_POSITIONS = 2, 150
 DRIVE_SAMPLES, DRIVE_POSITIONS, DRIVE_RATE = 6, 400, 20
 CYCLE_SAMPLES, CYCLES_PER_SAMPLE = 4, 2
 MAP_SAMPLES, MAPS_PER_SAMPLE = 4, 2
+# As primeiras idas ao mapa enchem caches do Android, em degraus, até um patamar: não é vazamento.
+MAP_WARM_UP = 6
 
 
 def open_app(phone, apk):
@@ -60,7 +62,7 @@ def measure_map(phone):
     phone.turn_off()
     phone.close()
     phone.open()
-    for _ in range(2):
+    for _ in range(MAP_WARM_UP):
         phone.browse_map()
     for _ in range(MAP_SAMPLES):
         for _ in range(MAPS_PER_SAMPLE - 1):
