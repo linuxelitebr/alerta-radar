@@ -32,7 +32,10 @@ fun Driving(state: ScreenState, actions: ScreenActions) {
                 actions.classify(point, 0, type, limit)
                 adding = null
             },
-            onCancel = { adding = null },
+            onCancel = {
+                actions.discard(point)
+                adding = null
+            },
         )
         classifying -> {
             BackHandler { classifying = false }
@@ -44,6 +47,8 @@ fun Driving(state: ScreenState, actions: ScreenActions) {
                 val here = state.monitor.stoppedAt
                 if (here == null) actions.markMoving()
                 else adding = PendingPoint(here.latitude, here.longitude, null, System.currentTimeMillis())
+                    // Guardado já: abrir outro app no meio da escolha não pode perder o ponto.
+                    .also(actions.hold)
             },
             onClassify = { classifying = true }.takeIf { settled(state) && state.pending.isNotEmpty() },
         )

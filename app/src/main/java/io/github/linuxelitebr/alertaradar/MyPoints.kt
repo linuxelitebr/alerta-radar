@@ -85,7 +85,10 @@ private fun PendingCount(count: Int, modifier: Modifier) = Box(
         .border(1.dp, Palette.Outline, CircleShape),
     contentAlignment = Alignment.Center,
 ) {
-    Text(if (count > 9) "9+" else count.toString(), fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+    Text(
+        if (count > 9) "9+" else count.toString(), fontSize = 14.dp.asText(), lineHeight = 16.dp.asText(),
+        fontWeight = FontWeight.SemiBold,
+    )
 }
 
 /** Tipo, limite se ele fiscaliza velocidade, e confirmação: de luva, é fácil tocar na linha errada. */
