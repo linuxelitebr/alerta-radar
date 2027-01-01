@@ -14,6 +14,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - Com o mapa do Brasil baixado, os alertas também o usam: um radar depois de uma curva é avisado com a mesma antecedência de uma reta, e o radar de uma via paralela ou da pista contrária, quando afastado da sua, avisa sem mandar reduzir.
 
+### Corrigido
+
+- Se o GPS do celular mandasse a posição sem a velocidade ou o rumo, o app achava que o carro estava parado e não avisava de nada. Agora ele calcula os dois pelo caminho percorrido.
+
 ## [0.11.0] - 2027-01-02
 
 ### Adicionado
