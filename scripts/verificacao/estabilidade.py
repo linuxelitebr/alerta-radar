@@ -10,6 +10,25 @@ import rotas
 from aparelho import PACKAGE, adb, shell
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+DEBUG = f"{PACKAGE}.debug"
+
+
+def simulate(self, positions, rate, route=0):
+    output = shell(
+        "am instrument -w -e class io.github.linuxelitebr.alertaradar.GpsDeTeste "
+        f"-e posicoes {positions} -e ritmo {rate} -e rota {route} -e relogio {self.clock} "
+        f"{DEBUG}.test/androidx.test.runner.AndroidJUnitRunner", timeout=positions / rate + 90)
+    if "OK (1 test)" not in output:
+        raise SystemExit(f"O GPS simulado falhou: {output[-1500:]}")
+    self.clock = int(shell("getprop debug.gpsteste"))
+
+
+aparelho.Phone.simulate = simulate
+aparelho.build_driver = lambda: None
+shell(f"mkdir -p {aparelho.REMOTE}; touch {aparelho.REMOTE}/motorista.jar")
+for apk in "debug/app-debug.apk", "androidTest/debug/app-debug-androidTest.apk":
+    print(apk, adb("install", "-r", "-g", str(ROOT / "app/build/outputs/apk" / apk)), flush=True)
+print(shell("pm list instrumentation"), flush=True)
 phone = aparelho.Phone(rotas.build(ROOT / "dados/openstreetmap.csv"))
 phone.install(sys.argv[1])
 problems = []
