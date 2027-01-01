@@ -9,6 +9,7 @@ data class ParseResult(val points: List<AlertPoint>, val skippedLines: Int)
 
 /**
  * Lê o formato `longitude,latitude,Descrição - 60 kmh@60`, sem cabeçalho.
+ * A base oficial acrescenta o sentido: `Descrição - ANTT rumo 92@60`.
  * Linhas iniciadas por `#` são comentários.
  * Linhas inválidas são contadas e ignoradas; elas não impedem a leitura das demais.
  */
@@ -45,7 +46,7 @@ object CsvParser {
         return ParseResult(points.toList(), skipped)
     }
 
-    private class Kind(val type: AlertType, val limit: Int?)
+    private class Kind(val type: AlertType, val limit: Int?, val heading: Int?)
 
     private fun parseLine(line: String, kinds: MutableMap<String, Kind>): AlertPoint? {
         val first = line.indexOf(',')
@@ -57,7 +58,7 @@ object CsvParser {
         if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
         val text = line.substring(second + 1)
         val kind = kinds[text] ?: parseKind(text)?.also { kinds[text] = it } ?: return null
-        return AlertPoint(latitude, longitude, kind.type, kind.limit)
+        return AlertPoint(latitude, longitude, kind.type, kind.limit, kind.heading)
     }
 
     private fun parseKind(text: String): Kind? {
@@ -65,7 +66,8 @@ object CsvParser {
         val name = description.substringBefore('@').substringBefore(" - ")
         if (name.isBlank()) return null
         val limit = description.substringAfterLast('@', "").trim().toIntOrNull()?.takeIf { it in 1..200 }
-        return Kind(names[normalize(name)] ?: AlertType.OTHER, limit)
+        val heading = description.substringBefore('@').substringAfterLast(" rumo ", "").toIntOrNull()?.takeIf { it in 0..359 }
+        return Kind(names[normalize(name)] ?: AlertType.OTHER, limit, heading)
     }
 
     /** O mesmo resultado de toDoubleOrNull, várias vezes mais rápido no formato comum: a base tem mais de 200 mil números. */
