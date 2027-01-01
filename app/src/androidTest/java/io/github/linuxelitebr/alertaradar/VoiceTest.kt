@@ -2,6 +2,7 @@ package io.github.linuxelitebr.alertaradar
 
 import android.app.NotificationManager
 import android.content.Intent
+import android.media.AudioManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -112,15 +113,17 @@ class VoiceTest {
 
     @Test
     fun avisaQuandoOVolumeEstaEmZero() {
-        val volume = Regex("volume is (\\d+)").find(phone.shell("cmd media_session volume --stream 3 --get"))?.groupValues?.get(1)
+        val audio = phone.context.getSystemService(AudioManager::class.java)
+        val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         phone.startAlerts()
         try {
-            phone.shell("cmd media_session volume --stream 3 --set 0")
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+            phone.waitFor("volume zero") { MonitorService.isMuted(phone.context) }
             phone.device.pressHome()
             phone.waitFor("janelinha aberta") { phone.isMini() }
             phone.waitFor("notificação") { notified(R.string.notification_muted) }
         } finally {
-            phone.shell("cmd media_session volume --stream 3 --set ${volume ?: 5}")
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, volume.coerceAtLeast(5), 0)
         }
         phone.waitFor("notificação sumir") { !notified(R.string.notification_muted) }
     }
