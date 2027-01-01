@@ -34,7 +34,7 @@ class PublishTest(unittest.TestCase):
         if not remote.exists():
             subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
         variables = {
-            "GITHUB_RUN_NUMBER": "7", "GITHUB_SHA": "abc", "GH_REPO": "a/b", "MAPAS_REMOTO": str(remote), "CRIAR": create,
+            "GITHUB_RUN_NUMBER": "7", "GH_REPO": "a/b", "MAPAS_REMOTO": str(remote), "CRIAR": create,
             "LOG": str(root / "log"), "PATH": f"{tools}:{os.environ['PATH']}",
         }
         result = subprocess.run(
@@ -53,6 +53,7 @@ class PublishTest(unittest.TestCase):
         create = next(line for line in log.splitlines() if line.startswith("release create"))
         self.assertIn("release create mapas-2026-12-31-7 ./br-2026-12-31.mapa ./sp-2026-12-31.mapa --prerelease --latest=false", create)
         self.assertNotIn("upload", log)
+        self.assertNotIn("--target", log)
         files = [line.split(";")[5] for line in self.show(remote, "show", "mapas:mapas.csv").splitlines()]
         self.assertEqual(files, ["mapas-2026-12-31-7/br-2026-12-31.mapa", "mapas-2026-12-31-7/sp-2026-12-31.mapa"])
         self.assertIn("release delete mapas-2026-10-01-1 --yes --cleanup-tag", log)

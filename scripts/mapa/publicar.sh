@@ -12,7 +12,8 @@ Dados © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyrigh
 # Com os arquivos no mesmo comando, o gh cria um rascunho, envia tudo e só então publica.
 # A verificação de atualizações do app usa releases/latest. Um pré-lançamento nunca ocupa esse lugar, nem se a última
 # versão for apagada.
-gh release create "$edicao" ./*.mapa --prerelease --latest=false --target "$GITHUB_SHA" --title "Mapas de $data" --notes "$texto"
+# Sem --target: o release sai da main atual. O GitHub recusa um commit cujos workflows mudaram desde que a geração começou.
+gh release create "$edicao" ./*.mapa --prerelease --latest=false --title "Mapas de $data" --notes "$texto"
 
 # A lista por último: ela nunca aponta para um mapa que ainda não chegou.
 git init -q -b mapas lista
