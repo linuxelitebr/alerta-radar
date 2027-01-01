@@ -101,7 +101,8 @@
     <string name="maps_offline">Não foi possível baixar. Confira a internet e tente de novo.</string>
     <string name="maps_no_space">Falta espaço no aparelho.</string>
     <string name="maps_damaged">O arquivo chegou com defeito e foi descartado. Tente de novo.</string>
-    <string name="url_maps" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases/download/mapa/</string>
+    <string name="url_maps_list" translatable="false">https://raw.githubusercontent.com/linuxelitebr/alerta-radar/mapas/</string>
+    <string name="url_maps" translatable="false">https://github.com/linuxelitebr/alerta-radar/releases/download/</string>
 
     <string name="weather">Previsão de chuva</string>
     <string name="url_weather" translatable="false">https://www.google.com/search?q=previs%C3%A3o+de+chuva+por+hora</string>

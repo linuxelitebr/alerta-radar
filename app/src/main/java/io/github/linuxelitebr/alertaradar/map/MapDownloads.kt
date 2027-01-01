@@ -122,9 +122,12 @@ class MapDownloads(val store: MapStore, private val scope: CoroutineScope) {
         @Volatile private var instance: MapDownloads? = null
         fun get(context: Context) = instance ?: synchronized(this) {
             instance ?: run {
-                val server = context.getString(R.string.url_maps)
+                val list = context.getString(R.string.url_maps_list)
+                val files = context.getString(R.string.url_maps)
                 MapDownloads(
-                    MapStore(File(context.applicationContext.filesDir, "mapas")) { fetch(server + it) },
+                    MapStore(File(context.applicationContext.filesDir, "mapas")) {
+                        fetch((if (it == MapStore.CATALOG) list else files) + it)
+                    },
                     CoroutineScope(SupervisorJob() + Dispatchers.IO),
                 ).also { instance = it }
             }
