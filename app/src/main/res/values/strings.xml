@@ -95,7 +95,7 @@
     <string name="maps_available">Para baixar</string>
     <string name="maps_waiting">Na fila</string>
     <string name="maps_title">Mapas</string>
-    <string name="maps_help">O do Brasil mostra estradas, avenidas e cidades. Os dos estados acrescentam as ruas. Prefira baixar no Wi-Fi; depois, funcionam sem internet.</string>
+    <string name="maps_help">O do Brasil mostra estradas, avenidas e cidades, e melhora os alertas nas curvas. Os dos estados acrescentam as ruas. Prefira baixar no Wi-Fi; depois, funcionam sem internet.</string>
     <string name="maps_list">Ver mapas disponíveis</string>
     <string name="maps_listing">Buscando…</string>
     <string name="maps_size">%1$.1f MB</string>

@@ -106,8 +106,12 @@ private class Reading(val monitor: MonitorState) {
     val limit: Int? = if (unknownLimit || lanes.isNotEmpty()) null else (over ?: reference?.point)?.speedLimit
     val lanesText = if (reference == next && lanes.isNotEmpty()) Phrases.limits(lanes) else null
 
-    /** Com uma lombada antes do radar, "dentro do limite" soaria como "pode passar". */
-    val withinLimit = over == null && warned != null && warned == next && lanes.isEmpty()
+    /**
+     * Com uma lombada antes do radar, "dentro do limite" soaria como "pode passar".
+     * Sem excesso não quer dizer dentro do limite: o radar que o mapa mostra em outra via não manda reduzir.
+     */
+    val withinLimit = over == null && warned != null && warned == next && lanes.isEmpty() &&
+        !AlertEngine.exceeds(monitor.speedKmh.toDouble(), warned.point.speedLimit)
     val accent = when {
         over != null -> Palette.Over
         near || lost -> Palette.Amber

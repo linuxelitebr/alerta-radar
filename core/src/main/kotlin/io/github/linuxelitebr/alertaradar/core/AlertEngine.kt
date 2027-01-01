@@ -150,7 +150,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         val overLimit = ahead.firstOrNull {
             it.announced && isOverLimit(fix, it.point.allowing(it.lanes)) && !isOffRoad(fix, it, nearby)
         }?.let { it.point.allowing(it.lanes) }
-        return EngineResult(events, ahead, overLimit, proximity(fix, heading, nearby))
+        return EngineResult(events, shown(ahead), overLimit, proximity(fix, heading, nearby))
     }
 
     /** As etapas seguem o tempo que falta até o pico, para o ritmo ser o mesmo em qualquer velocidade. */
@@ -248,11 +248,24 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     /** Em trânsito lento o ponto demora a passar, e os bipes só cansariam. */
     private fun beepsProgressively(fix: Fix) = config.progressiveBeeps && fix.speedMps >= PROGRESSIVE_MIN_MPS
 
-    /** A tela olha mais longe que o aviso sonoro, com um corredor de largura limitada. */
+    /** Lombadas mais perto, como as da rua ao lado, não podem tirar da tela o radar que a voz acabou de avisar. */
+    private fun shown(ahead: List<Upcoming>): List<Upcoming> {
+        val nearest = ahead.take(MAX_SHOWN)
+        val camera = ahead.drop(MAX_SHOWN).firstOrNull() ?: return nearest
+        return if (nearest.any(::isWarnedCamera)) nearest else nearest.dropLast(1) + camera
+    }
+
+    private fun isWarnedCamera(item: Upcoming) = item.announced && item.point.type.group == AlertGroup.ENFORCEMENT
+
+    /**
+     * Os pontos mais próximos e, depois deles, só os radares já avisados.
+     * A tela olha mais longe que o aviso sonoro, com um corredor de largura limitada.
+     */
     private fun ahead(fix: Fix, heading: Double, nearby: List<Upcoming>): List<Upcoming> {
         val shown = ArrayList<Upcoming>()
         for (item in nearby) {
             val state = tracked[item.point]
+            if (shown.size >= MAX_SHOWN && (state == null || item.point.type.group != AlertGroup.ENFORCEMENT)) continue
             val visible = if (state != null) !state.passed else isAhead(fix, heading, item)
             val repeated = shown.any {
                 it.point.type.group == item.point.type.group && areNeighbors(it.point, item.point) &&
@@ -261,7 +274,6 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             if (visible && !repeated && !isOnOtherLane(fix, heading, item, nearby)) {
                 shown += item.copy(announced = state != null, lanes = unresolvedLanes(fix, heading, item, nearby))
             }
-            if (shown.size == MAX_SHOWN) break
         }
         return shown
     }
@@ -410,7 +422,7 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     }
 
     private fun isOverLimit(fix: Fix, point: AlertPoint) =
-        point.type.enforcesSpeed && point.speedLimit != null && fix.speedKmh > point.speedLimit + GPS_MARGIN_KMH
+        point.type.enforcesSpeed && exceeds(fix.speedKmh, point.speedLimit)
 
     private fun isStricter(limit: Int?, than: Int?) = limit != null && (than == null || limit < than)
 
@@ -450,5 +462,8 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
         private const val LANE_GAP_METERS = 8.0
         private const val MAX_SHOWN = 3
         private const val GPS_MARGIN_KMH = 2.0
+
+        /** Com folga para o erro do GPS. Sem limite conhecido, não há excesso. */
+        fun exceeds(speedKmh: Double, limit: Int?) = limit != null && speedKmh > limit + GPS_MARGIN_KMH
     }
 }

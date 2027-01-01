@@ -236,6 +236,22 @@ class PanelTest {
         phone.waitForText(text(R.string.within_limit))
     }
 
+    /** O radar que o mapa mostra em outra via não vira excesso, mas a 100 km/h ninguém está dentro de um limite de 40. */
+    @Test
+    fun radarDeOutraViaNaoDizDentroDoLimite() {
+        phone.startAlerts()
+        val camera = Upcoming(AlertPoint(-22.0, -46.0, AlertType.FIXED_CAMERA, 40), 300.0, announced = true)
+        fun show(kmh: Int) = phone.show(
+            ScreenState(MonitorState(running = true, gps = GpsStatus.OK, speedKmh = kmh, ahead = listOf(camera))),
+            ScreenActions(),
+        )
+        show(100)
+        phone.waitForText(text(R.string.near))
+        assertFalse(phone.shows(text(R.string.within_limit)))
+        show(40)
+        phone.waitForText(text(R.string.within_limit))
+    }
+
     @Test
     fun acimaDoLimiteDizParaQuantoReduzir() {
         phone.startAlerts()
