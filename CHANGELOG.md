@@ -11,6 +11,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Mudado
 
+- No primeiro sinal de GPS, a voz diz "Alertas ligados". Também serve para conferir se o som está saindo.
+- Acima do limite, o painel diz "REDUZA PARA 60". "REDUZA 22 km/h" podia ser lido como "reduza a 22".
 - "Previsão de chuva" tenta a tela de clima do app Google antes de cair na busca do navegador.
 - Sem sinal de GPS, o painel e a janelinha mostram um ícone em âmbar. Antes pareciam o aviso de "Nada nos próximos 2 km". Com o GPS desligado no aparelho, eles dizem isso em vez de "Procurando sinal de GPS…".
 - As faixas do painel "CHEGANDO", "DENTRO DO LIMITE" e "REDUZA" ficam em maiúsculas. As duas primeiras trocam o fundo âmbar, que parecia um botão, por texto âmbar.
@@ -21,6 +23,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Corrigido
 
 - Tocar em INICIAR logo após parar podia não ligar os alertas, sem mensagem.
+- Com o GPS impreciso (erro acima de 100 m), o painel dizia "Nada nos próximos 2 km", sem nenhum aviso. Agora ele mostra "GPS impreciso: sem alertas", e a voz avisa se isso durar.
+- Antes de o carro andar, o painel também dizia "Nada nos próximos 2 km". Agora diz "Aguardando o carro andar".
+- Com uma lombada antes do radar, o painel mostra "CHEGANDO" em vez de "DENTRO DO LIMITE".
+- Abrir outro app antes de escolher o tipo perdia o ponto marcado com o carro parado. Agora ele fica para classificar depois.
+- Em tela pequena, avisos como o de volume baixo escondiam a distância. Agora ficam abaixo dela.
 
 ## [0.9.0] - 2026-12-31
 

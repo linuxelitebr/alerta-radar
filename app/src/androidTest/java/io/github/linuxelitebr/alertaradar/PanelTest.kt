@@ -3,8 +3,10 @@ package io.github.linuxelitebr.alertaradar
 import android.os.Handler
 import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.Geo
+import io.github.linuxelitebr.alertaradar.core.Upcoming
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -154,6 +156,85 @@ class PanelTest {
         phone.waitForText(message)
         phone.restoreSignal()
         phone.waitFor("aviso sumir") { !phone.shows(message) }
+    }
+
+    /** Com erro acima de 100 m não há alertas: dizer "nada à frente" seria falso. */
+    @Test
+    fun comGpsImprecisoDizQueNaoHaAlertas() {
+        phone.at(kmh = 60, latitude = -23.01)
+        phone.startAlerts()
+        phone.waitFor("radar à frente") { Monitor.state.value.ahead.isNotEmpty() }
+        phone.at(kmh = 60, accuracy = 120f, latitude = -23.009)
+        phone.waitForText(text(R.string.gps_imprecise))
+        assertFalse(phone.shows(text(R.string.nothing_ahead)))
+        phone.at(kmh = 60, latitude = -23.008)
+        phone.waitFor("radar de volta") { Monitor.state.value.ahead.isNotEmpty() }
+    }
+
+    @Test
+    fun antesDeAndarNaoDizQueNaoHaNada() {
+        phone.at(kmh = 0, latitude = -23.003, bearing = null)
+        phone.startAlerts()
+        phone.waitForText(text(R.string.waiting_to_move))
+        phone.at(kmh = 40, latitude = -23.003)
+        phone.waitFor("radar à frente") { Monitor.state.value.ahead.isNotEmpty() }
+        assertFalse(phone.shows(text(R.string.waiting_to_move)))
+    }
+
+    @Test
+    fun sairDoAppNoMeioDaEscolhaNaoPerdeOPonto() {
+        phone.at(kmh = 0, latitude = -22.47)
+        phone.startAlerts()
+        phone.waitFor("posição para marcar") { Monitor.state.value.stoppedAt?.latitude == -22.47 }
+        phone.waitForButton(R.string.add_point).click()
+        phone.waitForText(AlertType.SPEED_BUMP.label)
+        phone.device.pressHome()
+        phone.waitFor("janelinha aberta") { phone.isMini() }
+        assertEquals(-22.47, pending.single().latitude, 0.0)
+    }
+
+    @Test
+    fun cancelarAEscolhaNaoDeixaPontoPendente() {
+        phone.at(kmh = 0, latitude = -22.48)
+        phone.startAlerts()
+        phone.waitFor("posição para marcar") { Monitor.state.value.stoppedAt?.latitude == -22.48 }
+        phone.waitForButton(R.string.add_point).click()
+        phone.waitForText(AlertType.SPEED_BUMP.label)
+        phone.waitForButton(R.string.back).click()
+        phone.waitForButton(R.string.stop)
+        phone.waitFor("nada pendente") { pending.isEmpty() }
+    }
+
+    /** O limite é do radar depois da lombada, e a distância fica acima do aviso de volume. */
+    @Test
+    fun lombadaAntesDoRadarNaoDizDentroDoLimite() {
+        phone.startAlerts()
+        val bump = Upcoming(AlertPoint(-22.0, -46.0, AlertType.SPEED_BUMP, null), 90.0, announced = true)
+        val camera = Upcoming(AlertPoint(-21.99, -46.0, AlertType.FIXED_CAMERA, 60), 300.0, announced = true)
+        fun show(ahead: List<Upcoming>) = phone.show(
+            ScreenState(MonitorState(running = true, gps = GpsStatus.OK, speedKmh = 55, ahead = ahead, volumeLow = true)),
+            ScreenActions(),
+        )
+        show(listOf(bump, camera))
+        phone.waitForText(text(R.string.near))
+        assertFalse(phone.shows(text(R.string.within_limit)))
+        val distance = phone.waitForText(phone.context.getString(R.string.meters, 90)).visibleBounds
+        val volume = phone.waitForText(text(R.string.volume_low)).visibleBounds
+        assertTrue("$distance $volume", distance.bottom <= volume.top)
+        show(listOf(camera))
+        phone.waitForText(text(R.string.within_limit))
+    }
+
+    @Test
+    fun acimaDoLimiteDizParaQuantoReduzir() {
+        phone.startAlerts()
+        val camera = AlertPoint(-21.99, -46.0, AlertType.FIXED_CAMERA, 60)
+        val monitor = MonitorState(
+            running = true, gps = GpsStatus.OK, speedKmh = 82,
+            ahead = listOf(Upcoming(camera, 300.0, announced = true)), overLimit = camera,
+        )
+        phone.show(ScreenState(monitor), ScreenActions())
+        phone.waitForText(phone.context.getString(R.string.reduce_to, 60))
     }
 
     @Test

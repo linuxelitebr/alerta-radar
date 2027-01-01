@@ -289,6 +289,20 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `diz por que nao sabe o que ha a frente`() {
+        val engine = engine(point())
+        fun at(accuracy: Double, bearing: Double?, mps: Double) =
+            move(lat, lon, 0.0, -300.0).let { (y, x) -> engine.update(Fix(y, x, mps, bearing, accuracy)) }
+        assertEquals(Blind.NO_HEADING, at(5.0, null, 0.0).blind)
+        assertEquals(Blind.IMPRECISE, at(120.0, 0.0, 20.0).blind)
+        val moving = at(5.0, 0.0, 20.0)
+        assertEquals(null, moving.blind)
+        assertEquals(1, moving.ahead.size)
+        // Parado no semáforo, o rumo anterior continua valendo.
+        assertEquals(null, at(5.0, null, 0.0).blind)
+    }
+
+    @Test
     fun `funciona na virada do norte`() {
         assertEquals(20.0, Geo.angleDifference(350.0, 10.0), 1e-9)
         assertEquals(20.0, Geo.angleDifference(10.0, 350.0), 1e-9)

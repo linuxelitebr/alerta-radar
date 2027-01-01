@@ -25,6 +25,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.linuxelitebr.alertaradar.core.AlertEngine
 import io.github.linuxelitebr.alertaradar.core.AlertEvent
+import io.github.linuxelitebr.alertaradar.core.Blind
 import io.github.linuxelitebr.alertaradar.core.EngineResult
 import io.github.linuxelitebr.alertaradar.core.Fix
 import io.github.linuxelitebr.alertaradar.core.Marking
@@ -54,6 +55,9 @@ class MonitorService : Service(), LocationListener {
     private lateinit var wakeLock: PowerManager.WakeLock
     private var engine: AlertEngine? = null
     private var lastFixAt = 0L
+
+    /** Última posição com precisão para avisar. */
+    private var lastUsableAt = 0L
     private var shownGps: GpsStatus? = null
     private var gpsLossSpoken = false
     private var hadFix = false
@@ -145,6 +149,7 @@ class MonitorService : Service(), LocationListener {
         gpsLossSpoken = false
         hadFix = false
         lastFixAt = SystemClock.elapsedRealtime()
+        lastUsableAt = lastFixAt
         Monitor.state.value = MonitorState(running = true, volumeLow = isVolumeLow(this))
         val settings = Settings.get(this)
         val repository = AlertRepository.get(this)
@@ -175,7 +180,6 @@ class MonitorService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         lastFixAt = SystemClock.elapsedRealtime()
-        hadFix = true
         val fix = Fix(
             latitude = location.latitude,
             longitude = location.longitude,
@@ -185,11 +189,20 @@ class MonitorService : Service(), LocationListener {
         )
         Monitor.lastFix = Monitor.LastFix(fix, lastFixAt)
         val result = evaluate(fix)
+        if (result?.blind == Blind.IMPRECISE) {
+            setGps(GpsStatus.IMPRECISE)
+            return
+        }
+        lastUsableAt = lastFixAt
+        // Um aviso de radar já na primeira posição vale como confirmação e não pode esperar.
+        if (!hadFix && !gpsLossSpoken && result?.events.isNullOrEmpty()) speaker.announce(getString(R.string.spoken_started))
+        hadFix = true
         val precise = Marking.isPrecise(fix)
         result?.events?.forEach { speaker.announce(Phrases.of(it), urgent = it is AlertEvent.SlowDown) }
         speaker.setPulse(result?.proximity)
         Monitor.state.update {
             it.copy(
+                waitingToMove = result?.blind == Blind.NO_HEADING,
                 speedKmh = fix.speedKmh.roundToInt(),
                 ahead = result?.ahead.orEmpty(),
                 overLimit = result?.overLimit,
@@ -225,10 +238,11 @@ class MonitorService : Service(), LocationListener {
     private suspend fun watch() {
         while (currentCoroutineContext().isActive) {
             delay(2_000)
-            val silence = SystemClock.elapsedRealtime() - lastFixAt
-            if (silence > GPS_TIMEOUT_MS && Monitor.state.value.gps == GpsStatus.OK) setGps(GpsStatus.SEARCHING)
+            val now = SystemClock.elapsedRealtime()
+            val receiving = Monitor.state.value.gps.let { it == GpsStatus.OK || it == GpsStatus.IMPRECISE }
+            if (receiving && now - lastFixAt > GPS_TIMEOUT_MS) setGps(GpsStatus.SEARCHING)
             // O primeiro sinal demora mais que uma falha no meio do caminho.
-            if (silence > if (hadFix) GPS_LOSS_MS else GPS_FIRST_FIX_MS) speakGpsLoss()
+            if (now - lastUsableAt > if (hadFix) GPS_LOSS_MS else GPS_FIRST_FIX_MS) speakGpsLoss()
             Monitor.state.update { it.copy(volumeLow = isVolumeLow(this@MonitorService)) }
         }
     }
@@ -236,13 +250,17 @@ class MonitorService : Service(), LocationListener {
     private fun speakGpsLoss() {
         if (gpsLossSpoken || !Settings.get(this).current.value.gpsLossWarning) return
         gpsLossSpoken = true
-        speaker.announce(getString(R.string.spoken_gps_lost))
+        val imprecise = Monitor.state.value.gps == GpsStatus.IMPRECISE
+        speaker.announce(getString(if (imprecise) R.string.spoken_gps_imprecise else R.string.spoken_gps_lost))
     }
 
     private fun setGps(status: GpsStatus) {
         Monitor.state.update {
             if (status == GpsStatus.OK) it.copy(gps = status)
-            else it.copy(gps = status, speedKmh = 0, ahead = emptyList(), overLimit = null, stoppedAt = null, canMark = false)
+            else it.copy(
+                gps = status, waitingToMove = false, speedKmh = 0,
+                ahead = emptyList(), overLimit = null, stoppedAt = null, canMark = false,
+            )
         }
         if (status != GpsStatus.OK) speaker.setPulse(null)
         if (status == GpsStatus.OK && gpsLossSpoken) {
@@ -298,6 +316,7 @@ class MonitorService : Service(), LocationListener {
                     stopping -> R.string.spoken_stopped
                     confirmingStop -> R.string.notification_confirm_stop
                     gps == GpsStatus.OK -> R.string.notification_running
+                    gps == GpsStatus.IMPRECISE -> R.string.gps_imprecise
                     gps == GpsStatus.SEARCHING -> R.string.notification_searching
                     else -> R.string.gps_off
                 },
