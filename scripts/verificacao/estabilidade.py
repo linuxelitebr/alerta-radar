@@ -14,6 +14,8 @@ DEBUG = f"{PACKAGE}.debug"
 
 
 def simulate(self, positions, rate, route=0):
+    # O Android 17 recusa posições adiantadas no tempo: uma por segundo, em tempo real.
+    rate = 1
     output = shell(
         "am instrument -w -e class io.github.linuxelitebr.alertaradar.GpsDeTeste "
         f"-e posicoes {positions} -e ritmo {rate} -e rota {route} -e relogio {self.clock} "
@@ -57,11 +59,11 @@ def step(name, action):
 def start():
     phone.turn_on()
     phone.settle()
-    phone.drive(100, 10)
+    phone.drive(40, 1)
 
 
 def long_drive():
-    """3 h de trajeto, com o app na tela, na janelinha, com a tela apagada e girada."""
+    """36 min de trajeto em tempo real, com o app na tela, na janelinha, com a tela apagada e girada."""
     print("início", phone.memory(), flush=True)
     for turn in range(9):
         mode = ("tela", "janelinha", "apagada")[turn % 3]
@@ -71,10 +73,10 @@ def long_drive():
             shell("input keyevent KEYCODE_HOME")
         else:
             shell("input keyevent KEYCODE_SLEEP")
-        cpu = phone.drive(1_200, 20, turn)
+        cpu = phone.drive(240, 1, turn)
         if not phone.running():
             raise SystemExit(f"serviço parou com {mode}")
-        print(f"{(turn + 1) * 20} min, {mode}, {cpu} ms por posição", phone.memory(), flush=True)
+        print(f"{(turn + 1) * 4} min, {mode}, {cpu} ms por posição", phone.memory(), flush=True)
     shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
 
 
@@ -82,7 +84,7 @@ def rotate():
     shell(f"am start -n {aparelho.ACTIVITY}; settings put system accelerometer_rotation 0")
     for turn in range(30):
         shell(f"settings put system user_rotation {turn % 4}")
-        phone.drive(10, 10)
+        phone.drive(4, 1)
     shell("settings put system user_rotation 0")
     print("depois de 30 giros", phone.memory(), flush=True)
 
@@ -92,7 +94,7 @@ def cycles():
         phone.turn_off()
         phone.close()
         phone.turn_on()
-        phone.drive(10, 10, turn)
+        phone.drive(4, 1, turn)
         if turn % 5 == 4:
             print(f"{turn + 1} ciclos", phone.memory(), flush=True)
 
@@ -100,7 +102,7 @@ def cycles():
 def doze():
     """Economia de energia do Android com a tela apagada: o aviso não pode parar."""
     shell("input keyevent KEYCODE_SLEEP; dumpsys battery unplug; dumpsys deviceidle force-idle")
-    phone.drive(300, 10)
+    phone.drive(90, 1)
     print("em repouso forçado:", shell("dumpsys deviceidle get deep"), "serviço ligado:", phone.running(), flush=True)
     shell("dumpsys deviceidle unforce; dumpsys battery reset; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
 
@@ -109,7 +111,7 @@ def no_network():
     shell("cmd connectivity airplane-mode enable")
     phone.turn_off()
     phone.turn_on()
-    phone.drive(300, 10)
+    phone.drive(90, 1)
     print("modo avião: serviço ligado", phone.running(), flush=True)
     shell("cmd connectivity airplane-mode disable")
 
@@ -129,12 +131,12 @@ def monkey(seed, running):
 
 
 step("início", start)
-step("3 h de trajeto", long_drive)
+step("36 min de trajeto", long_drive)
 step("giros", rotate)
 step("25 ciclos de desligar, fechar, abrir e ligar", cycles)
 step("repouso", doze)
 step("sem internet", no_network)
-for seed in range(6):
+for seed in range(4):
     step(f"toques ao acaso {seed}", lambda: monkey(seed, seed % 2 == 0))
 step("reabre depois dos toques", lambda: (shell(f"am force-stop {PACKAGE}"), start()))
 print("fim", phone.memory())

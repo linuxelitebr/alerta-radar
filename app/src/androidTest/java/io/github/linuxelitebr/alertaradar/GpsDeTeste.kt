@@ -21,7 +21,7 @@ class GpsDeTeste {
         val limit = args.getString("posicoes")!!.toInt()
         val rate = args.getString("ritmo")!!.toDouble()
         val skip = args.getString("rota")!!.toInt()
-        var clock = maxOf(SystemClock.elapsedRealtime(), args.getString("relogio")!!.toLong())
+        var clock = 0L
         val gps = context.getSystemService(LocationManager::class.java)
         @Suppress("DEPRECATION")
         gps.addTestProvider(
@@ -39,7 +39,7 @@ class GpsDeTeste {
             for ((a, b) in route.zipWithNext()) {
                 val length = Geo.distance(a[0], a[1], b[0], b[1])
                 while (next <= length && sent < limit) {
-                    clock += 1000
+                    clock = SystemClock.elapsedRealtime()
                     val fix = Location(LocationManager.GPS_PROVIDER).apply {
                         latitude = a[0] + next / length * (b[0] - a[0])
                         longitude = a[1] + next / length * (b[1] - a[1])
