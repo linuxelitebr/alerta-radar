@@ -275,15 +275,17 @@ class AlertSpeaker private constructor(private val context: Context) {
 
     private inner class Beep(sound: Sound) {
         val durationMs = sound.durationMs + 60L
-        private val pcm = sound.render(SAMPLE_RATE)
-        private var track = create()
+        private val track: AudioTrack?
 
-        private fun create(): AudioTrack? = try {
-            build(pcm).takeIf { it.state == AudioTrack.STATE_INITIALIZED }
-        } catch (e: RuntimeException) {
-            // Sem saída de áudio livre no aparelho: a fala ainda funciona.
-            Log.w("AlertaRadar", "Bipe indisponível", e)
-            null
+        init {
+            val pcm = sound.render(SAMPLE_RATE)
+            track = try {
+                build(pcm)
+            } catch (e: RuntimeException) {
+                // Sem saída de áudio livre no aparelho: a fala ainda funciona.
+                Log.w("AlertaRadar", "Bipe indisponível", e)
+                null
+            }
         }
 
         private fun build(pcm: ShortArray): AudioTrack {
@@ -304,8 +306,7 @@ class AlertSpeaker private constructor(private val context: Context) {
         }
 
         fun play() {
-            // A falta de saída de áudio pode ter sido passageira.
-            val track = track ?: create().also { track = it } ?: return
+            if (track == null || track.state != AudioTrack.STATE_INITIALIZED) return
             track.stop()
             track.reloadStaticData()
             track.play()
