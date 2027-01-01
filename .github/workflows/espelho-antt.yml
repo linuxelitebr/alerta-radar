@@ -1,0 +1,44 @@
+name: Espelho da ANTT
+
+# Guarda no branch espelho-antt uma cópia dos radares da ANTT. Como funciona e como desligar: docs/DADOS.md.
+on:
+  schedule:
+    # Todo dia, às 3h23 e às 15h23 de Brasília. O site costuma ficar fora do ar.
+    - cron: "23 6,18 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: espelho-antt
+  cancel-in-progress: false
+
+jobs:
+  copiar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Abrir o branch da cópia
+        run: |
+          if git ls-remote --exit-code origin refs/heads/espelho-antt; then
+            git fetch --depth 1 origin espelho-antt
+            git worktree add -B espelho-antt copia FETCH_HEAD
+          else
+            git worktree add --orphan -b espelho-antt copia
+          fi
+      - name: Baixar e conferir
+        run: python3 scripts/antt/espelhar.py copia > "$RUNNER_TEMP/mensagem"
+      - name: Guardar
+        working-directory: copia
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "Nada mudou."; exit; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -F "$RUNNER_TEMP/mensagem"
+          git push origin espelho-antt
+          cat "$RUNNER_TEMP/mensagem" >> "$GITHUB_STEP_SUMMARY"

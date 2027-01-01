@@ -49,6 +49,15 @@ python3 scripts/atualizar_osm.py
 
 Um radar errado ou faltando se corrige no próprio [OpenStreetMap](https://www.openstreetmap.org), e a correção chega na versão seguinte.
 
+## Espelho da ANTT
+
+A ANTT publica os [radares das rodovias federais concedidas](https://dados.antt.gov.br/dataset/radar), sob a licença Creative Commons Atribuição, mas o site costuma ficar fora do ar. O fluxo [Espelho da ANTT](../.github/workflows/espelho-antt.yml) tenta baixar o arquivo duas vezes por dia e guarda a cópia no branch `espelho-antt`. **O app ainda não usa esses dados.**
+
+- `radares.csv` é a última cópia boa, sem alteração. `historico/` guarda uma cópia por data, e `fonte.json` cita a fonte, a licença e as datas.
+- Um arquivo vazio, cortado, sem as colunas esperadas, mais antigo ou com mais de 20% de radares a menos é recusado, e a cópia anterior continua.
+- A execução só falha se o arquivo for recusado ou se a ANTT passar mais de 30 dias sem responder. Antes da primeira cópia, a falta de resposta gera só um aviso na execução.
+- Para desligar: **Actions → Espelho da ANTT → ⋯ → Disable workflow**.
+
 ## Enviar pontos para a comunidade
 
 1. Com os alertas ligados, pare no local, toque em **+**, escolha o tipo e confirme.
