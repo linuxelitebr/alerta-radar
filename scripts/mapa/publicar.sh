@@ -10,8 +10,9 @@ texto="Mapas que o app baixa quando você pede. Não é uma versão do app: para
 Dados © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Como são gerados: [docs/MAPA.md](../blob/main/docs/MAPA.md)."
 
 # Com os arquivos no mesmo comando, o gh cria um rascunho, envia tudo e só então publica.
-# Sem --latest=false, a verificação de atualizações do app acharia este no lugar da última versão.
-gh release create "$edicao" ./*.mapa --latest=false --target "$GITHUB_SHA" --title "Mapas de $data" --notes "$texto"
+# A verificação de atualizações do app usa releases/latest. Um pré-lançamento nunca ocupa esse lugar, nem se a última
+# versão for apagada.
+gh release create "$edicao" ./*.mapa --prerelease --latest=false --target "$GITHUB_SHA" --title "Mapas de $data" --notes "$texto"
 
 # A lista por último: ela nunca aponta para um mapa que ainda não chegou.
 git init -q -b mapas lista

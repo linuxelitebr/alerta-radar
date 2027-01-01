@@ -15,7 +15,7 @@ Cada edição fica num release próprio, `mapas-data-número`, porque os release
 
 O app busca a lista só quando a pessoa toca em **Ver mapas disponíveis**, mostra o tamanho antes de baixar e confere o tamanho e o SHA-256 depois. O mapa antigo só é trocado quando o novo chegou inteiro.
 
-Esses releases não são versões do app e nunca são marcados como o mais recente, porque a verificação de atualizações usa `releases/latest`.
+Esses releases não são versões do app. Saem como pré-lançamento, que o GitHub nunca trata como o mais recente, porque a verificação de atualizações usa `releases/latest`.
 
 Os dados são © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 

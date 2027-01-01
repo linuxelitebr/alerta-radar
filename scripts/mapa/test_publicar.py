@@ -51,7 +51,7 @@ class PublishTest(unittest.TestCase):
         code, remote, log = self.publish()
         self.assertEqual(code, 0, self.output)
         create = next(line for line in log.splitlines() if line.startswith("release create"))
-        self.assertIn("release create mapas-2026-12-31-7 ./br-2026-12-31.mapa ./sp-2026-12-31.mapa --latest=false", create)
+        self.assertIn("release create mapas-2026-12-31-7 ./br-2026-12-31.mapa ./sp-2026-12-31.mapa --prerelease --latest=false", create)
         self.assertNotIn("upload", log)
         files = [line.split(";")[5] for line in self.show(remote, "show", "mapas:mapas.csv").splitlines()]
         self.assertEqual(files, ["mapas-2026-12-31-7/br-2026-12-31.mapa", "mapas-2026-12-31-7/sp-2026-12-31.mapa"])
