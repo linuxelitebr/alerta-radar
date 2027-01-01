@@ -18,7 +18,7 @@ MAX_SCREENS = 1
 CPU_WARNING = 1.30
 
 NAMES = {"java": "Java em uso", "nativo": "Nativa em uso", "pss": "Total (PSS)"}
-PHASES = {"trajeto": "no trajeto", "ciclos": "ao ligar e desligar"}
+PHASES = {"trajeto": "no trajeto", "ciclos": "ao ligar e desligar", "mapa": "ao abrir e fechar o mapa"}
 
 
 def growth(samples, key):

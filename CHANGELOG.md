@@ -9,20 +9,27 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Radares publicados por ANTT, DNIT, DERs, prefeituras e outros órgãos, reunidos pelo projeto Pardal. Somam-se aos do OpenStreetMap, sem repetir o aviso do mesmo radar. Fontes em [docs/DADOS.md](docs/DADOS.md#radares-oficiais).
 - Radares oficiais com sentido confirmado não avisam quem vem na pista contrária. Na dúvida, o app avisa.
 
+## [0.11.0] - 2027-01-02
+
+### Adicionado
+
+- "Mapa dos radares": mostra onde estão os radares, as lombadas e os pedágios, com filtro por tipo. O toque em um ponto diz o tipo, o limite e de qual base ele veio. É para usar com os alertas desligados.
+- O mapa é baixado dentro do app, se você quiser: o do Brasil traz estradas, avenidas e cidades, e o de cada estado acrescenta as ruas. O tamanho aparece antes, e depois ele funciona sem internet. O app continua pequeno.
+
 ### Mudado
 
 - "Verificar atualizações" agora consulta o GitHub e diz se há versão nova, com um botão para baixar. O lembrete de 60 dias faz a mesma verificação.
 - O app passa a ter permissão de internet, usada só quando você pede. Os alertas continuam funcionando sem ela, e a sua localização não sai do aparelho.
-
-## [0.10.1] - 2027-01-01
-
-### Mudado
-
+- Quando a base não informa o limite de um radar, a voz diz "Confira o limite na placa", e o painel mostra "CONFIRA O LIMITE" com "?" na placa. Antes não diziam nada.
+- Onde há um radar para cada pista, como na Marginal Tietê, a voz dizia um limite atrás do outro. Agora é uma fala só: "Limite 90, 70 ou 60, conforme a pista".
 - No primeiro sinal de GPS, a voz diz "Alertas ligados". Também serve para conferir se o som está saindo.
 - Acima do limite, o painel diz "REDUZA PARA 60". "REDUZA 22 km/h" podia ser lido como "reduza a 22".
 
 ### Corrigido
 
+- Na pista expressa, o app mandava reduzir para o limite do radar da pista ao lado. Agora, de perto, vale o radar da pista em que o carro está.
+- Acima de 95 km/h, o aviso de um radar logo depois de uma curva saía em cima da hora.
+- Com vários radares em sequência, a fala de um deles podia ser cortada pelo "Reduza" de outro ou sumir por ter esperado demais. Agora ela sai em seguida, sem a distância: "Radar fixo à frente. Limite 60".
 - Com o GPS impreciso (erro acima de 100 m), o painel dizia "Nada nos próximos 2 km", sem nenhum aviso. Agora ele mostra "GPS impreciso: sem alertas", e a voz avisa se isso durar.
 - Antes de o carro andar, o painel também dizia "Nada nos próximos 2 km". Agora diz "Aguardando o carro andar".
 - Com uma lombada antes do radar, o painel mostra "CHEGANDO" em vez de "DENTRO DO LIMITE".

@@ -5,7 +5,7 @@ O app fica horas ligado na viagem, então cada pull request passa por três medi
 | Medição | Onde | Fora do limite |
 |---|---|---|
 | Pontos examinados por posição do GPS | `WorkloadTest`, no workflow CI | reprova |
-| Memória, no trajeto e ao ligar e desligar | workflow Desempenho | reprova |
+| Memória, no trajeto, ao ligar e desligar e ao abrir e fechar o mapa | workflow Desempenho | reprova |
 | CPU por posição, comparada com a versão anterior | workflow Desempenho | só avisa |
 
 Não medem bateria nem o consumo num celular de verdade: isso depende de teste na rua.
@@ -28,7 +28,7 @@ Saíram da 0.9.0, medida em quatro máquinas do GitHub com Android 11, em 31/12/
 | Telas na memória ao mesmo tempo | 1 | 1 |
 | CPU por posição, contra a versão anterior | de -5% a +5% | +30% |
 
-O crescimento compara o começo com o fim de 2.400 posições (40 minutos de trajeto) e de 8 ciclos de desligar, fechar, abrir e ligar.
+O crescimento compara o começo com o fim de 2.400 posições (40 minutos de trajeto), de 8 ciclos de desligar, fechar, abrir e ligar e de 8 de abrir o mapa, mexer nele e voltar. Com o mapa na tela, a medição só informa a memória: ela é do mapa, e sai com ele.
 
 ## Quando reprovar
 

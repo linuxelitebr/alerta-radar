@@ -15,6 +15,8 @@ import android.speech.tts.Voice
 import android.util.Log
 import io.github.linuxelitebr.alertaradar.core.Proximity
 import io.github.linuxelitebr.alertaradar.core.Sound
+import io.github.linuxelitebr.alertaradar.core.Speech
+import io.github.linuxelitebr.alertaradar.core.SpeechQueue
 import io.github.linuxelitebr.alertaradar.core.Tones
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Locale
@@ -29,10 +31,6 @@ enum class VoiceStatus { LOADING, READY, MISSING }
  * Tela e serviço dividem a mesma instância: cada um chama [acquire] uma vez e [release] ao terminar.
  */
 class AlertSpeaker private constructor(private val context: Context) {
-    private class Item(val text: String?, val urgent: Boolean) {
-        val createdAt = SystemClock.elapsedRealtime()
-    }
-
     private val handler = Handler(Looper.getMainLooper())
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val attributes = AudioAttributes.Builder()
@@ -50,11 +48,10 @@ class AlertSpeaker private constructor(private val context: Context) {
     private val calmBeeps = Tones.CALM.map { Beep(it.sound) }
     private val alarmBeeps = Tones.ALARM.map { Beep(it.sound) }
 
-    private val queue = ArrayDeque<Item>()
-    private var current: Item? = null
+    private val queue = SpeechQueue()
     private var utterance = 0
     private var pending: Runnable? = null
-    private var waitingVoice: Item? = null
+    private var waitingVoice: Speech? = null
     private var closed = false
     private var pulse: Proximity? = null
     private var pulseUpdatedAt = 0L
@@ -102,7 +99,7 @@ class AlertSpeaker private constructor(private val context: Context) {
         }
         voice.value = if (available) VoiceStatus.READY else VoiceStatus.MISSING
         // Aviso que ficou esperando a voz voltar.
-        waitingVoice?.takeIf { it === current }?.let(::speak)
+        waitingVoice?.takeIf { it === queue.speaking }?.let(::speak)
         waitingVoice = null
     }
 
@@ -143,23 +140,16 @@ class AlertSpeaker private constructor(private val context: Context) {
         if (closed) return
         queue.clear()
         tts.stop()
-        queue.addLast(Item(text, false))
+        queue.add(Speech(text), SystemClock.elapsedRealtime())
         next()
     }
 
-    /** Com [text] null, toca só um bipe curto. */
-    fun announce(text: String?, urgent: Boolean = false) {
-        if (closed) return
-        if (urgent) {
-            queue.addFirst(Item(text, true))
-            if (current?.urgent == false) {
-                tts.stop()
-                next()
-            }
-        } else {
-            queue.addLast(Item(text, false))
-        }
-        if (current == null) next()
+    fun announce(text: String) = announce(Speech(text))
+
+    fun announce(speech: Speech) {
+        if (closed || !queue.add(speech, SystemClock.elapsedRealtime())) return
+        if (queue.speaking != null) tts.stop()
+        next()
     }
 
     /**
@@ -187,22 +177,18 @@ class AlertSpeaker private constructor(private val context: Context) {
             return
         }
         // A fala tem prioridade; os bipes voltam quando ela termina.
-        if (current == null) (if (alarm) alarmBeeps else calmBeeps)[stage - 1].play()
+        if (queue.speaking == null) (if (alarm) alarmBeeps else calmBeeps)[stage - 1].play()
         val interval = (if (alarm) Tones.ALARM else Tones.CALM)[stage - 1].intervalMs
         nextPulse = Runnable(::tickPulse).also { handler.postDelayed(it, interval) }
     }
 
     private fun releaseFocusIfIdle() {
-        if (current == null && pulse == null) audioManager.abandonAudioFocusRequest(focus)
+        if (queue.speaking == null && pulse == null) audioManager.abandonAudioFocusRequest(focus)
     }
 
     private fun next() {
         pending?.let(handler::removeCallbacks)
-        val now = SystemClock.elapsedRealtime()
-        // Aviso velho diz uma distância que já não vale.
-        while (queue.isNotEmpty() && now - queue.first().createdAt > MAX_WAIT_MS) queue.removeFirst()
-        val item = queue.removeFirstOrNull()
-        current = item
+        val item = queue.next(SystemClock.elapsedRealtime())
         utterance++
         if (item == null) {
             releaseFocusIfIdle()
@@ -225,7 +211,7 @@ class AlertSpeaker private constructor(private val context: Context) {
         pending = Runnable(step).also { handler.postDelayed(it, delayMs) }
     }
 
-    private fun speak(item: Item) {
+    private fun speak(item: Speech) {
         val id = utterance.toString()
         if (item.text != null && voice.value == VoiceStatus.READY) applyStyle()
         val started = item.text != null && voice.value == VoiceStatus.READY &&
@@ -322,7 +308,6 @@ class AlertSpeaker private constructor(private val context: Context) {
         private val BRAZIL = setOf("BR", "BRA")
         private const val SAMPLE_RATE = 44_100
         private const val PULSE_TIMEOUT_MS = 3_000L
-        private const val MAX_WAIT_MS = 6_000L
         private const val RECONNECT_INTERVAL_MS = 30_000L
         private const val RECONNECT_WAIT_MS = 4_000L
         private const val SPEECH_TIMEOUT_MS = 8_000L

@@ -24,14 +24,17 @@ android {
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 16
-        versionName = "0.10.1"
+        versionCode = 17
+        versionName = "0.11.0"
     }
 
     // Uma base em dados-locais/ entra no APK, só para uso pessoal. Veja docs/DADOS.md.
     sourceSets["main"].assets.directories.add(rootProject.file("dados-locais").path)
     // Pontos do OpenStreetMap e da comunidade, com licença aberta: entram em todos os APKs.
     sourceSets["main"].assets.directories.add(rootProject.file("dados").path)
+
+    // Os mapas fictícios dos testes do core servem também aos testes de tela.
+    sourceSets["androidTest"].assets.directories.add(rootProject.file("core/src/test/resources").path)
 
     signingConfigs {
         if (keystorePath != null) {

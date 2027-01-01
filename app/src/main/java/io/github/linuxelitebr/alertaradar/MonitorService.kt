@@ -24,12 +24,11 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.linuxelitebr.alertaradar.core.AlertEngine
-import io.github.linuxelitebr.alertaradar.core.AlertEvent
 import io.github.linuxelitebr.alertaradar.core.Blind
 import io.github.linuxelitebr.alertaradar.core.EngineResult
 import io.github.linuxelitebr.alertaradar.core.Fix
 import io.github.linuxelitebr.alertaradar.core.Marking
-import io.github.linuxelitebr.alertaradar.core.Phrases
+import io.github.linuxelitebr.alertaradar.core.Speech
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -198,7 +197,7 @@ class MonitorService : Service(), LocationListener {
         if (!hadFix && !gpsLossSpoken && result?.events.isNullOrEmpty()) speaker.announce(getString(R.string.spoken_started))
         hadFix = true
         val precise = Marking.isPrecise(fix)
-        result?.events?.forEach { speaker.announce(Phrases.of(it), urgent = it is AlertEvent.SlowDown) }
+        result?.events?.forEach { speaker.announce(Speech.of(it, fix.speedMps)) }
         speaker.setPulse(result?.proximity)
         Monitor.state.update {
             it.copy(

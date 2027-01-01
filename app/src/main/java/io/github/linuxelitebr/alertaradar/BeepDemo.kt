@@ -3,6 +3,7 @@ package io.github.linuxelitebr.alertaradar
 import android.content.Context
 import io.github.linuxelitebr.alertaradar.core.AlertEngine
 import io.github.linuxelitebr.alertaradar.core.Proximity
+import io.github.linuxelitebr.alertaradar.core.Speech
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,7 +25,7 @@ class BeepDemo(private val context: Context, private val speaker: AlertSpeaker, 
             for (alarm in listOf(false, true)) {
                 if (alarm) {
                     speaker.setPulse(null)
-                    speaker.announce(context.getString(R.string.test_reduce), urgent = true)
+                    speaker.announce(Speech(context.getString(R.string.test_reduce), urgent = true))
                     delay(3_000)
                 }
                 for (stage in 1..AlertEngine.PROXIMITY_STAGES) {
