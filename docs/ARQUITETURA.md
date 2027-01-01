@@ -16,16 +16,16 @@ GPS → MonitorService ─────────────────┘   
 | Lombada | 60% dessa distância, entre 80 m e 500 m |
 | Ponto à frente | até 45° do rumo e até 30 m + 15% da distância de afastamento lateral (máximo de 180 m) |
 | Radar em estrada, acima de 95 km/h | o afastamento vai a 30 m + 35% da distância, porque depois de uma curva ele aparece fora do rumo |
-| Pistas paralelas (expressa, central e local) | radares a até 80 m um do outro, com limites diferentes e mais de 8 m de afastamento lateral entre si: uma fala com todos os limites. A menos de 300 m, só o mais próximo do trajeto manda reduzir |
+| Pistas paralelas (expressa, central e local) | radares a até 80 m um do outro, com limites diferentes e mais de 8 m de afastamento lateral entre si: uma fala com todos os limites, que também aparecem no painel; sirene e "REDUZA" só acima do maior. A menos de 300 m, só o mais próximo do trajeto manda reduzir |
 | Exibição na tela | até 3 pontos à frente, a até 2 km em linha reta |
 | Excesso na tela | só depois do aviso do ponto, se mais de 2 km/h acima do limite |
 | Pontos colados | mesmo grupo a até 30 m: uma fala só, salvo se o limite for menor; bipes e sirene seguem até o último, com o menor limite |
-| Radar sem limite na base | vale o de outro ponto do mesmo lugar, se houver; senão, a voz pede para conferir a placa, sem "Reduza" |
+| Radar sem limite na base | vale o de outro ponto do mesmo lugar, se houver; senão, a voz pede para conferir a placa, sem "Reduza"; cortada, essa fala sempre volta |
 | Pontos em sequência | de 30 a 80 m: o segundo ganha um aviso curto ("Outro radar à frente") quando o primeiro passa, se estiver a até 15 m da linha do rumo; pedágio não |
 | Mesmo radar nas duas bases | um ponto de cada base, o mais próximo um do outro, até 50 m (30 m para lombadas, 15 m se o limite for diferente): tratado como pontos colados, com o menor limite |
 | Segundo aviso | a 6 s do ponto (mínimo de 80 m): "Reduza" se mais de 2 km/h acima do limite; senão, um bipe, só em radares e semáforos |
 | Bipes progressivos | ligados por padrão, a mais de 20 km/h; mudam a 7 e 3,5 s do pico, que fica 50 a 200 m antes do ponto (padrão de 100 m, mais 1 s para compensar o atraso do GPS) |
-| Sirene | só em ponto que mede velocidade: liga a mais de 2 km/h acima do limite e desliga ao chegar nele; sem limite na base, fica ligada |
+| Sirene | só em ponto que mede velocidade: liga a mais de 2 km/h acima do limite e desliga ao chegar nele; sem limite na base, bipes fortes no ritmo dos discretos, com a mesma antecedência |
 | Com bipes progressivos | o aviso de radar soma a distância do pico, e o "Reduza" sai 4,5 s antes dele |
 | Repetição | liberada 200 m depois de passar, ou ao se afastar do ponto |
 | Sem avisos | abaixo de 10 km/h ou com precisão do GPS pior que 100 m; nesse caso a tela avisa na hora e a voz, após 15 s |

@@ -29,6 +29,9 @@ data class AlertPoint(
     /** Limite em km/h, ou null quando a base não informa. */
     val speedLimit: Int?,
 ) {
+    /** Mede a velocidade, mas a base não diz o limite. */
+    val hasUnknownLimit get() = type.enforcesSpeed && speedLimit == null
+
     /** O lugar basta para espalhar bem. O hash do enum é lento no Android, e juntar as bases faz centenas de milhares. */
     override fun hashCode() = 31 * latitude.hashCode() + longitude.hashCode()
 }

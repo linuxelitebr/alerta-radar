@@ -46,6 +46,7 @@ class AlertSpeaker private constructor(private val context: Context) {
     private val markedBeep = Beep(Tones.MARKED)
     private val notMarkedBeep = Beep(Tones.NOT_MARKED)
     private val calmBeeps = Tones.CALM.map { Beep(it.sound) }
+    private val checkBeep = Beep(Tones.CHECK.first().sound)
     private val alarmBeeps = Tones.ALARM.map { Beep(it.sound) }
 
     private val queue = SpeechQueue()
@@ -171,13 +172,16 @@ class AlertSpeaker private constructor(private val context: Context) {
     }
 
     private fun tickPulse() {
-        val (stage, alarm) = pulse ?: return
+        val (stage, alarm, unknownLimit) = pulse ?: return
         if (SystemClock.elapsedRealtime() - pulseUpdatedAt > PULSE_TIMEOUT_MS) {
             setPulse(null)
             return
         }
         // A fala tem prioridade; os bipes voltam quando ela termina.
-        if (queue.speaking == null) (if (alarm) alarmBeeps else calmBeeps)[stage - 1].play()
+        if (queue.speaking == null) {
+            val beep = if (unknownLimit) checkBeep else (if (alarm) alarmBeeps else calmBeeps)[stage - 1]
+            beep.play()
+        }
         val interval = (if (alarm) Tones.ALARM else Tones.CALM)[stage - 1].intervalMs
         nextPulse = Runnable(::tickPulse).also { handler.postDelayed(it, interval) }
     }
@@ -245,6 +249,7 @@ class AlertSpeaker private constructor(private val context: Context) {
         urgentBeep.release()
         markedBeep.release()
         notMarkedBeep.release()
+        checkBeep.release()
         (calmBeeps + alarmBeeps).forEach { it.release() }
     }
 

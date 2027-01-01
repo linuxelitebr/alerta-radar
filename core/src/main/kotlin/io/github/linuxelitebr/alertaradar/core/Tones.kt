@@ -48,6 +48,9 @@ object Tones {
     /** Dentro do limite: o ritmo diz que o radar está perto, sem alarmar. */
     val CALM = listOf(1_400L, 1_100L, 850L, 650L).map { Pulse(Sound(listOf(listOf(784, 988)), 90, 0.45), it) }
 
+    /** Sem limite na base: o ritmo de [CALM], mas forte, para se ouvir na moto. */
+    val CHECK = CALM.map { Pulse(Sound(listOf(listOf(784, 988)), 90, 0.85, rich = true), it.intervalMs) }
+
     /** Acima do limite, uma por etapa de [AlertEngine.PROXIMITY_STAGES]: da nota isolada à sirene de dois tons. */
     val ALARM = listOf(
         Pulse(Sound(listOf(listOf(784, 988)), 100, 0.6), 1_300),

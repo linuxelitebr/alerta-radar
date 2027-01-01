@@ -45,10 +45,12 @@ class SpeechQueue {
             items.addLast(Item(speech, now))
             return current == null
         }
-        // "Reduza! Limite 60." já diz tudo do mesmo lugar.
-        items.removeAll { !it.speech.urgent && it.speech.isNear(speech) }
+        // "Reduza! Limite 60." já diz tudo do mesmo lugar, menos que falta o limite de um vizinho.
+        items.removeAll { !it.speech.urgent && it.speech.isNear(speech) && !it.speech.asksToCheck }
         val cut = current?.takeIf { !it.speech.urgent }
-        if (cut != null && !cut.speech.isNear(speech) && cut.speech.late != null && now - startedAt < SAID_MS) {
+        // O pedido de conferir a placa é o fim da frase: cortada em qualquer ponto, ela se perde.
+        val unsaid = cut != null && (cut.speech.asksToCheck || (!cut.speech.isNear(speech) && now - startedAt < SAID_MS))
+        if (cut != null && unsaid && cut.speech.late != null) {
             items.addFirst(Item(cut.speech.copy(text = cut.speech.late), cut.createdAt))
         }
         items.addFirst(Item(speech, now))
@@ -78,6 +80,8 @@ class SpeechQueue {
             else -> null
         }
     }
+
+    private val Speech.asksToCheck get() = !urgent && point?.hasUnknownLimit == true
 
     private fun Speech.isNear(other: Speech): Boolean {
         val a = point ?: return false

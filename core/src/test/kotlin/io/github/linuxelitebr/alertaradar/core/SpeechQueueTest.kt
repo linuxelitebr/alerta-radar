@@ -9,12 +9,12 @@ import org.junit.Test
 class SpeechQueueTest {
     private val queue = SpeechQueue()
 
-    private fun radar(at: Double, limit: Int) =
+    private fun radar(at: Double, limit: Int?) =
         Geo.move(-22.7, -43.8, 0.0, at).let { AlertPoint(it.first, it.second, AlertType.FIXED_CAMERA, limit) }
 
     /** A 90 km/h, 500 m são 20 s. */
-    private fun ahead(at: Double, limit: Int) = Speech.of(AlertEvent.Approaching(radar(at, limit), 500.0, false), 25.0)
-    private fun slowDown(at: Double, limit: Int) = Speech.of(AlertEvent.SlowDown(radar(at, limit), 150.0), 25.0)
+    private fun ahead(at: Double, limit: Int?) = Speech.of(AlertEvent.Approaching(radar(at, limit), 500.0, false), 25.0)
+    private fun slowDown(at: Double, limit: Int?) = Speech.of(AlertEvent.SlowDown(radar(at, limit), 150.0), 25.0)
 
     @Test
     fun `fala um aviso por vez na ordem em que chegaram`() {
@@ -93,5 +93,29 @@ class SpeechQueueTest {
         queue.next(0)
         assertFalse(queue.add(slowDown(300.0, 40), 1_000))
         assertEquals("Reduza! Limite 40.", queue.next(2_500)?.text)
+    }
+
+    @Test
+    fun `conferir o limite na placa nunca se perde`() {
+        val late = "Radar fixo à frente. Confira o limite na placa."
+        // Cortada no fim da frase, por um radar colado ou distante.
+        for (at in listOf(50.0, 400.0)) {
+            queue.clear()
+            queue.add(ahead(at, null), 0)
+            queue.next(0)
+            assertTrue(queue.add(slowDown(0.0, 60), 4_500))
+            queue.next(4_500)
+            assertEquals("$at", late, queue.next(7_000)?.text)
+        }
+        // Ainda na fila quando chega o "Reduza" do vizinho.
+        queue.clear()
+        queue.add(ahead(400.0, 80), 0)
+        queue.next(0)
+        queue.add(ahead(50.0, null), 1_000)
+        queue.add(slowDown(0.0, 60), 5_000)
+        queue.next(5_000)
+        assertEquals(late, queue.next(7_500)?.text)
+        val another = AlertEvent.Another(radar(0.0, null), 60.0, false)
+        assertEquals("Outro radar à frente. Confira o limite na placa.", Phrases.of(another))
     }
 }
