@@ -19,6 +19,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - Na pista expressa, o app mandava reduzir para o limite do radar da pista ao lado. Agora, de perto, vale o radar da pista em que o carro está.
 - Acima de 95 km/h, o aviso de um radar logo depois de uma curva saía em cima da hora.
+- Com vários radares em sequência, a fala de um deles podia ser cortada pelo "Reduza" de outro ou sumir por ter esperado demais. Agora ela sai em seguida, sem a distância: "Radar fixo à frente. Limite 60".
 
 ## [0.10.1] - 2027-01-01
 

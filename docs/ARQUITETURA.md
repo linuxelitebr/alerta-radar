@@ -44,6 +44,7 @@ Os pendentes ficam em `pontos-pendentes.csv`, fora do índice de alertas.
 
 ## Decisões
 
+- **Nenhum radar perde a fala por causa de outro** (`SpeechQueue`). O "Reduza" passa na frente e corta o que estiver tocando. A fala cortada, ou a que esperou mais de 6 s, sai depois sem a distância, se o carro ainda não chegou ao radar.
 - **Bipe da marcação fora da fila de avisos.** Na fila, ele atrasaria a fala de um radar.
 - **Classificar só com o carro parado.** Acima de 10 km/h, o painel volta a ocupar a tela.
 - **GPS direto do Android, sem Google Play Services.** Funciona em aparelhos sem Google e não acrescenta dependência proprietária.
