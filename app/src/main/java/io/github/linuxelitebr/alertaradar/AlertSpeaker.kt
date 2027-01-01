@@ -9,20 +9,13 @@ import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import android.speech.tts.Voice
 import android.util.Log
 import io.github.linuxelitebr.alertaradar.core.Proximity
 import io.github.linuxelitebr.alertaradar.core.Sound
 import io.github.linuxelitebr.alertaradar.core.Speech
 import io.github.linuxelitebr.alertaradar.core.SpeechQueue
 import io.github.linuxelitebr.alertaradar.core.Tones
-import kotlinx.coroutines.flow.MutableStateFlow
-import java.util.Locale
-import android.provider.Settings.Secure as SystemSettings
-
-enum class VoiceStatus { LOADING, READY, MISSING }
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Toca o bipe e depois a fala, um aviso por vez, abaixando o som de outros apps.
@@ -30,7 +23,7 @@ enum class VoiceStatus { LOADING, READY, MISSING }
  *
  * Tela e serviço dividem a mesma instância: cada um chama [acquire] uma vez e [release] ao terminar.
  */
-class AlertSpeaker private constructor(private val context: Context) {
+class AlertSpeaker private constructor(context: Context) : Voice.Listener {
     private val handler = Handler(Looper.getMainLooper())
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val attributes = AudioAttributes.Builder()
@@ -57,84 +50,28 @@ class AlertSpeaker private constructor(private val context: Context) {
     private var pulse: Proximity? = null
     private var pulseUpdatedAt = 0L
     private var nextPulse: Runnable? = null
-    val voice = MutableStateFlow(VoiceStatus.LOADING)
+    private val engine = Voice(context, attributes, this)
+    val voice: StateFlow<VoiceStatus> = engine.status
+    val voices: StateFlow<List<String>> = engine.installed
 
-    /** Vozes em português do Brasil já instaladas, que funcionam sem internet. */
-    val voices = MutableStateFlow(emptyList<String>())
-    private var appliedVoice: String? = null
-
-    /** O sintetizador ainda não respondeu à conexão. */
-    private var connecting = true
-    private var tts: TextToSpeech = connect()
-    private var lastConnection = SystemClock.elapsedRealtime()
-
-    private fun connect(): TextToSpeech = TextToSpeech(context) { status ->
-        // Encerrar antes deste ponto deixaria a conexão presa na memória; por isso close() espera por aqui.
-        handler.post { if (closed) tts.shutdown() else configureVoice(status) }
-    }
-
-    /** O sintetizador é outro app e pode cair ou ser atualizado no meio da viagem. */
-    private fun reconnect(): Boolean {
-        val now = SystemClock.elapsedRealtime()
-        if (connecting || now - lastConnection < RECONNECT_INTERVAL_MS) return false
-        lastConnection = now
-        connecting = true
-        // Sem voz, o aviso na tela fica até ela voltar.
-        if (voice.value == VoiceStatus.READY) voice.value = VoiceStatus.LOADING
-        tts.shutdown()
-        tts = connect()
-        return true
-    }
-
-    private fun configureVoice(status: Int) {
-        connecting = false
-        val available = status == TextToSpeech.SUCCESS &&
-            tts.setLanguage(BRAZILIAN) >= TextToSpeech.LANG_AVAILABLE
-        if (available) {
-            appliedVoice = null
-            voices.value = installedVoices().map { it.name }
-            tts.setAudioAttributes(attributes)
-            tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(id: String) = whenCurrent(id) { schedule(SPEECH_TIMEOUT_MS, ::next) }
-                override fun onDone(id: String) = whenCurrent(id, ::next)
-
-                @Suppress("OVERRIDE_DEPRECATION")
-                override fun onError(id: String) = whenCurrent(id, ::retry)
-                override fun onError(id: String, errorCode: Int) = whenCurrent(id, ::retry)
-            })
-        }
-        voice.value = if (available) VoiceStatus.READY else VoiceStatus.MISSING
+    override fun onConnected() {
         // Aviso que ficou esperando a voz voltar.
         waitingVoice?.takeIf { it === queue.speaking }?.let(::speak)
         waitingVoice = null
     }
 
-    private fun installedVoices(): List<Voice> = try {
-        tts.voices.orEmpty().filter {
-            it.locale.language in PORTUGUESE && it.locale.country in BRAZIL && !it.isNetworkConnectionRequired &&
-                TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() &&
-                // No sintetizador do Google, é só outro nome para a voz padrão.
-                !it.name.endsWith("-language")
-        }.sortedBy { it.name }
-    } catch (e: RuntimeException) {
-        // Alguns sintetizadores falham ao listar as vozes; a padrão continua valendo.
-        Log.w("AlertaRadar", "Vozes indisponíveis", e)
-        emptyList()
+    // O sintetizador às vezes responde sobre uma fala que já foi cortada.
+    override fun onStarted(id: Int) {
+        if (id == utterance) schedule(SPEECH_TIMEOUT_MS, ::next)
     }
 
-    private fun applyStyle() {
-        val settings = Settings.get(context).current.value
-        tts.setSpeechRate(systemSpeech(SystemSettings.TTS_DEFAULT_RATE) * settings.speechStyle.rate)
-        tts.setPitch(systemSpeech(SystemSettings.TTS_DEFAULT_PITCH) * settings.speechStyle.pitch)
-        if (settings.voice == appliedVoice) return
-        appliedVoice = settings.voice
-        val chosen = settings.voice?.let { name -> installedVoices().find { it.name == name } }
-        // Voz removida do aparelho: volta à padrão.
-        if (chosen == null || tts.setVoice(chosen) != TextToSpeech.SUCCESS) tts.setLanguage(BRAZILIAN)
+    override fun onDone(id: Int) {
+        if (id == utterance) next()
     }
 
-    /** Ajuste feito nas configurações de fala do Android, em que 100 é o normal. */
-    private fun systemSpeech(name: String) = SystemSettings.getInt(context.contentResolver, name, 100) / 100f
+    override fun onFailed(id: Int) {
+        if (id == utterance) retry()
+    }
 
     /** Resposta ao toque no "+". Fora da fila: não pode atrasar nem cortar um aviso de radar. */
     fun confirmMark(saved: Boolean) {
@@ -145,7 +82,7 @@ class AlertSpeaker private constructor(private val context: Context) {
     fun preview(text: String) {
         if (closed) return
         queue.clear()
-        tts.stop()
+        engine.stop()
         queue.add(Speech(text), SystemClock.elapsedRealtime())
         next()
     }
@@ -154,7 +91,7 @@ class AlertSpeaker private constructor(private val context: Context) {
 
     fun announce(speech: Speech) {
         if (closed || !queue.add(speech, SystemClock.elapsedRealtime())) return
-        if (queue.speaking != null) tts.stop()
+        if (queue.speaking != null) engine.stop()
         next()
     }
 
@@ -221,36 +158,20 @@ class AlertSpeaker private constructor(private val context: Context) {
     }
 
     private fun speak(item: Speech) {
-        if (item.text == null) {
-            schedule(0, ::next)
-            return
-        }
-        // Outra tentativa da mesma fala não pode ser confundida com a anterior.
-        val id = (++utterance).toString()
-        val ready = !connecting && voice.value == VoiceStatus.READY
-        if (ready) applyStyle()
-        if (ready && tts.speak(item.text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS) {
-            // Travado, o sintetizador aceita a fala e nunca começa.
-            schedule(SPEECH_START_MS, ::retry)
-        } else {
-            retry()
-        }
+        val text = item.text ?: return schedule(0, ::next)
+        // Outra tentativa da mesma fala não pode ser confundida com a anterior. Travado, o sintetizador nunca começa.
+        if (engine.speak(++utterance, text)) schedule(Voice.WAIT_MS, ::retry) else retry()
     }
 
     /** A voz pode ter faltado só por um momento, como numa atualização do sintetizador: reconecta e repete a fala. */
     private fun retry() {
-        val starting = connecting && SystemClock.elapsedRealtime() - lastConnection < RECONNECT_WAIT_MS
-        if (starting || reconnect()) {
+        if (engine.isStarting || engine.recover()) {
             waitingVoice = queue.speaking
-            schedule(RECONNECT_WAIT_MS, ::next)
+            schedule(Voice.WAIT_MS, ::next)
         } else {
+            engine.stop()
             schedule(0, ::next)
         }
-    }
-
-    /** O sintetizador responde de outra thread, e às vezes sobre uma fala que já foi cortada. */
-    private fun whenCurrent(id: String, step: () -> Unit) {
-        handler.post { if (!closed && id == utterance.toString()) step() }
     }
 
     fun release() {
@@ -263,7 +184,7 @@ class AlertSpeaker private constructor(private val context: Context) {
         closed = true
         handler.removeCallbacksAndMessages(null)
         audioManager.abandonAudioFocusRequest(focus)
-        if (!connecting) tts.shutdown()
+        engine.close()
         normalBeep.release()
         arrivalBeep.release()
         urgentBeep.release()
@@ -326,18 +247,8 @@ class AlertSpeaker private constructor(private val context: Context) {
             return shared ?: AlertSpeaker(context.applicationContext).also { shared = it }
         }
 
-        private val BRAZILIAN = Locale.forLanguageTag("pt-BR")
-
-        // Há sintetizadores que usam códigos de duas letras e outros, de três.
-        private val PORTUGUESE = setOf("pt", "por")
-        private val BRAZIL = setOf("BR", "BRA")
         private const val SAMPLE_RATE = 44_100
         private const val PULSE_TIMEOUT_MS = 3_000L
-        internal const val RECONNECT_INTERVAL_MS = 30_000L
-        private const val RECONNECT_WAIT_MS = 4_000L
         private const val SPEECH_TIMEOUT_MS = 8_000L
-
-        /** Folga para o sintetizador carregar a voz na primeira fala. */
-        private const val SPEECH_START_MS = 4_000L
     }
 }
