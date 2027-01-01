@@ -15,13 +15,15 @@
     <string name="kilometers">%1$.1f km</string>
     <string name="limit">Limite %1$d km/h</string>
     <string name="searching_gps">Procurando sinal de GPS…</string>
+    <string name="gps_imprecise">GPS impreciso: sem alertas</string>
     <string name="gps_off">GPS desligado: sem alertas</string>
     <string name="nothing_ahead">Nada nos próximos 2 km</string>
+    <string name="waiting_to_move">Aguardando o carro andar</string>
     <string name="limit_ahead">Limite no próximo ponto: %1$d</string>
     <string name="ahead">Próximo ponto</string>
     <string name="near">CHEGANDO</string>
     <string name="within_limit">DENTRO DO LIMITE</string>
-    <string name="over_by">REDUZA %1$d km/h</string>
+    <string name="reduce_to">REDUZA PARA %1$d</string>
     <string name="over_short">REDUZA</string>
 
     <string name="types_title">O que avisar</string>
@@ -251,9 +253,11 @@
     <string name="no_app">Nenhum app do aparelho consegue abrir isso.</string>
     <string name="start_failed">O Android não permitiu iniciar os alertas. Tente de novo com o app aberto.</string>
 
+    <string name="spoken_started">Alertas ligados.</string>
     <string name="spoken_stopped">Alertas encerrados.</string>
     <string name="spoken_stopped_pending">Alertas encerrados. Falta classificar o que você marcou no caminho.</string>
     <string name="spoken_gps_lost">Sem sinal de GPS. Alertas suspensos.</string>
+    <string name="spoken_gps_imprecise">GPS impreciso. Alertas suspensos.</string>
     <string name="spoken_gps_back">GPS recuperado.</string>
 
     <string name="channel_name">Monitoramento</string>

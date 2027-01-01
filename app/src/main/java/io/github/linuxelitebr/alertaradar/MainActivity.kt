@@ -277,6 +277,7 @@ class MainActivity : ComponentActivity() {
         dismissUpdate = ::updateSeen,
         openWeather = screens::weather,
         markMoving = { marker.markMoving() },
+        hold = { marker.hold(it) },
         keepForLater = { marker.keep(it) },
         classify = { point, meters, type, limit -> marker.classify(point, meters, type, limit) },
         discard = { marker.discard(it) },

@@ -94,14 +94,14 @@ class Phone {
     }
 
     /** Longe de qualquer ponto, para nenhum aviso atrapalhar. */
-    fun at(kmh: Int, accuracy: Float = 5f, latitude: Double = -22.5) {
+    fun at(kmh: Int, accuracy: Float = 5f, latitude: Double = -22.5, bearing: Float? = 0f) {
         fix = Location(LocationManager.GPS_PROVIDER).apply {
             this.latitude = latitude
             longitude = -46.0
             altitude = 0.0
             this.accuracy = accuracy
             speed = kmh / 3.6f
-            bearing = 0f
+            if (bearing != null) this.bearing = bearing
         }
     }
 

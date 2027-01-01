@@ -25,7 +25,7 @@ GPS → MonitorService ─────────────────┘   
 | Sirene | só em ponto que mede velocidade: liga a mais de 2 km/h acima do limite e desliga ao chegar nele; sem limite na base, fica ligada |
 | Com bipes progressivos | o aviso de radar soma a distância do pico, e o "Reduza" sai 4,5 s antes dele |
 | Repetição | liberada 200 m depois de passar, ou ao se afastar do ponto |
-| Sem avisos | abaixo de 10 km/h ou com precisão do GPS pior que 100 m |
+| Sem avisos | abaixo de 10 km/h ou com precisão do GPS pior que 100 m; nesse caso a tela avisa na hora e a voz, após 15 s |
 
 A busca usa uma grade de células de 0,01°, então o custo por posição não depende do tamanho da base.
 
@@ -34,7 +34,7 @@ A busca usa uma grade de células de 0,01°, então o custo por posição não d
 | Toque no "+" | O que acontece |
 |---|---|
 | Andando, a mais de 5 km/h | guarda posição, direção e hora; o ponto fica pendente |
-| Parado | abre a escolha do tipo; se o carro passar de 10 km/h antes de salvar, o ponto fica pendente |
+| Parado | guarda o ponto como pendente e abre a escolha do tipo; cancelar descarta, e salvar tira da lista |
 | Repetido, em até 3 s e 100 m, ou a até 15 m de um pendente | é o mesmo ponto, com o mesmo bipe |
 | Precisão pior que 30 m, ou posição de mais de 3 s atrás | não marca: som grave e mensagem |
 

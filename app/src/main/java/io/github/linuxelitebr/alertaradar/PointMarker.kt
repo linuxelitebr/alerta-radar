@@ -31,6 +31,11 @@ class PointMarker(
         keep(PendingPoint(last.fix.latitude, last.fix.longitude, last.fix.bearing, System.currentTimeMillis()))
     }
 
+    /** Guarda sem som, enquanto o usuário escolhe o tipo. */
+    fun hold(point: PendingPoint) {
+        scope.launch { if (!pending.add(point)) toast(context.getString(R.string.mark_failed)) }
+    }
+
     /** O carro saiu antes de o usuário escolher o tipo. */
     fun keep(point: PendingPoint) {
         scope.launch {

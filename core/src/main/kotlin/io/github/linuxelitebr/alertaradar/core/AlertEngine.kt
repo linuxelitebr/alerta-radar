@@ -58,6 +58,9 @@ sealed interface AlertEvent {
 /** [stage] vai de 1 (longe) a [AlertEngine.PROXIMITY_STAGES] (no pico). [alarm] indica que é preciso reduzir. */
 data class Proximity(val stage: Int, val alarm: Boolean)
 
+/** Por que não dá para dizer o que há à frente. Sem isto, a tela afirmaria que não há nada. */
+enum class Blind { IMPRECISE, NO_HEADING }
+
 data class EngineResult(
     val events: List<AlertEvent> = emptyList(),
     /** Próximos pontos para mostrar na tela, do mais perto ao mais longe. */
@@ -66,6 +69,8 @@ data class EngineResult(
     val overLimit: AlertPoint? = null,
     /** Bipes progressivos, ou null sem bipes. */
     val proximity: Proximity? = null,
+    /** null quando a posição e o rumo bastam para avaliar os pontos. */
+    val blind: Blind? = null,
 )
 
 /**
@@ -91,10 +96,10 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     internal val trackedCount get() = tracked.size
 
     fun update(fix: Fix): EngineResult {
-        if (fix.accuracyMeters > MAX_ACCURACY_METERS) return EngineResult()
+        if (fix.accuracyMeters > MAX_ACCURACY_METERS) return EngineResult(blind = Blind.IMPRECISE)
         val moving = fix.speedMps >= MIN_SPEED_MPS
         if (moving && fix.bearing != null) heading = fix.bearing
-        val heading = heading ?: return EngineResult()
+        val heading = heading ?: return EngineResult(blind = Blind.NO_HEADING)
 
         val nearby = index.near(fix.latitude, fix.longitude, VISIBLE_METERS)
             .filter { it.type in config.enabledTypes }
