@@ -24,11 +24,14 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.linuxelitebr.alertaradar.core.AlertEngine
+import io.github.linuxelitebr.alertaradar.core.AlertIndex
 import io.github.linuxelitebr.alertaradar.core.Blind
 import io.github.linuxelitebr.alertaradar.core.EngineResult
 import io.github.linuxelitebr.alertaradar.core.Fix
 import io.github.linuxelitebr.alertaradar.core.Marking
 import io.github.linuxelitebr.alertaradar.core.Speech
+import io.github.linuxelitebr.alertaradar.map.MapDownloads
+import io.github.linuxelitebr.alertaradar.map.NearbyRoads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -53,6 +56,7 @@ class MonitorService : Service(), LocationListener {
     private lateinit var locationManager: LocationManager
     private lateinit var wakeLock: PowerManager.WakeLock
     private var engine: AlertEngine? = null
+    private var roads: NearbyRoads? = null
     private var lastFixAt = 0L
 
     /** Última posição com precisão para avisar. */
@@ -153,8 +157,10 @@ class MonitorService : Service(), LocationListener {
         scope.launch { repository.load() }
         scope.launch { PendingPoints.get(this@MonitorService).load() }
         scope.launch {
-            repository.data.filterNotNull().collect { engine = AlertEngine(it.index, settings.current.value.alerts) }
+            repository.data.filterNotNull().collect { engine = newEngine(it.index) }
         }
+        val nearby = NearbyRoads(MapDownloads.get(this).store).also { roads = it }
+        scope.launch { nearby.load { loaded -> engine?.roads = loaded } }
         scope.launch { settings.current.collect { engine?.config = it.alerts } }
         scope.launch { watch() }
         requestLocation()
@@ -226,14 +232,18 @@ class MonitorService : Service(), LocationListener {
         setGps(GpsStatus.OK)
     }
 
+    private fun newEngine(index: AlertIndex) =
+        AlertEngine(index, Settings.get(this).current.value.alerts).also { it.roads = roads?.current }
+
     /** Um erro nas regras não pode encerrar o app em movimento: recomeça do zero na próxima posição. */
     private fun evaluate(fix: Fix): EngineResult? = try {
+        roads?.moved(fix)
         engine?.update(fix)
     } catch (e: RuntimeException) {
         Log.e("AlertaRadar", "Falha ao avaliar a posição", e)
-        AlertRepository.get(this).data.value?.let {
-            engine = AlertEngine(it.index, Settings.get(this).current.value.alerts)
-        }
+        // Se o erro veio das vias do mapa, ele se repetiria a cada posição.
+        roads?.disable()
+        AlertRepository.get(this).data.value?.let { engine = newEngine(it.index) }
         null
     }
 
@@ -300,6 +310,7 @@ class MonitorService : Service(), LocationListener {
     private fun release() {
         if (!::scope.isInitialized || !scope.isActive) return
         scope.cancel()
+        roads = null
         cancelProblem(NOTIFICATION_MUTED_ID)
         locationManager.removeUpdates(this)
         speaker.setPulse(null)
