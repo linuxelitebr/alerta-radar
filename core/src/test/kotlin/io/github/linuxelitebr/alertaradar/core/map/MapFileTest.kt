@@ -101,6 +101,23 @@ class MapFileTest {
     }
 
     @Test
+    fun `os postos so sao lidos quando ligados e de perto`() {
+        MapSet(listOf(MapFile.open(sample("br.mapa")))).use { maps ->
+            fun stations(zoom: Double, on: Boolean) =
+                maps.visible(MapFrame(MapCamera.at(-23.0, -46.0, zoom), 1080f, 2000f, 2.6f), on)
+                    .filter { it.level == MapLevel.STATIONS }
+            assertTrue(maps.hasStations)
+            assertEquals(emptyList<CellKey>(), stations(14.0, on = false))
+            assertEquals(emptyList<CellKey>(), stations(MapLevel.STATIONS_ZOOM - 0.1, on = true))
+            val place = stations(14.0, on = true).flatMap { checkNotNull(maps.read(it)).places }.single()
+            assertEquals(MapPlace.FUEL to "Posto de Teste", place.rank to place.name)
+            assertEquals(-23.0, Mercator.latitude(place.y), 2e-5)
+            assertEquals(-46.0, Mercator.longitude(place.x), 2e-5)
+        }
+        MapSet(listOf(MapFile.open(sample("sp.mapa")))).use { assertFalse(it.hasStations) }
+    }
+
+    @Test
     fun `sabe se ha ruas perto do centro`() {
         MapSet(listOf(MapFile.open(sample("br.mapa")), MapFile.open(sample("sp.mapa")))).use { maps ->
             assertTrue(maps.hasStreetsAt(MapCamera.at(-23.0, -46.0, 14.0)))

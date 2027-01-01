@@ -3,10 +3,11 @@
 ```
 CSV → CsvParser → Twins → AlertIndex ─┐
                                       ├→ AlertEngine → Phrases → AlertSpeaker (bipe e voz)
-GPS → MonitorService ─────────────────┘        └→ Monitor.state → MainScreen
+GPS → MonitorService ─────────────────┤        └→ Monitor.state → MainScreen
+mapa baixado → RoadSource → Roads ────┘
 ```
 
-`Twins` soma as bases que vêm no app e junta o resultado com a importada. `core` decide **se** e **quando** avisar. `app` cuida do Android. Toda regra de alerta deve ficar em `core`, onde é testada sem emulador. O mapa (`core/map` e `app/map`) só lê os pontos já carregados e não participa dos alertas.
+`Twins` soma as bases que vêm no app e junta o resultado com a importada. `core` decide **se** e **quando** avisar. `app` cuida do Android. Toda regra de alerta deve ficar em `core`, onde é testada sem emulador. A tela do mapa (`core/map` e `app/map`) só lê os pontos já carregados.
 
 ## Regras de alerta (`AlertEngine`)
 
@@ -16,6 +17,8 @@ GPS → MonitorService ─────────────────┘   
 | Lombada | 60% dessa distância, entre 80 m e 500 m |
 | Ponto à frente | até 45° do rumo e até 30 m + 15% da distância de afastamento lateral (máximo de 180 m) |
 | Radar em estrada, acima de 95 km/h | o afastamento vai a 30 m + 35% da distância, porque depois de uma curva ele aparece fora do rumo |
+| Com o mapa do Brasil baixado, radar depois de curva | avisa na mesma distância, medida pela via, se ela passa a até 20 m do radar |
+| Com o mapa, radar de outra via | avisa e bipa igual, mas sem "Reduza" nem sirene, se em 3 posições seguidas ele está a mais de 45 m de toda via que o carro possa seguir, ou a mais de 30 m e junto de outra via |
 | Pistas paralelas (expressa, central e local) | radares a até 80 m um do outro, com limites diferentes e mais de 8 m de afastamento lateral entre si: uma fala com todos os limites, que também aparecem no painel; sirene e "REDUZA" só acima do maior. A menos de 300 m, só o mais próximo do trajeto manda reduzir |
 | Exibição na tela | até 3 pontos à frente, a até 2 km em linha reta |
 | Excesso na tela | só depois do aviso do ponto, se mais de 2 km/h acima do limite |
@@ -49,6 +52,8 @@ Os pendentes ficam em `pontos-pendentes.csv`, fora do índice de alertas.
 - **Bipe da marcação fora da fila de avisos.** Na fila, ele atrasaria a fala de um radar.
 - **Classificar só com o carro parado.** Acima de 10 km/h, o painel volta a ocupar a tela.
 - **GPS direto do Android, sem Google Play Services.** Funciona em aparelhos sem Google e não acrescenta dependência proprietária.
+- **O mapa nunca cala um radar** (`RoadAhead`). Para adiantar um aviso, ele segue só a via do carro. Para tirar um "Reduza", considera todas as vias em que o carro possa estar ou entrar, com alças e bifurcações, e ainda exige que nenhum radar colado seja da via dele. Na dúvida, sem mapa ou fora das vias, valem as regras de antes.
+- **Só as vias em volta ficam na memória.** `NearbyRoads` lê 5 km para cada lado em segundo plano e relê a cada 3 km.
 - **Serviço em primeiro plano do tipo `location`, iniciado com o app visível.** Dispensa a permissão de localização em segundo plano e atende à restrição de áudio em segundo plano do Android 17.
 - **Sem reinício automático.** Um serviço recriado pelo sistema não recebe o GPS. O app mostra uma notificação em vez de parecer ativo.
 - **Segurar para parar.** Um toque acidental não pode deixar o motorista sem alertas. O tempo é contado por quadro, porque o Android pode estar com as animações desligadas.

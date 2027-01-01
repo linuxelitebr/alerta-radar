@@ -3,25 +3,19 @@ package io.github.linuxelitebr.alertaradar.map
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +36,6 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
@@ -51,11 +44,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.linuxelitebr.alertaradar.AlertData
-import io.github.linuxelitebr.alertaradar.Dismiss
 import io.github.linuxelitebr.alertaradar.Palette
 import io.github.linuxelitebr.alertaradar.Position
 import io.github.linuxelitebr.alertaradar.PrimaryButton
@@ -64,9 +54,8 @@ import io.github.linuxelitebr.alertaradar.ScreenActions
 import io.github.linuxelitebr.alertaradar.ScreenState
 import io.github.linuxelitebr.alertaradar.Title
 import io.github.linuxelitebr.alertaradar.core.AlertGroup
-import io.github.linuxelitebr.alertaradar.core.AlertPoint
-import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.map.MapCamera
+import io.github.linuxelitebr.alertaradar.core.map.MapLevel
 import io.github.linuxelitebr.alertaradar.core.map.MapPoints
 import io.github.linuxelitebr.alertaradar.core.map.MapSet
 import io.github.linuxelitebr.alertaradar.core.map.MapStore
@@ -74,21 +63,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
 
-/** Os botões do filtro. Polícia e outros pontos dividem um só. */
-private val filters = listOf(
-    R.string.map_radars to setOf(AlertGroup.ENFORCEMENT),
-    R.string.map_bumps to setOf(AlertGroup.BUMP),
-    R.string.map_tolls to setOf(AlertGroup.TOLL),
-    R.string.map_others to setOf(AlertGroup.POLICE, AlertGroup.OTHER),
-)
-
 @Composable
 fun MapPage(state: ScreenState, actions: ScreenActions, back: () -> Unit, openFiles: () -> Unit) {
     val position = rememberSaveable(saver = MapPosition.Saver) { MapPosition(MapCamera.BRAZIL) }
-    var groups by rememberSaveable { mutableStateOf(setOf(AlertGroup.ENFORCEMENT)) }
+    var layers by rememberSaveable { mutableStateOf(MapLayers()) }
     // Girar a tela não pode desfazer o lugar que a pessoa escolheu.
     var centered by rememberSaveable { mutableStateOf(0.0 to 0.0) }
-    var selected by remember { mutableStateOf<AlertPoint?>(null) }
+    var selected by remember { mutableStateOf<MapPick?>(null) }
     val density = LocalDensity.current.density
     val mapTitle = stringResource(R.string.map_title)
     val index = state.data?.index
@@ -117,14 +98,17 @@ fun MapPage(state: ScreenState, actions: ScreenActions, back: () -> Unit, openFi
     BackHandler(selected != null) { selected = null }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Header(state, groups, { groups = it }, back, openFiles)
+        Header(state, layers, {
+            layers = it
+            selected = null
+        }, back, openFiles)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             MapView(
-                position, tiles, points, groups, selected, state.me,
+                position, tiles, points, layers.groups, layers.stations, selected, state.me,
                 onSelect = { selected = it },
                 modifier = Modifier.fillMaxSize().semantics { contentDescription = mapTitle },
             )
-            Hint(state, position, groups, maps, loading = points == null, getMaps, Modifier.align(Alignment.TopCenter))
+            Hint(state, position, layers, maps, loading = points == null, getMaps, Modifier.align(Alignment.TopCenter))
             // Num lugar fixo: se subissem com o cartão, o dedo erraria o botão. Acima do meio, para não encostar nele.
             Column(Modifier.align(BiasAlignment(1f, -0.25f)).padding(12.dp), Arrangement.spacedBy(10.dp)) {
                 RoundButton(R.string.map_locate, {
@@ -140,9 +124,9 @@ fun MapPage(state: ScreenState, actions: ScreenActions, back: () -> Unit, openFi
             }
             // Com o celular deitado, o cartão não pode chegar aos botões.
             Column(Modifier.align(Alignment.BottomStart).widthIn(max = 440.dp).padding(12.dp), Arrangement.spacedBy(8.dp)) {
-                val point = selected
-                if (point != null) {
-                    Details(point, state.data, actions) { selected = null }
+                val pick = selected
+                if (pick != null) {
+                    PickDetails(pick, state.data, actions) { selected = null }
                 } else if (maps != null && !maps.hasCountry) {
                     Column(Modifier.fillMaxWidth().background(Palette.Raised, RoundedCornerShape(14.dp)).padding(16.dp)) {
                         Text(stringResource(R.string.map_missing), Modifier.padding(bottom = 12.dp))
@@ -165,8 +149,8 @@ fun MapPage(state: ScreenState, actions: ScreenActions, back: () -> Unit, openFi
 @Composable
 private fun Header(
     state: ScreenState,
-    groups: Set<AlertGroup>,
-    onChange: (Set<AlertGroup>) -> Unit,
+    layers: MapLayers,
+    onChange: (MapLayers) -> Unit,
     back: () -> Unit,
     openFiles: () -> Unit,
 ) {
@@ -174,10 +158,10 @@ private fun Header(
     val top = if (wide) 4.dp else 16.dp
     Row(Modifier.padding(start = 24.dp, end = 12.dp, top = top), verticalAlignment = Alignment.CenterVertically) {
         Title(stringResource(R.string.map_page), back)
-        Box(Modifier.weight(1f)) { if (wide) Filters(groups, state.countByType, onChange) }
+        Box(Modifier.weight(1f)) { if (wide) MapFilters(layers, state.countByType, onChange) }
         TextButton(openFiles) { Text(stringResource(R.string.maps_button), color = Palette.Amber) }
     }
-    if (!wide) Filters(groups, state.countByType, onChange)
+    if (!wide) MapFilters(layers, state.countByType, onChange)
 }
 
 /** Um aviso por vez, o que mais explica o que falta no mapa. */
@@ -185,34 +169,42 @@ private fun Header(
 private fun Hint(
     state: ScreenState,
     position: MapPosition,
-    groups: Set<AlertGroup>,
+    layers: MapLayers,
     maps: MapSet?,
     loading: Boolean,
     getMaps: () -> Unit,
     modifier: Modifier,
 ) {
-    val bumpsHidden by remember(groups) {
-        derivedStateOf { AlertGroup.BUMP in groups && position.camera.zoom < BUMP_ZOOM }
+    val bumpsHidden by remember(layers) {
+        derivedStateOf { AlertGroup.BUMP in layers.groups && position.camera.zoom < BUMP_ZOOM }
     }
     val streetsMissing by remember(maps) {
         derivedStateOf {
             maps != null && maps.hasCountry && position.camera.zoom >= STREETS_ZOOM && !maps.hasStreetsAt(position.camera)
         }
     }
+    val stationsHidden by remember(layers) {
+        derivedStateOf { layers.stations && position.camera.zoom < MapLevel.STATIONS_ZOOM }
+    }
+    val stationsMissing = layers.stations && maps != null && maps.hasCountry && !maps.hasStations
     val text = when {
         loading -> R.string.data_loading
         state.locating -> R.string.map_locating
+        stationsMissing -> R.string.map_stations_missing
+        stationsHidden && bumpsHidden -> R.string.map_both_far
         bumpsHidden -> R.string.map_bumps_far
+        stationsHidden -> R.string.map_stations_far
         streetsMissing -> R.string.map_streets
         else -> return
     }
+    val needsMap = text == R.string.map_streets || text == R.string.map_stations_missing
     val shape = RoundedCornerShape(14.dp)
     Text(
         stringResource(text),
         modifier.padding(8.dp).clip(shape).background(Palette.Raised)
-            .clickable(text == R.string.map_streets, role = Role.Button, onClick = getMaps)
-            .padding(horizontal = 14.dp, vertical = if (text == R.string.map_streets) 14.dp else 8.dp),
-        color = if (text == R.string.map_streets) Palette.Amber else Palette.Ink,
+            .clickable(needsMap, role = Role.Button, onClick = getMaps)
+            .padding(horizontal = 14.dp, vertical = if (needsMap) 14.dp else 8.dp),
+        color = if (needsMap) Palette.Amber else Palette.Ink,
         style = MaterialTheme.typography.bodySmall,
     )
 }
@@ -243,29 +235,6 @@ private fun rememberMaps(state: ScreenState, actions: ScreenActions): MapSet? {
 }
 
 @Composable
-private fun Filters(groups: Set<AlertGroup>, count: Map<AlertType, Int>, onChange: (Set<AlertGroup>) -> Unit) = Row(
-    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
-    Arrangement.spacedBy(4.dp),
-) {
-    for ((label, own) in filters) {
-        if (count.none { it.key.group in own && it.value > 0 }) continue
-        val on = groups.containsAll(own)
-        Row(
-            Modifier.heightIn(min = 48.dp).clip(CircleShape).background(if (on) Palette.Raised else Color.Transparent)
-                .border(1.dp, Palette.Line, CircleShape)
-                .toggleable(on, role = Role.Checkbox) { onChange(if (it) groups + own else groups - own) }
-                .padding(horizontal = 9.dp),
-            Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
-        ) {
-            val color = Color(PointPainter.color(own.first()))
-            Box(Modifier.size(10.dp).background(if (on) color else Palette.Line, CircleShape))
-            val ink = if (on) Palette.Ink else Palette.Muted
-            Text(stringResource(label), color = ink, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
 private fun RoundButton(label: Int, onClick: () -> Unit, icon: @Composable () -> Unit) {
     val description = stringResource(label)
     Box(
@@ -292,29 +261,4 @@ private fun Target() = Canvas(Modifier.size(24.dp)) {
         val direction = Offset(x, y)
         drawLine(Palette.Ink, center + direction * radius, center + direction * (size.width / 2), width)
     }
-}
-
-@Composable
-private fun Details(point: AlertPoint, data: AlertData?, actions: ScreenActions, close: () -> Unit) = Row(
-    Modifier.fillMaxWidth().background(Palette.Raised, RoundedCornerShape(14.dp))
-        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-) {
-    val sources = remember(point, data) { data?.sources(point).orEmpty() }.map { stringResource(it) }
-    Column(Modifier.weight(1f).padding(top = 6.dp)) {
-        Text(point.type.label, fontWeight = FontWeight.SemiBold)
-        val limit = point.speedLimit
-        if (limit != null) Text(stringResource(R.string.limit, limit))
-        else if (point.type.enforcesSpeed) Text(stringResource(R.string.map_no_limit), color = Palette.Muted)
-        if (sources.isNotEmpty()) {
-            Text(
-                stringResource(R.string.map_sources, sources.joinToString(" + ")),
-                color = Palette.Muted, style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        TextButton(
-            { actions.openMap(Position(point.latitude, point.longitude)) },
-            contentPadding = PaddingValues(vertical = 8.dp),
-        ) { Text(stringResource(R.string.map_elsewhere), color = Palette.Amber) }
-    }
-    Dismiss(close)
 }

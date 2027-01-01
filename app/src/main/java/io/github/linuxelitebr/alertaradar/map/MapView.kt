@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import io.github.linuxelitebr.alertaradar.Position
 import io.github.linuxelitebr.alertaradar.core.AlertGroup
-import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.map.MapCamera
 import io.github.linuxelitebr.alertaradar.core.map.MapFrame
 import io.github.linuxelitebr.alertaradar.core.map.MapPoints
@@ -95,31 +94,35 @@ fun MapView(
     tiles: MapTiles?,
     points: MapPoints?,
     groups: Set<AlertGroup>,
-    selected: AlertPoint?,
+    /** Mostra os postos de combustível. */
+    stations: Boolean,
+    selected: MapPick?,
     me: Position?,
-    onSelect: (AlertPoint?) -> Unit,
+    onSelect: (MapPick?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val painter = remember(density) { MapPainter(context, density) }
     val pointPainter = remember(density) { PointPainter(context, density) }
+    val stationPainter = remember(density) { StationPainter(density) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(tiles) { tiles?.load() }
 
     Canvas(
         modifier.clipToBounds()
             .pointerInput(density) { detectMoves(position, scope, density) }
-            .pointerInput(points, groups, density) {
+            .pointerInput(tiles, points, groups, stations, density) {
                 detectTapGestures(
                     onDoubleTap = { position.camera = position.camera.zoomBy(1.0, it, size, density) },
                     onTap = { tap ->
                         val frame = MapFrame(position.camera, size.width.toFloat(), size.height.toFloat(), density)
-                        val point = points?.nearest(frame, shownGroups(groups, frame), tap.x, tap.y, TOUCH * density)
-                        onSelect(point)
+                        val fuel = tiles?.visible(frame, stations).orEmpty().flatMap { it.stations }
+                        val pick = pick(frame, points, shownGroups(groups, frame), fuel, tap.x, tap.y, TOUCH * density)
+                        onSelect(pick)
                         // O cartão que abre embaixo taparia o ponto.
                         val hidden = tap.y - (size.height - CARD * density)
-                        if (point != null && hidden > 0) position.shift(scope, -hidden, density)
+                        if (pick != null && hidden > 0) position.shift(scope, -hidden, density)
                     },
                 )
             },
@@ -127,8 +130,14 @@ fun MapView(
         val frame = MapFrame(position.camera, size.width, size.height, density)
         drawIntoCanvas { canvas ->
             tiles?.version // Redesenha quando chega uma célula nova.
-            painter.draw(canvas.nativeCanvas, frame, tiles?.visible(frame).orEmpty())
-            if (points != null) pointPainter.draw(canvas.nativeCanvas, frame, points, shownGroups(groups, frame), selected)
+            val arts = tiles?.visible(frame, stations).orEmpty()
+            painter.draw(canvas.nativeCanvas, frame, arts)
+            // Os radares ficam por cima dos postos.
+            if (stations) stationPainter.draw(canvas.nativeCanvas, frame, arts, (selected as? MapPick.Station)?.place)
+            if (points != null) {
+                val alert = (selected as? MapPick.Alert)?.point
+                pointPainter.draw(canvas.nativeCanvas, frame, points, shownGroups(groups, frame), alert)
+            }
             if (me != null) pointPainter.drawMe(canvas.nativeCanvas, frame, me.latitude, me.longitude)
         }
     }

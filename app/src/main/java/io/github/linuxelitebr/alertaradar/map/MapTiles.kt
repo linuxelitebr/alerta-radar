@@ -28,8 +28,8 @@ class MapTiles(private val maps: MapSet) {
     private val changed = Channel<Unit>(Channel.CONFLATED)
 
     /** As células à vista que já foram lidas. Enquanto falta alguma, vêm antes as da última tela completa. */
-    fun visible(frame: MapFrame): List<CellArt> {
-        wanted = maps.visible(frame)
+    fun visible(frame: MapFrame, stations: Boolean): List<CellArt> {
+        wanted = maps.visible(frame, stations)
         val arts = wanted.mapNotNull { ready[it] }
         if (wanted.all(ready::containsKey)) {
             complete = arts
