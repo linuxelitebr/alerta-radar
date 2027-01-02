@@ -264,6 +264,22 @@ class PanelTest {
         phone.waitForText(phone.context.getString(R.string.reduce_to, 60))
     }
 
+    /** "REDUZA PARA 60" ao lado da distância da lombada diria que o radar está mais perto do que está. */
+    @Test
+    fun reduzaMostraADistanciaDoRadarENaoADaLombada() {
+        phone.startAlerts()
+        val bump = Upcoming(AlertPoint(-22.0, -46.0, AlertType.SPEED_BUMP, null), 140.0, announced = true)
+        val camera = Upcoming(AlertPoint(-21.99, -46.0, AlertType.FIXED_CAMERA, 60), 430.0, announced = true)
+        val monitor = MonitorState(running = true, gps = GpsStatus.OK, speedKmh = 82, ahead = listOf(bump, camera))
+        fun height(meters: Int) = phone.waitForText(phone.context.getString(R.string.meters, meters)).visibleBounds.height()
+        phone.show(ScreenState(monitor.copy(overLimit = camera.point)), ScreenActions())
+        phone.waitForText(phone.context.getString(R.string.reduce_to, 60))
+        assertTrue(height(430) > height(140))
+        phone.show(ScreenState(monitor.copy(speedKmh = 50)), ScreenActions())
+        phone.waitForText(text(R.string.near))
+        assertTrue(height(140) > height(430))
+    }
+
     /** O limite do radar seguinte não pode passar por limite deste. */
     @Test
     fun radarSemLimiteNaBasePedeParaConferir() {

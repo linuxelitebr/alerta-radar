@@ -42,6 +42,13 @@ data class Upcoming(
     val lanes: List<Int> = emptyList(),
 )
 
+/** O ponto em destaque na tela: aquele de quem é o "Reduza", ou o mais perto se não houver excesso. */
+fun List<Upcoming>.highlighted(overLimit: AlertPoint?): Upcoming? =
+    firstOrNull { it.point.isPlaceOf(overLimit) } ?: firstOrNull()
+
+/** O limite pode diferir: entre pistas paralelas, o "Reduza" usa o maior deles. */
+private fun AlertPoint.isPlaceOf(other: AlertPoint?) = other != null && copy(speedLimit = other.speedLimit) == other
+
 sealed interface AlertEvent {
     val point: AlertPoint
     val distance: Double
@@ -147,7 +154,8 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
             }
         }
         val ahead = ahead(fix, heading, nearby)
-        return EngineResult(events, shown(ahead), overLimit(fix, ahead, nearby), proximity(fix, heading, nearby))
+        val overLimit = overLimit(fix, ahead, nearby)
+        return EngineResult(events, shown(ahead, overLimit), overLimit, proximity(fix, heading, nearby))
     }
 
     /** O mais perto, a não ser que a voz já tenha mandado reduzir por outro de limite menor: a tela repete a voz. */
@@ -256,10 +264,10 @@ class AlertEngine(private val index: AlertIndex, var config: AlertConfig = Alert
     private fun beepsProgressively(fix: Fix) = config.progressiveBeeps && fix.speedMps >= PROGRESSIVE_MIN_MPS
 
     /** Lombadas mais perto, como as da rua ao lado, não podem tirar da tela o radar que a voz acabou de avisar. */
-    private fun shown(ahead: List<Upcoming>): List<Upcoming> {
+    private fun shown(ahead: List<Upcoming>, overLimit: AlertPoint?): List<Upcoming> {
         val nearest = ahead.take(MAX_SHOWN)
-        val camera = ahead.drop(MAX_SHOWN).firstOrNull() ?: return nearest
-        return if (nearest.any(::isWarnedCamera)) nearest else nearest.dropLast(1) + camera
+        val camera = if (overLimit != null) ahead.highlighted(overLimit) else ahead.firstOrNull(::isWarnedCamera)
+        return if (camera == null || camera in nearest) nearest else nearest.dropLast(1) + camera
     }
 
     private fun isWarnedCamera(item: Upcoming) = item.announced && item.point.type.group == AlertGroup.ENFORCEMENT

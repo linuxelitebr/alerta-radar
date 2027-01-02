@@ -10,6 +10,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Corrigido
 
+- "REDUZA PARA 60" podia aparecer ao lado da distância de uma lombada ou de outro radar mais perto. Agora o destaque, também na janelinha, é do radar que pede a redução, e o ponto mais perto fica na linha de baixo.
 - Em "Sobre", com a letra do Android bem grande, "MapaRadar" quebrava no meio da palavra.
 
 ## [0.12.1] - 2027-01-01
