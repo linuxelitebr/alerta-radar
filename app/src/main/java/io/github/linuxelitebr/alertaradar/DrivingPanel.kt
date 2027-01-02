@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,6 +61,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -78,6 +80,9 @@ private const val GAUGE_MAX_KMH = 160f
 private const val GAUGE_SWEEP = 270f
 private const val HOLD_MS = 1_500f
 private const val SAME_PLACE_METERS = 80
+
+/** "1,9 km": nenhuma distância do painel ocupa mais largura. */
+private const val WIDEST_METERS = 1_900.0
 
 /** O que o painel mostra, já decidido: a mesma leitura vale em pé, deitado e na janelinha. */
 private class Reading(val monitor: MonitorState) {
@@ -304,13 +309,10 @@ private fun Situation(reading: Reading) {
 private fun NextPoint(reading: Reading, modifier: Modifier) {
     val next = reading.next ?: return
     Column(modifier.fillMaxWidth()) {
-        LabelAndDistance {
+        LabelAndDistance(formatDistance(WIDEST_METERS)) {
             Text(next.point.type.label, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium)
-            Text(
-                formatDistance(next.distance),
-                fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
-                fontSize = 80.dp.asText(), lineHeight = 84.dp.asText(), maxLines = 1,
-            )
+            Text(formatDistance(next.distance), style = distanceStyle(), maxLines = 1)
+            TypeIcon(next.point.type, 28.dp, Palette.Ink)
         }
         val progress = (1 - next.distance / AlertEngine.VISIBLE_METERS).toFloat().coerceIn(0f, 1f)
         val accent = reading.accent
@@ -325,25 +327,52 @@ private fun NextPoint(reading: Reading, modifier: Modifier) {
     }
 }
 
-/** Encolhe o nome quando a maior palavra não cabe ao lado da distância: "Semáforo" partido no meio atrapalha a leitura. */
+/**
+ * Encolhe o nome quando a maior palavra não cabe ao lado da distância: "Semáforo" partido no meio atrapalha a leitura.
+ *
+ * O ícone só usa espaço que sobra: fica ao lado do nome se não o quebrar em mais linhas, senão acima dele,
+ * e some se nem assim couber. A conta usa a distância mais larga, [widest], para ele não mudar de lugar no caminho.
+ */
 @Composable
-private fun LabelAndDistance(content: @Composable () -> Unit) = Layout(content, Modifier.fillMaxWidth()) { items, constraints ->
-    val width = constraints.maxWidth
-    val distance = items[1].measure(Constraints(maxWidth = width))
-    val free = (width - distance.width - 8.dp.roundToPx()).coerceAtLeast(1)
-    val needed = items[0].minIntrinsicWidth(Constraints.Infinity).coerceAtLeast(1)
-    val scale = (free.toFloat() / needed).coerceAtMost(1f)
-    val label = items[0].measure(Constraints(maxWidth = maxOf(free, needed)))
-    val height = maxOf((label.height * scale).roundToInt(), distance.height)
-    layout(width, height) {
-        label.placeWithLayer(0, (height - label.height) / 2) {
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = TransformOrigin(0f, 0.5f)
+private fun LabelAndDistance(widest: String, content: @Composable () -> Unit) {
+    val measurer = rememberTextMeasurer()
+    val style = distanceStyle()
+    Layout(content, Modifier.fillMaxWidth()) { items, constraints ->
+        val width = constraints.maxWidth
+        val distance = items[1].measure(Constraints(maxWidth = width))
+        val icon = items[2].measure(Constraints())
+        val gap = 8.dp.roundToPx()
+        val needed = items[0].minIntrinsicWidth(Constraints.Infinity).coerceAtLeast(1)
+
+        val least = (width - maxOf(distance.width, measurer.measure(widest, style, maxLines = 1).size.width) - gap).coerceAtLeast(1)
+        val indent = icon.width + gap
+        val beside = least - indent >= needed &&
+            items[0].maxIntrinsicHeight(least - indent) == items[0].maxIntrinsicHeight(least)
+        val above = !beside && least >= needed && icon.height + items[0].maxIntrinsicHeight(least) <= distance.height
+
+        val left = if (beside) indent else 0
+        val free = (width - distance.width - gap - left).coerceAtLeast(1)
+        val scale = (free.toFloat() / needed).coerceAtMost(1f)
+        val label = items[0].measure(Constraints(maxWidth = maxOf(free, needed)))
+        val height = maxOf((label.height * scale).roundToInt(), distance.height)
+        val top = if (above) (height - icon.height - label.height) / 2 + icon.height else (height - label.height) / 2
+        layout(width, height) {
+            label.placeWithLayer(left, top) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0.5f)
+            }
+            if (beside) icon.place(0, (height - icon.height) / 2)
+            if (above) icon.place(0, top - icon.height)
+            distance.place(width - distance.width, (height - distance.height) / 2)
         }
-        distance.place(width - distance.width, (height - distance.height) / 2)
     }
 }
+
+@Composable
+private fun distanceStyle() = LocalTextStyle.current.copy(
+    fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold, fontSize = 80.dp.asText(), lineHeight = 84.dp.asText(),
+)
 
 @Composable
 private fun OtherPoints(reading: Reading, count: Int) = Column(
