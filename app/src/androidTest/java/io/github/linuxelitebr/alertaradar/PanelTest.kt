@@ -28,17 +28,68 @@ class PanelTest {
 
     @After fun tearDown() = phone.turnOff()
 
-    @Test
-    fun marcaUmaLombadaComOVeiculoParado() {
-        phone.at(kmh = 0, latitude = -22.4)
+    /** Abre a escolha do tipo com o veículo parado. */
+    private fun addStopped(latitude: Double) {
+        phone.at(kmh = 0, latitude = latitude)
         phone.startAlerts()
-        phone.waitFor("posição para marcar") { Monitor.state.value.stoppedAt?.latitude == -22.4 }
+        phone.waitFor("posição para marcar") { Monitor.state.value.stoppedAt?.latitude == latitude }
         phone.waitForButton(R.string.add_point).click()
+        phone.waitForText(text(R.string.add_help))
+    }
+
+    private fun savedText(what: String) = phone.context.getString(R.string.saved_notice, what)
+
+    @Test
+    fun paradoUmToqueSalvaEODesfazerSomeSozinho() {
+        addStopped(-22.4)
         phone.waitForText(AlertType.SPEED_BUMP.label).click()
-        val save = phone.waitForText(phone.context.getString(R.string.save))
-        assertTrue("salvou sem confirmar", points.none { it.type == AlertType.SPEED_BUMP })
-        save.click()
         phone.waitFor("ponto salvo") { points.any { it.type == AlertType.SPEED_BUMP && it.latitude == -22.4 } }
+        phone.waitForText(savedText(AlertType.SPEED_BUMP.label))
+        phone.waitForButton(R.string.stop)
+        assertTrue("$pending", pending.isEmpty())
+        phone.waitFor("desfazer sumir") { !phone.shows(text(R.string.undo)) }
+        assertTrue(points.any { it.latitude == -22.4 })
+    }
+
+    @Test
+    fun desfazerVoltaAEscolhaNoMesmoLugar() {
+        addStopped(-22.491)
+        phone.waitForText(AlertType.SPEED_BUMP.label).click()
+        phone.waitForText(text(R.string.undo)).click()
+        phone.waitFor("ponto de volta a pendente") {
+            points.none { it.latitude == -22.491 } && pending.singleOrNull()?.latitude == -22.491
+        }
+        // O veículo já pode estar um pouco adiante: vale o lugar do primeiro toque.
+        phone.at(kmh = 0, latitude = -22.4911)
+        phone.waitForText(AlertType.POLICE.label).click()
+        phone.waitFor("tipo trocado") { points.singleOrNull { it.latitude == -22.491 }?.type == AlertType.POLICE }
+        phone.waitFor("nada pendente") { pending.isEmpty() }
+    }
+
+    @Test
+    fun radarPedeOLimiteAntesDeSalvar() {
+        addStopped(-22.492)
+        phone.waitForText(AlertType.FIXED_CAMERA.label).click()
+        val limit = phone.waitForText("60")
+        assertTrue("salvou sem o limite", points.none { it.latitude == -22.492 })
+        // A tela ignora os primeiros 400 ms, por causa do toque dobrado.
+        Thread.sleep(600)
+        limit.click()
+        phone.waitFor("radar salvo") { points.any { it.latitude == -22.492 && it.speedLimit == 60 } }
+        phone.waitForText(savedText("${AlertType.FIXED_CAMERA.label}, 60 km/h"))
+    }
+
+    /** Andando, o painel é só dos alertas. */
+    @Test
+    fun oDesfazerSaiDaTelaQuandoOVeiculoAnda() {
+        addStopped(-22.493)
+        phone.waitForText(AlertType.SPEED_BUMP.label).click()
+        phone.waitForText(text(R.string.undo))
+        phone.at(kmh = 40, latitude = -22.494)
+        val start = System.currentTimeMillis()
+        phone.waitFor("desfazer sumir") { !phone.shows(text(R.string.undo)) }
+        assertTrue("só sumiu pelo prazo", System.currentTimeMillis() - start < 5_000)
+        assertTrue(points.any { it.latitude == -22.493 })
     }
 
     @Test

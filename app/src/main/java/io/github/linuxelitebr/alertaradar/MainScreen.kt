@@ -32,6 +32,8 @@ data class ScreenState(
     val personal: List<AlertPoint> = emptyList(),
     /** Marcados em movimento, à espera do tipo. */
     val pending: List<PendingPoint> = emptyList(),
+    /** O último ponto salvo com o veículo parado, enquanto dá para desfazer. */
+    val saved: SavedPoint? = null,
     /** A base tem mais de um mês, contado da importação ou da instalação do app. */
     val dataOld: Boolean = false,
     /** Faz tempo que esta versão foi instalada, ou que o usuário conferiu se há outra. */
@@ -78,6 +80,9 @@ class ScreenActions(
     val hold: (PendingPoint) -> Unit = {},
     /** O carro andou com a escolha do tipo aberta. */
     val keepForLater: (PendingPoint) -> Unit = {},
+    /** Parado, com o tipo escolhido. */
+    val saveHere: (PendingPoint, AlertType, Int?) -> Unit = { _, _, _ -> },
+    val undo: (SavedPoint) -> Unit = {},
     /** O número é o ajuste em metros, negativo para antes do toque. */
     val classify: (PendingPoint, Int, AlertType, Int?) -> Unit = { _, _, _, _ -> },
     val discard: (PendingPoint) -> Unit = {},

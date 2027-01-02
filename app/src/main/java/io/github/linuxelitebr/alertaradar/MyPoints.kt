@@ -1,16 +1,13 @@
 package io.github.linuxelitebr.alertaradar
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -40,16 +37,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import java.util.Locale
-
-/** Lombada primeiro: é o que mais falta nas bases. */
-private val markable = AlertType.entries.filter {
-    it != AlertType.OTHER
-}.sortedByDescending { it == AlertType.SPEED_BUMP }
-private val limits = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110)
 
 @Composable
 fun AddButton(ready: Boolean, pending: Int, onClick: () -> Unit) {
@@ -91,75 +81,7 @@ private fun PendingCount(count: Int, modifier: Modifier) = Box(
     )
 }
 
-/** Tipo, limite se ele fiscaliza velocidade, e confirmação: de luva, é fácil tocar na linha errada. */
-@Composable
-fun AddPoint(
-    detail: String,
-    onSave: (AlertType, Int?) -> Unit,
-    onCancel: () -> Unit,
-    onDiscard: (() -> Unit)? = null,
-    adjust: (@Composable () -> Unit)? = null,
-) {
-    var type by remember { mutableStateOf<AlertType?>(null) }
-    var limit by remember { mutableStateOf<Int?>(null) }
-    var confirming by remember { mutableStateOf(false) }
-    val back = {
-        when {
-            confirming && type?.enforcesSpeed == true -> confirming = false
-            type != null -> {
-                type = null
-                confirming = false
-            }
-            else -> onCancel()
-        }
-    }
-    BackHandler(onBack = back)
-    Scrollable {
-        val chosen = type
-        when {
-            chosen == null -> {
-                Title(stringResource(R.string.add_title), back)
-                Text(detail, Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
-                markable.forEach { option ->
-                    LinkRow(option.label) {
-                        type = option
-                        limit = null
-                        confirming = !option.enforcesSpeed
-                    }
-                }
-                if (onDiscard != null) {
-                    Spacer(Modifier.height(24.dp))
-                    SecondaryButton(stringResource(R.string.discard), onClick = onDiscard)
-                }
-            }
-            !confirming -> {
-                val choose = { value: Int? ->
-                    limit = value
-                    confirming = true
-                }
-                Title(chosen.label, back)
-                Text(stringResource(R.string.add_limit), Modifier.padding(top = 8.dp, bottom = 16.dp), color = Palette.Muted)
-                limits.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
-                        pair.forEach { value -> SecondaryButton(value.toString(), Modifier.weight(1f)) { choose(value) } }
-                    }
-                }
-                SecondaryButton(stringResource(R.string.add_unknown)) { choose(null) }
-            }
-            else -> {
-                Title(stringResource(R.string.add_confirm), back)
-                Text(describe(chosen, limit), Modifier.padding(top = 24.dp), fontSize = 26.sp, lineHeight = 32.sp)
-                Text(detail, Modifier.padding(top = 8.dp, bottom = 32.dp), color = Palette.Muted)
-                adjust?.invoke()
-                PrimaryButton(stringResource(R.string.save)) { onSave(chosen, limit) }
-                Spacer(Modifier.height(12.dp))
-                SecondaryButton(stringResource(R.string.cancel), onClick = onCancel)
-            }
-        }
-    }
-}
-
-private fun describe(type: AlertType, limit: Int?) = if (limit == null) type.label else "${type.label}, $limit km/h"
+fun describe(type: AlertType, limit: Int?) = if (limit == null) type.label else "${type.label}, $limit km/h"
 
 @Composable
 fun MyPoints(state: ScreenState, actions: ScreenActions, back: () -> Unit) = Scrollable {

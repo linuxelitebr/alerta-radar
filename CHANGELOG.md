@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Mudado
+
+- "O que tem aqui?" agora mostra cartões grandes com ícones, mais fáceis de acertar de luva, no lugar da lista.
+- Com o veículo parado, um toque no tipo já salva o ponto. Os radares pedem também o limite. Por 8 segundos, o painel oferece "Desfazer", que volta à escolha no mesmo lugar. Os pontos marcados em movimento continuam com a confirmação e o ajuste de posição.
+
 ## [0.12.2] - 2027-01-02
 
 ### Mudado

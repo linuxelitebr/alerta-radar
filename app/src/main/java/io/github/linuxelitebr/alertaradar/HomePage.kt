@@ -143,6 +143,15 @@ fun Notice(
     button: Int = R.string.see,
     onDismiss: (() -> Unit)? = null,
     onClick: () -> Unit,
+) = Notice(stringResource(message), detail?.let { stringResource(it) }, stringResource(button), onDismiss, onClick)
+
+@Composable
+fun Notice(
+    message: String,
+    detail: String? = null,
+    button: String,
+    onDismiss: (() -> Unit)? = null,
+    onClick: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Raised)
@@ -152,12 +161,12 @@ fun Notice(
     ) {
         Box(Modifier.size(10.dp).background(Palette.Amber, CircleShape))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(message), fontWeight = FontWeight.SemiBold)
+            Text(message, fontWeight = FontWeight.SemiBold)
             if (detail != null) {
-                Text(stringResource(detail), color = Palette.Muted, style = MaterialTheme.typography.bodySmall)
+                Text(detail, color = Palette.Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Text(stringResource(button), color = Palette.Amber)
+        Text(button, color = Palette.Amber)
         if (onDismiss != null) Dismiss(onDismiss)
     }
 }

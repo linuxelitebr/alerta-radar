@@ -41,7 +41,8 @@ A busca usa uma grade de células de 0,01°, então o custo por posição não d
 | Toque no "+" | O que acontece |
 |---|---|
 | Andando, a mais de 5 km/h | guarda posição, direção e hora; o ponto fica pendente |
-| Parado | guarda o ponto como pendente e abre a escolha do tipo; cancelar descarta, e salvar tira da lista |
+| Parado | guarda o ponto como pendente e abre a escolha do tipo, em que um toque já salva; radar pede também o limite. Voltar descarta |
+| "Desfazer", por 8 s depois de salvar parado | remove o ponto e volta à escolha, no mesmo lugar; some se o veículo andar |
 | Repetido, em até 3 s e 100 m, ou a até 15 m de um pendente | é o mesmo ponto, com o mesmo bipe |
 | Precisão pior que 30 m, ou posição de mais de 3 s atrás | não marca: som grave e mensagem |
 
@@ -69,6 +70,7 @@ A consulta roda em outra thread. A fala não tem bipe, só sai sem radar por per
 
 - **Nenhum radar perde a fala por causa de outro** (`SpeechQueue`). O "Reduza" passa na frente e corta o que estiver tocando. A fala cortada, ou a que esperou mais de 6 s, sai depois sem a distância, se o carro ainda não chegou ao radar.
 - **Bipe da marcação fora da fila de avisos.** Na fila, ele atrasaria a fala de um radar.
+- **Confirmação só para o que foi marcado andando.** Ali há o ajuste do lugar, porque o toque costuma sair depois do obstáculo. Parado, "Desfazer" corrige o toque errado sem custar um toque a mais a quem acertou.
 - **Classificar só com o carro parado.** Acima de 10 km/h, o painel volta a ocupar a tela.
 - **GPS direto do Android, sem Google Play Services.** Funciona em aparelhos sem Google e não acrescenta dependência proprietária.
 - **O mapa nunca cala um radar** (`RoadAhead`). Para adiantar um aviso, ele segue só a via do carro. Para tirar um "Reduza", considera todas as vias em que o carro possa estar ou entrar, com alças e bifurcações, e ainda exige que nenhum radar colado seja da via dele. Na dúvida, sem mapa ou fora das vias, valem as regras de antes.
