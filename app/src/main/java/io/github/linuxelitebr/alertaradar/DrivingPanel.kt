@@ -360,8 +360,8 @@ private fun LabelAndDistance(widest: String, content: @Composable () -> Unit) {
         val icon = items[2].measure(Constraints())
         val gap = 8.dp.roundToPx()
         val needed = items[0].minIntrinsicWidth(Constraints.Infinity).coerceAtLeast(1)
-
-        val least = (width - maxOf(distance.width, measurer.measure(widest, style, maxLines = 1).size.width) - gap).coerceAtLeast(1)
+        val reserved = maxOf(distance.width, measurer.measure(widest, style, maxLines = 1).size.width)
+        val least = (width - reserved - gap).coerceAtLeast(1)
         val indent = icon.width + gap
         val beside = least - indent >= needed &&
             items[0].maxIntrinsicHeight(least - indent) == items[0].maxIntrinsicHeight(least)

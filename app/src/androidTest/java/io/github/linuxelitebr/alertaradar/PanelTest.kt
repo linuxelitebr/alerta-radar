@@ -1,8 +1,11 @@
 package io.github.linuxelitebr.alertaradar
 
+import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.ui.graphics.toArgb
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.linuxelitebr.alertaradar.core.AlertPoint
 import io.github.linuxelitebr.alertaradar.core.AlertType
 import io.github.linuxelitebr.alertaradar.core.Geo
@@ -278,6 +281,44 @@ class PanelTest {
         phone.show(ScreenState(monitor.copy(speedKmh = 50)), ScreenActions())
         phone.waitForText(text(R.string.near))
         assertTrue(height(140) > height(430))
+    }
+
+    /** O vermelho em volta não pode empurrar nem encolher a distância bem na hora de ler. */
+    @Test
+    fun aDistanciaNaoMudaDeLugarQuandoOReduzaAparece() {
+        phone.startAlerts()
+        val camera = Upcoming(AlertPoint(-22.0, -46.0, AlertType.FIXED_CAMERA, 60), 430.0, announced = true)
+        val monitor = MonitorState(running = true, gps = GpsStatus.OK, speedKmh = 55, ahead = listOf(camera))
+        fun distance() = phone.waitForText(phone.context.getString(R.string.meters, 430)).visibleBounds
+        phone.show(ScreenState(monitor), ScreenActions())
+        phone.waitForText(text(R.string.within_limit))
+        val before = distance()
+        phone.show(ScreenState(monitor.copy(speedKmh = 82, overLimit = camera.point)), ScreenActions())
+        phone.waitForText(phone.context.getString(R.string.reduce_to, 60))
+        assertEquals(before, distance())
+    }
+
+    /** Antes do aviso, a cor no arco quer dizer excesso: dentro do limite ela não pode aparecer. */
+    @Test
+    fun oArcoSoGanhaCorAcimaDoLimite() {
+        phone.startAlerts()
+        val camera = Upcoming(AlertPoint(-22.0, -46.0, AlertType.FIXED_CAMERA, 60), 900.0)
+        fun hasAmber(kmh: Int): Boolean {
+            phone.show(
+                ScreenState(MonitorState(running = true, gps = GpsStatus.OK, speedKmh = kmh, ahead = listOf(camera))),
+                ScreenActions(),
+            )
+            phone.waitForText(kmh.toString())
+            Thread.sleep(1_000)
+            val bottom = phone.waitForText(text(R.string.kmh)).visibleBounds.top
+            val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+                .copy(Bitmap.Config.ARGB_8888, false)
+            val amber = Palette.Amber.toArgb()
+            return (0 until bottom step 4).any { y -> (0 until screen.width step 4).any { x -> screen.getPixel(x, y) == amber } }
+        }
+        assertFalse(hasAmber(55))
+        assertFalse("na margem do GPS", hasAmber(62))
+        assertTrue(hasAmber(80))
     }
 
     /** O limite do radar seguinte não pode passar por limite deste. */

@@ -2,6 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## Não publicado
+
+### Mudado
+
+- Acima do limite do próximo radar, só o pedaço do arco que passa do limite ganha cor: âmbar antes do aviso, vermelho com "REDUZA". Dá para ver de relance quanto falta baixar.
+- O painel mostra o ícone do tipo de ponto junto do nome, sem diminuir a distância.
+- "REDUZA" e a distância do radar ficam num cartão vermelho só.
+
 ## [0.12.2] - 2027-01-02
 
 ### Mudado
