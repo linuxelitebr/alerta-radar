@@ -342,7 +342,9 @@ class AlertEngineTest {
         assertTrue(inside.all { it.overLimit == null && it.proximity?.alarm != true })
         assertEquals(listOf(listOf(90, 70, 60)), inside.map { it.ahead.single().lanes }.distinct())
         // Acima do maior limite, é excesso em qualquer pista.
-        assertEquals(90, far(105.0).last().overLimit?.speedLimit)
+        val fast = far(105.0).last()
+        assertEquals(90, fast.overLimit?.speedLimit)
+        assertEquals(fast.ahead.single(), fast.ahead.highlighted(fast.overLimit))
         assertEquals(true, far(105.0).last().proximity?.alarm)
     }
 
@@ -403,6 +405,8 @@ class AlertEngineTest {
         assertEquals(point(), (result.events.single() as AlertEvent.Approaching).point)
         assertEquals(listOf(bumps[0], bumps[1], point()), result.ahead.map { it.point })
         assertEquals(60, result.overLimit?.speedLimit)
+        assertEquals(point(), result.ahead.highlighted(result.overLimit)?.point)
+        assertEquals(bumps[0], result.ahead.highlighted(null)?.point)
     }
 
     @Test
@@ -415,6 +419,7 @@ class AlertEngineTest {
             result.events.filterIsInstance<AlertEvent.SlowDown>().lastOrNull()?.let { event ->
                 said++
                 assertEquals(event.point.speedLimit, result.overLimit?.speedLimit)
+                assertEquals(event.point, result.ahead.highlighted(result.overLimit)?.point)
             }
         }
         assertEquals(2, said)

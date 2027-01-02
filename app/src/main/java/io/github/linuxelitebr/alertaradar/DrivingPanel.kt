@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import io.github.linuxelitebr.alertaradar.core.AlertEngine
 import io.github.linuxelitebr.alertaradar.core.Phrases
 import io.github.linuxelitebr.alertaradar.core.Upcoming
+import io.github.linuxelitebr.alertaradar.core.highlighted
 import io.github.linuxelitebr.alertaradar.rain.RainLine
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -80,8 +81,11 @@ private const val SAME_PLACE_METERS = 80
 
 /** O que o painel mostra, já decidido: a mesma leitura vale em pé, deitado e na janelinha. */
 private class Reading(val monitor: MonitorState) {
-    val next: Upcoming? = monitor.ahead.firstOrNull()
     val over = monitor.overLimit
+
+    /** Com "REDUZA", a distância é a do radar que pede a redução, e não a de uma lombada no caminho. */
+    val next: Upcoming? = monitor.ahead.highlighted(over)
+    val others = monitor.ahead.filter { it != next }
     val lost = monitor.gps != GpsStatus.OK
 
     val lostText = when (monitor.gps) {
@@ -331,7 +335,7 @@ private fun LabelAndDistance(content: @Composable () -> Unit) = Layout(content, 
 private fun OtherPoints(reading: Reading, count: Int) = Column(
     Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    reading.monitor.ahead.drop(1).take(count).forEach {
+    reading.others.take(count).forEach {
         Row {
             Text(it.point.type.label, Modifier.weight(1f), color = Palette.Muted, fontSize = 20.sp)
             Text(formatDistance(it.distance), color = Palette.Muted, fontSize = 20.sp)
