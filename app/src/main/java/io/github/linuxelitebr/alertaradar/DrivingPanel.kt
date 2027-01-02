@@ -121,6 +121,12 @@ private class Reading(val monitor: MonitorState) {
         near || lost -> Palette.Amber
         else -> Palette.Calm
     }
+
+    /**
+     * O limite a partir do qual o arco mostra o excesso. Depois do aviso, só quem manda reduzir é o "REDUZA":
+     * o radar que o mapa mostra em outra via não vira excesso.
+     */
+    val exceeded = limit?.takeIf { over != null || (!near && AlertEngine.exceeds(monitor.speedKmh.toDouble(), it)) }
     val background = if (over != null) Palette.OverBackground else Palette.Black
     val speed = if (lost) "–" else monitor.speedKmh.toString()
 }
@@ -190,7 +196,8 @@ private fun BottomBar(state: ScreenState, actions: ScreenActions, onAdd: () -> U
 
 @Composable
 private fun Gauge(reading: Reading, size: Dp) {
-    val accent by animateColorAsState(reading.accent, label = "arco")
+    val color by animateColorAsState(if (reading.exceeded != null) Palette.Calm else reading.accent, label = "arco")
+    val excess by animateColorAsState(if (reading.over != null) Palette.Over else Palette.Amber, label = "excesso")
     // O arco termina antes do pé do círculo; a placa ocupa essa abertura.
     val unit = size / 342f
     Box(Modifier.size(size, unit * 322f)) {
@@ -202,7 +209,14 @@ private fun Gauge(reading: Reading, size: Dp) {
             val center = Offset(171f * scale, 166f * scale)
             drawArc(Palette.Track, 135f, GAUGE_SWEEP, false, topLeft, arc, style = stroke)
             if (!reading.lost && reading.monitor.speedKmh > 0) {
-                drawArc(accent, 135f, sweep(reading.monitor.speedKmh), false, topLeft, arc, style = stroke)
+                val speed = sweep(reading.monitor.speedKmh)
+                drawArc(color, 135f, speed, false, topLeft, arc, style = stroke)
+                reading.exceeded?.let { limit ->
+                    val start = sweep(limit)
+                    drawArc(excess, 135f + start, speed - start, false, topLeft, arc, style = Stroke(stroke.width))
+                    // Só a ponta é redonda: no limite, a cor começa reta, sob o traço.
+                    rotate(speed - 135f, center) { drawCircle(excess, 8f * scale, Offset(center.x, topLeft.y)) }
+                }
             }
             reading.limit?.let { limit ->
                 rotate(sweep(limit) - 135f, center) {
