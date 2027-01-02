@@ -28,6 +28,7 @@ object Palette {
     val Calm = Color(0xFFA9A297)
     val Over = Color(0xFFFF5A52)
     val OverFill = Color(0xFFC81E26)
+    val OverTrack = Color(0xFF7A0F15)
     val OverBackground = Color(0xFF1F0506)
 
     /** Só para chuva provável, em todo o app: a cor precisa dizer "chuva" antes da leitura. */

@@ -157,8 +157,7 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, 
                 Gauge(reading, min(this@BoxWithConstraints.maxHeight - 32.dp, this@BoxWithConstraints.maxWidth * 0.42f))
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        Situation(reading)
-                        NextPoint(reading, Modifier.padding(top = 16.dp))
+                        Headline(reading, gap = 16.dp)
                         Problems(state, actions)
                         if (onClassify != null) Notice(R.string.pending_title, onClick = onClassify)
                         OtherPoints(reading, count = 1)
@@ -177,8 +176,7 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, 
                 ) {
                     Gauge(reading, min(this@BoxWithConstraints.maxWidth - 48.dp, this@BoxWithConstraints.maxHeight * 0.44f))
                     Spacer(Modifier.height(18.dp))
-                    Situation(reading)
-                    NextPoint(reading, Modifier.padding(top = 28.dp))
+                    Headline(reading, gap = 28.dp)
                     Problems(state, actions)
                     if (onClassify != null) Notice(R.string.pending_title, onClick = onClassify)
                     OtherPoints(reading, count = 2)
@@ -268,6 +266,24 @@ private fun LimitSign(reading: Reading, size: Dp, modifier: Modifier = Modifier)
     }
 }
 
+/**
+ * Com "REDUZA", a ordem e a distância ficam num cartão só. Ele avança sobre a margem da tela,
+ * para nada lá dentro encolher nem mudar de lugar quando o vermelho aparece.
+ */
+@Composable
+private fun Headline(reading: Reading, gap: Dp) {
+    val card = if (reading.over == null) Modifier else Modifier.drawBehind {
+        val margin = 12.dp.toPx()
+        drawRoundRect(
+            Palette.OverFill, Offset(-margin, 0f), Size(size.width + 2 * margin, size.height), CornerRadius(20.dp.toPx()),
+        )
+    }.padding(bottom = 16.dp)
+    Column(card) {
+        Situation(reading)
+        NextPoint(reading, Modifier.padding(top = gap))
+    }
+}
+
 @Composable
 private fun Situation(reading: Reading) {
     val over = reading.over
@@ -315,9 +331,10 @@ private fun NextPoint(reading: Reading, modifier: Modifier) {
             TypeIcon(next.point.type, 28.dp, Palette.Ink)
         }
         val progress = (1 - next.distance / AlertEngine.VISIBLE_METERS).toFloat().coerceIn(0f, 1f)
-        val accent = reading.accent
+        // No cartão vermelho, a barra vermelha sumiria.
+        val (accent, track) = if (reading.over != null) Color.White to Palette.OverTrack else reading.accent to Palette.Track
         Box(
-            Modifier.fillMaxWidth().padding(top = 4.dp).height(10.dp).clip(CircleShape).background(Palette.Track)
+            Modifier.fillMaxWidth().padding(top = 4.dp).height(10.dp).clip(CircleShape).background(track)
                 .drawBehind {
                     drawRoundRect(
                         accent, size = Size(size.width * progress, size.height), cornerRadius = CornerRadius(size.height / 2),
