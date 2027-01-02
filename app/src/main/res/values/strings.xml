@@ -18,7 +18,7 @@
     <string name="gps_imprecise">GPS impreciso: sem alertas</string>
     <string name="gps_off">GPS desligado: sem alertas</string>
     <string name="nothing_ahead">Nada nos próximos 2 km</string>
-    <string name="waiting_to_move">Aguardando o carro andar</string>
+    <string name="waiting_to_move">Aguardando movimento</string>
     <string name="limit_ahead">Limite no próximo ponto: %1$d</string>
     <string name="limit_lanes">Limite %1$s</string>
     <string name="ahead">Próximo ponto</string>
@@ -207,7 +207,7 @@
     <string name="add_exists">Não salvo. Já existe um ponto igual aqui: %1$s.</string>
     <string name="pending_title">Pontos para classificar</string>
     <string name="pending_page">Para classificar</string>
-    <string name="pending_help">Marcados com o carro andando. Só avisam depois que você disser o que são.</string>
+    <string name="pending_help">Marcados em movimento. Só avisam depois que você disser o que são.</string>
     <string name="pending_notice_detail">Diga o que você marcou no caminho.</string>
     <string name="discard">Descartar</string>
     <string name="discard_confirm">Descartar este ponto?</string>
@@ -218,7 +218,7 @@
     <string name="step_after">%1$d m depois</string>
     <string name="see_map">Ver no mapa</string>
     <string name="mine_title">Meus pontos de alerta</string>
-    <string name="mine_help">Para marcar, toque no + do painel. Com o carro andando, o ponto fica guardado e você diz o que é quando parar. Eles continuam aqui quando você atualiza a base.</string>
+    <string name="mine_help">Para marcar, toque no + do painel. Em movimento, o ponto fica guardado e você diz o que é quando parar. Eles continuam aqui quando você atualiza a base.</string>
     <string name="mine_more">E mais %1$d pontos no arquivo.</string>
     <string name="mine_privacy">O arquivo exportado mostra lugares por onde você passa. Pense nisso antes de publicar pontos perto de casa.</string>
     <string name="mine_export">Exportar pontos</string>

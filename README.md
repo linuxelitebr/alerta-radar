@@ -26,7 +26,7 @@ Não é navegador: não traça rota. Faz uma coisa só: avisar do radar antes qu
 - Avisa quando os alertas falham: sem sinal de GPS, com o volume em zero ou se o Android encerrar o app.
 - Parar exige um toque longo no painel ou a confirmação na notificação. Esbarrão não desliga alerta.
 
-**Com o carro parado**
+**Com o veículo parado**
 
 - Mostra num mapa onde estão os radares, as lombadas, os pedágios e, se você ligar, os postos de combustível. O toque em um radar diz o tipo, o limite e de qual base ele veio.
 - O mapa é opcional e, depois de baixado, funciona sem internet. Você escolhe no app: o do Brasil, com estradas e avenidas, e os dos estados, com as ruas.

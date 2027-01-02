@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Date
@@ -97,8 +99,9 @@ fun About(
     Text(stringResource(R.string.made_in_brazil), Modifier.padding(top = 12.dp), style = small)
 }
 
+/** Com letra grande, quem quebra ou desce de linha é o valor, e não o nome. */
 @Composable
-private fun Fact(name: String, value: String) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-    Text(name, Modifier.weight(1f))
-    Text(value, color = Palette.Muted)
+private fun Fact(name: String, value: String) = FlowRow(Modifier.fillMaxWidth()) {
+    Text(name, Modifier.padding(end = 12.dp))
+    Text(value, Modifier.weight(1f), color = Palette.Muted, textAlign = TextAlign.End)
 }
