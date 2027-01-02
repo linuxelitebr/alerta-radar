@@ -130,7 +130,14 @@ private class Reading(val monitor: MonitorState) {
 internal fun Dp.asText() = with(LocalDensity.current) { toSp() }
 
 @Composable
-fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, onClassify: (() -> Unit)? = null) {
+fun DrivingPanel(
+    state: ScreenState,
+    actions: ScreenActions,
+    onAdd: () -> Unit,
+    onClassify: (() -> Unit)? = null,
+    saved: SavedPoint? = null,
+    onUndo: (SavedPoint) -> Unit = {},
+) {
     val reading = Reading(state.monitor)
     val background by animateColorAsState(reading.background, label = "fundo")
     BoxWithConstraints(
@@ -153,6 +160,8 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, 
                         OtherPoints(reading, count = 1)
                         Rain(state, reading)
                     }
+                    // Fora da rolagem: some em segundos, e em tela pequena ficaria escondido.
+                    if (saved != null) SavedNotice(saved) { onUndo(saved) }
                     BottomBar(state, actions, onAdd)
                 }
             }
@@ -173,11 +182,19 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, 
                     OtherPoints(reading, count = 2)
                     Rain(state, reading)
                 }
+                // Fora da rolagem: some em segundos, e em tela pequena ficaria escondido.
+                if (saved != null) SavedNotice(saved) { onUndo(saved) }
                 BottomBar(state, actions, onAdd)
             }
         }
     }
 }
+
+@Composable
+private fun SavedNotice(saved: SavedPoint, undo: () -> Unit) = Notice(
+    stringResource(R.string.saved_notice, describe(saved.point.type, saved.point.speedLimit)),
+    button = stringResource(R.string.undo), onClick = undo,
+)
 
 /** O botão de marcar fica apagado sem boa precisão, mas não some: quem o procura precisa saber por quê. */
 @Composable

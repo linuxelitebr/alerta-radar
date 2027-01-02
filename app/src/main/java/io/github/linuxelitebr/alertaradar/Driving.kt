@@ -27,9 +27,9 @@ fun Driving(state: ScreenState, actions: ScreenActions) {
     val point = adding
     when {
         point != null -> AddPoint(
-            detail = stringResource(R.string.add_detail),
+            detail = stringResource(R.string.add_help),
             onSave = { type, limit ->
-                actions.classify(point, 0, type, limit)
+                actions.saveHere(point, type, limit)
                 adding = null
             },
             onCancel = {
@@ -51,6 +51,12 @@ fun Driving(state: ScreenState, actions: ScreenActions) {
                     .also(actions.hold)
             },
             onClassify = { classifying = true }.takeIf { settled(state) && state.pending.isNotEmpty() },
+            // Andando, não: o painel é dos alertas, e o ponto pode ser removido depois em "Meus pontos".
+            saved = state.saved.takeIf { !moving },
+            onUndo = { saved ->
+                adding = saved.from
+                actions.undo(saved)
+            },
         )
     }
 }

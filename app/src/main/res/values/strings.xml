@@ -197,7 +197,7 @@
     <string name="add_imprecise">Não marcado: o GPS não está preciso. Aguarde a céu aberto.</string>
     <string name="mark_failed">Não marcado. Verifique o espaço no aparelho.</string>
     <string name="add_title">O que tem aqui?</string>
-    <string name="add_detail">O ponto fica onde você tocou no +.</string>
+    <string name="add_help">Um toque já salva o ponto. Nos radares, diga também o limite.</string>
     <string name="add_limit">Qual é o limite?</string>
     <string name="add_unknown">Não sei</string>
     <string name="add_confirm">Salvar este ponto?</string>
@@ -205,6 +205,9 @@
     <string name="add_saved">Ponto salvo: %1$s.</string>
     <string name="add_failed">Não foi possível salvar (%1$s). Verifique o espaço no aparelho.</string>
     <string name="add_exists">Não salvo. Já existe um ponto igual aqui: %1$s.</string>
+    <string name="saved_notice">Salvo: %1$s</string>
+    <string name="undo">Desfazer</string>
+    <string name="undo_failed">Não foi possível desfazer. Remova o ponto em Meus pontos de alerta.</string>
     <string name="pending_title">Pontos para classificar</string>
     <string name="pending_page">Para classificar</string>
     <string name="pending_help">Marcados em movimento. Só avisam depois que você disser o que são.</string>

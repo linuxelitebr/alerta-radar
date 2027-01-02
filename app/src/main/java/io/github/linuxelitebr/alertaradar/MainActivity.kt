@@ -182,6 +182,7 @@ class MainActivity : ComponentActivity() {
             val current by settings.current.collectAsStateWithLifecycle()
             val data by repository.data.collectAsStateWithLifecycle()
             val pending by pendingPoints.points.collectAsStateWithLifecycle()
+            val saved by marker.saved.collectAsStateWithLifecycle()
             val update by updateCheck.status.collectAsStateWithLifecycle()
             val mapFiles by maps.state.collectAsStateWithLifecycle()
             val bundledBase = data?.let { it.base.isNotEmpty() && it.importedAt == null } ?: false
@@ -214,6 +215,7 @@ class MainActivity : ComponentActivity() {
                             openCount = data?.open?.size ?: 0,
                             personal = data?.personal.orEmpty(),
                             pending = pending,
+                            saved = saved,
                             dataOld = isOld(data?.importedAt ?: installed.lastUpdateTime),
                             updateDue = UpdateReminder.isDue(
                                 now = System.currentTimeMillis(),
@@ -296,6 +298,8 @@ class MainActivity : ComponentActivity() {
         markMoving = { marker.markMoving() },
         hold = { marker.hold(it) },
         keepForLater = { marker.keep(it) },
+        saveHere = { point, type, limit -> marker.saveHere(point, type, limit) },
+        undo = { marker.undo(it) },
         classify = { point, meters, type, limit -> marker.classify(point, meters, type, limit) },
         discard = { marker.discard(it) },
         removePoint = { point -> lifecycleScope.launch { repository.removePersonal(point) } },

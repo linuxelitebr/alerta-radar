@@ -53,7 +53,8 @@ O APK sai em `app/build/outputs/apk/debug` e instala ao lado da versão oficial.
 | Painel com os alertas ligados | `app/.../DrivingPanel.kt` |
 | Outras telas | `app/.../MainScreen.kt`, `HomePage.kt` e `SettingsPages.kt` |
 | Textos da tela | `app/src/main/res/values/strings.xml` |
-| Marcar pontos | `core/.../PendingPoint.kt`, `app/.../PointMarker.kt` e `PendingPage.kt` |
+| Marcar pontos | `core/.../PendingPoint.kt`, `app/.../PointMarker.kt`, `AddPoint.kt` e `PendingPage.kt` |
+| Cartões e ícones dos tipos | `app/.../TypeGrid.kt` e `TypeIcon.kt` |
 | Bipe e voz | `app/.../AlertSpeaker.kt` |
 | Mapa | `core/.../map/` e `app/.../map/` |
 | Alertas que seguem a via | `core/.../road/` |
