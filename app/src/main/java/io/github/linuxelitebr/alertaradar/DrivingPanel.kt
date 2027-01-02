@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,6 +61,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -78,6 +80,9 @@ private const val GAUGE_MAX_KMH = 160f
 private const val GAUGE_SWEEP = 270f
 private const val HOLD_MS = 1_500f
 private const val SAME_PLACE_METERS = 80
+
+/** "1,9 km": nenhuma distância do painel ocupa mais largura. */
+private const val WIDEST_METERS = 1_900.0
 
 /** O que o painel mostra, já decidido: a mesma leitura vale em pé, deitado e na janelinha. */
 private class Reading(val monitor: MonitorState) {
@@ -121,6 +126,12 @@ private class Reading(val monitor: MonitorState) {
         near || lost -> Palette.Amber
         else -> Palette.Calm
     }
+
+    /**
+     * O limite a partir do qual o arco mostra o excesso. Depois do aviso, só quem manda reduzir é o "REDUZA":
+     * o radar que o mapa mostra em outra via não vira excesso.
+     */
+    val exceeded = limit?.takeIf { over != null || (!near && AlertEngine.exceeds(monitor.speedKmh.toDouble(), it)) }
     val background = if (over != null) Palette.OverBackground else Palette.Black
     val speed = if (lost) "–" else monitor.speedKmh.toString()
 }
@@ -146,8 +157,7 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, 
                 Gauge(reading, min(this@BoxWithConstraints.maxHeight - 32.dp, this@BoxWithConstraints.maxWidth * 0.42f))
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        Situation(reading)
-                        NextPoint(reading, Modifier.padding(top = 16.dp))
+                        Headline(reading, gap = 16.dp)
                         Problems(state, actions)
                         if (onClassify != null) Notice(R.string.pending_title, onClick = onClassify)
                         OtherPoints(reading, count = 1)
@@ -166,8 +176,7 @@ fun DrivingPanel(state: ScreenState, actions: ScreenActions, onAdd: () -> Unit, 
                 ) {
                     Gauge(reading, min(this@BoxWithConstraints.maxWidth - 48.dp, this@BoxWithConstraints.maxHeight * 0.44f))
                     Spacer(Modifier.height(18.dp))
-                    Situation(reading)
-                    NextPoint(reading, Modifier.padding(top = 28.dp))
+                    Headline(reading, gap = 28.dp)
                     Problems(state, actions)
                     if (onClassify != null) Notice(R.string.pending_title, onClick = onClassify)
                     OtherPoints(reading, count = 2)
@@ -190,7 +199,8 @@ private fun BottomBar(state: ScreenState, actions: ScreenActions, onAdd: () -> U
 
 @Composable
 private fun Gauge(reading: Reading, size: Dp) {
-    val accent by animateColorAsState(reading.accent, label = "arco")
+    val color by animateColorAsState(if (reading.exceeded != null) Palette.Calm else reading.accent, label = "arco")
+    val excess by animateColorAsState(if (reading.over != null) Palette.Over else Palette.Amber, label = "excesso")
     // O arco termina antes do pé do círculo; a placa ocupa essa abertura.
     val unit = size / 342f
     Box(Modifier.size(size, unit * 322f)) {
@@ -202,7 +212,14 @@ private fun Gauge(reading: Reading, size: Dp) {
             val center = Offset(171f * scale, 166f * scale)
             drawArc(Palette.Track, 135f, GAUGE_SWEEP, false, topLeft, arc, style = stroke)
             if (!reading.lost && reading.monitor.speedKmh > 0) {
-                drawArc(accent, 135f, sweep(reading.monitor.speedKmh), false, topLeft, arc, style = stroke)
+                val speed = sweep(reading.monitor.speedKmh)
+                drawArc(color, 135f, speed, false, topLeft, arc, style = stroke)
+                reading.exceeded?.let { limit ->
+                    val start = sweep(limit)
+                    drawArc(excess, 135f + start, speed - start, false, topLeft, arc, style = Stroke(stroke.width))
+                    // Só a ponta é redonda: no limite, a cor começa reta, sob o traço.
+                    rotate(speed - 135f, center) { drawCircle(excess, 8f * scale, Offset(center.x, topLeft.y)) }
+                }
             }
             reading.limit?.let { limit ->
                 rotate(sweep(limit) - 135f, center) {
@@ -249,6 +266,24 @@ private fun LimitSign(reading: Reading, size: Dp, modifier: Modifier = Modifier)
     }
 }
 
+/**
+ * Com "REDUZA", a ordem e a distância ficam num cartão só. Ele avança sobre a margem da tela,
+ * para nada lá dentro encolher nem mudar de lugar quando o vermelho aparece.
+ */
+@Composable
+private fun Headline(reading: Reading, gap: Dp) {
+    val card = if (reading.over == null) Modifier else Modifier.drawBehind {
+        val margin = 12.dp.toPx()
+        drawRoundRect(
+            Palette.OverFill, Offset(-margin, 0f), Size(size.width + 2 * margin, size.height), CornerRadius(20.dp.toPx()),
+        )
+    }.padding(bottom = 16.dp)
+    Column(card) {
+        Situation(reading)
+        NextPoint(reading, Modifier.padding(top = gap))
+    }
+}
+
 @Composable
 private fun Situation(reading: Reading) {
     val over = reading.over
@@ -290,18 +325,16 @@ private fun Situation(reading: Reading) {
 private fun NextPoint(reading: Reading, modifier: Modifier) {
     val next = reading.next ?: return
     Column(modifier.fillMaxWidth()) {
-        LabelAndDistance {
+        LabelAndDistance(formatDistance(WIDEST_METERS)) {
             Text(next.point.type.label, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium)
-            Text(
-                formatDistance(next.distance),
-                fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold,
-                fontSize = 80.dp.asText(), lineHeight = 84.dp.asText(), maxLines = 1,
-            )
+            Text(formatDistance(next.distance), style = distanceStyle(), maxLines = 1)
+            TypeIcon(next.point.type, 28.dp, Palette.Ink)
         }
         val progress = (1 - next.distance / AlertEngine.VISIBLE_METERS).toFloat().coerceIn(0f, 1f)
-        val accent = reading.accent
+        // No cartão vermelho, a barra vermelha sumiria.
+        val (accent, track) = if (reading.over != null) Color.White to Palette.OverTrack else reading.accent to Palette.Track
         Box(
-            Modifier.fillMaxWidth().padding(top = 4.dp).height(10.dp).clip(CircleShape).background(Palette.Track)
+            Modifier.fillMaxWidth().padding(top = 4.dp).height(10.dp).clip(CircleShape).background(track)
                 .drawBehind {
                     drawRoundRect(
                         accent, size = Size(size.width * progress, size.height), cornerRadius = CornerRadius(size.height / 2),
@@ -311,25 +344,52 @@ private fun NextPoint(reading: Reading, modifier: Modifier) {
     }
 }
 
-/** Encolhe o nome quando a maior palavra não cabe ao lado da distância: "Semáforo" partido no meio atrapalha a leitura. */
+/**
+ * Encolhe o nome quando a maior palavra não cabe ao lado da distância: "Semáforo" partido no meio atrapalha a leitura.
+ *
+ * O ícone só usa espaço que sobra: fica ao lado do nome se não o quebrar em mais linhas, senão acima dele,
+ * e some se nem assim couber. A conta usa a distância mais larga, [widest], para ele não mudar de lugar no caminho.
+ */
 @Composable
-private fun LabelAndDistance(content: @Composable () -> Unit) = Layout(content, Modifier.fillMaxWidth()) { items, constraints ->
-    val width = constraints.maxWidth
-    val distance = items[1].measure(Constraints(maxWidth = width))
-    val free = (width - distance.width - 8.dp.roundToPx()).coerceAtLeast(1)
-    val needed = items[0].minIntrinsicWidth(Constraints.Infinity).coerceAtLeast(1)
-    val scale = (free.toFloat() / needed).coerceAtMost(1f)
-    val label = items[0].measure(Constraints(maxWidth = maxOf(free, needed)))
-    val height = maxOf((label.height * scale).roundToInt(), distance.height)
-    layout(width, height) {
-        label.placeWithLayer(0, (height - label.height) / 2) {
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = TransformOrigin(0f, 0.5f)
+private fun LabelAndDistance(widest: String, content: @Composable () -> Unit) {
+    val measurer = rememberTextMeasurer()
+    val style = distanceStyle()
+    Layout(content, Modifier.fillMaxWidth()) { items, constraints ->
+        val width = constraints.maxWidth
+        val distance = items[1].measure(Constraints(maxWidth = width))
+        val icon = items[2].measure(Constraints())
+        val gap = 8.dp.roundToPx()
+        val needed = items[0].minIntrinsicWidth(Constraints.Infinity).coerceAtLeast(1)
+        val reserved = maxOf(distance.width, measurer.measure(widest, style, maxLines = 1).size.width)
+        val least = (width - reserved - gap).coerceAtLeast(1)
+        val indent = icon.width + gap
+        val beside = least - indent >= needed &&
+            items[0].maxIntrinsicHeight(least - indent) == items[0].maxIntrinsicHeight(least)
+        val above = !beside && least >= needed && icon.height + items[0].maxIntrinsicHeight(least) <= distance.height
+
+        val left = if (beside) indent else 0
+        val free = (width - distance.width - gap - left).coerceAtLeast(1)
+        val scale = (free.toFloat() / needed).coerceAtMost(1f)
+        val label = items[0].measure(Constraints(maxWidth = maxOf(free, needed)))
+        val height = maxOf((label.height * scale).roundToInt(), distance.height)
+        val top = if (above) (height - icon.height - label.height) / 2 + icon.height else (height - label.height) / 2
+        layout(width, height) {
+            label.placeWithLayer(left, top) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0.5f)
+            }
+            if (beside) icon.place(0, (height - icon.height) / 2)
+            if (above) icon.place(0, top - icon.height)
+            distance.place(width - distance.width, (height - distance.height) / 2)
         }
-        distance.place(width - distance.width, (height - distance.height) / 2)
     }
 }
+
+@Composable
+private fun distanceStyle() = LocalTextStyle.current.copy(
+    fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold, fontSize = 80.dp.asText(), lineHeight = 84.dp.asText(),
+)
 
 @Composable
 private fun OtherPoints(reading: Reading, count: Int) = Column(
