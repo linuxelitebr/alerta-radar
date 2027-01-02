@@ -2,6 +2,16 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Mudado
+
+- Os textos do app agora servem para carro e moto. Antes de sair do lugar, o painel diz "Aguardando movimento", e não mais "Aguardando o carro andar".
+
+### Corrigido
+
+- Em "Sobre", com a letra do Android bem grande, "MapaRadar" quebrava no meio da palavra.
+
 ## [0.12.1] - 2027-01-01
 
 ### Corrigido
